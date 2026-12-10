@@ -70,3 +70,13 @@ pnpm install
 ```bash
 pnpm start
 ```
+
+### 網站流量分析（選用）
+
+預設停用。設定後，追蹤碼只會出現在首頁、字體列表、字體詳情、關於和功能測試頁。可設定 `ANALYTICS_DOMAINS`（以逗號分隔的網域名稱），限制這些頁面在哪些網域載入追蹤碼。
+
+- **Umami**：設定 `ANALYTICS_SCRIPT_URL`（Umami 的 HTTPS `script.js` 網址）和 `ANALYTICS_UMAMI_WEBSITE_ID`（網站 ID）。Umami 會略過網址的查詢字串與 hash。
+- **Google Analytics 4**：設定 `ANALYTICS_GA_MEASUREMENT_ID`（`G-...`）。送出的頁面網址會去掉查詢字串與 hash。
+- **其他追蹤器**：設定 `ANALYTICS_SCRIPT_URL` 為追蹤腳本的 HTTPS 網址。若腳本需要 `data-*` 屬性，可以設定 `ANALYTICS_SCRIPT_DATA='{"site":"your-site-id"}'`，範例會產生 `data-site="your-site-id"`。
+
+調整環境變數後重啟 emfont 即可套用。

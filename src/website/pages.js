@@ -2,11 +2,18 @@ import { readFileSync } from "fs";
 import { db } from "../utils/database.js";
 import { metricsPlugin } from "../utils/metrics.js";
 import { logger } from "../utils/logger.js";
+import { createAnalyticsRenderer } from "./analytics.js";
 //prometheus
 // Read the HTML file in the same directory
 
 export default async app => {
 	const template = readFileSync(`${import.meta.dirname}/website.html`, "utf8");
+	const statusTemplate = readFileSync(
+		`${import.meta.dirname}/../public/status.html`,
+		"utf8",
+	);
+	const renderAnalytics = createAnalyticsRenderer();
+	const trackedPages = new Set(["home", "font", "fonts", "about"]);
 
 	const metaMap = {
 		title: "emfont - 免費中文字體 Webfont 服務",
@@ -16,6 +23,9 @@ export default async app => {
 
 	const renderSite = (res, data, status = 200) => {
 		const finalMeta = { ...metaMap, ...data };
+		finalMeta.analytics = trackedPages.has(finalMeta.page)
+			? renderAnalytics(res.request.hostname)
+			: "";
 		const html = template.replace(/{{([^{}]+)}}/g, (_, key) => {
 			return finalMeta[key] || "";
 		});
@@ -88,10 +98,16 @@ export default async app => {
 		return renderSite(res, { page: "dashboard", title: "儀表板 - emfont" });
 	});
 
-	// render status.html in public folder
-	app.get("/status", async (req, res) => {
-		return res.sendFile("status.html");
-	});
+	const renderStatus = async (req, res) =>
+		res
+			.type("text/html")
+			.send(
+				statusTemplate.replace("{{analytics}}", () =>
+					renderAnalytics(req.hostname),
+				),
+			);
+	app.get("/status", renderStatus);
+	app.get("/status.html", renderStatus);
 
 	app.setNotFoundHandler((req, res) => {
 		return renderSite(
