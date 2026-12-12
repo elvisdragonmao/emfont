@@ -1,0 +1,96 @@
+@font-face {
+	font-family: NotoSerifTC_sample;
+	font-weight: 200 900;
+	font-display: swap;
+	src: url(/type/NotoSerifTC-small.woff2) format("woff2");
+}
+@font-face {
+	font-family: NotoSerifTC;
+	font-weight: 200 900;
+	font-display: swap;
+	src: url(/type/NotoSerifTC.woff2) format("woff2");
+}
+@font-face {
+	font-family: Iansui_sample;
+	font-weight: 400;
+	font-display: swap;
+	src: url(/type/Iansui-small.woff2) format("woff2");
+}
+@font-face {
+	font-family: Iansui;
+	font-weight: 400;
+	font-display: swap;
+	src: url(/type/Iansui.woff2) format("woff2");
+}
+@font-face {
+	font-family: NotoSansTC_sample;
+	font-weight: 100 900;
+	font-display: swap;
+	src: url(/type/NotoSansTC-small.woff2) format("woff2");
+}
+@font-face {
+	font-family: NotoSansTC;
+	font-weight: 100 900;
+	font-display: swap;
+	src: url(/type/NotoSansTC.woff2) format("woff2");
+}
+@font-face {
+	font-family: LXGWWenKaiTC_sample;
+	font-weight: 400;
+	font-display: swap;
+	src: url(/type/LXGWWenKaiTC-small.woff2) format("woff2");
+}
+@font-face {
+	font-family: LXGWWenKaiTC;
+	font-weight: 400;
+	font-display: swap;
+	src: url(/type/LXGWWenKaiTC.woff2) format("woff2");
+}
+@font-face {
+	font-family: jfOpenHuninn_sample;
+	font-weight: 400;
+	font-display: swap;
+	src: url(/type/jfOpenHuninn-small.woff2) format("woff2");
+}
+@font-face {
+	font-family: jfOpenHuninn;
+	font-weight: 400;
+	font-display: swap;
+	src: url(/type/jfOpenHuninn.woff2) format("woff2");
+}
+@font-face {
+	font-family: ChironGoRoundTC_sample;
+	font-weight: 200 900;
+	font-display: swap;
+	src: url(/type/ChironGoRoundTC-small.woff2) format("woff2");
+}
+@font-face {
+	font-family: ChironGoRoundTC;
+	font-weight: 200 900;
+	font-display: swap;
+	src: url(/type/ChironGoRoundTC.woff2) format("woff2");
+}
+@font-face {
+	font-family: ChironHeiHK_sample;
+	font-weight: 200 900;
+	font-display: swap;
+	src: url(/type/ChironHeiHK-small.woff2) format("woff2");
+}
+@font-face {
+	font-family: ChironHeiHK;
+	font-weight: 200 900;
+	font-display: swap;
+	src: url(/type/ChironHeiHK.woff2) format("woff2");
+}
+@font-face {
+	font-family: ChironSungHK_sample;
+	font-weight: 200 900;
+	font-display: swap;
+	src: url(/type/ChironSungHK-small.woff2) format("woff2");
+}
+@font-face {
+	font-family: ChironSungHK;
+	font-weight: 200 900;
+	font-display: swap;
+	src: url(/type/ChironSungHK.woff2) format("woff2");
+}

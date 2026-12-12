@@ -1,0 +1,461 @@
+@font-face {
+	font-family: F0;
+	src: url(/cafe/fonts/0.woff2);
+	font-weight: 100 900;
+}
+@font-face {
+	font-family: F1;
+	src: url(/cafe/fonts/1.woff2);
+}
+@font-face {
+	font-family: F2;
+	src: url(/cafe/fonts/2.woff2);
+	font-weight: 100 900;
+}
+@font-face {
+	font-family: F3;
+	src: url(/cafe/fonts/3.woff2);
+}
+@font-face {
+	font-family: F4;
+	src: url(/cafe/fonts/4.woff2);
+}
+* {
+	box-sizing: border-box;
+}
+html:has(.walk) {
+	--paper: #fbfaf5;
+	--ink: #24231f;
+	--pad: 4.3vw;
+	background: var(--paper);
+	color: var(--ink);
+	scrollbar-width: none;
+}
+body:has(.walk) {
+	margin: 0;
+	font:
+		15px/1.85 system-ui,
+		sans-serif;
+	-webkit-font-smoothing: antialiased;
+}
+body:has(.walk)::-webkit-scrollbar {
+	display: none;
+}
+@scope (.walk) {
+	a,
+	button {
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		text-decoration: none;
+		cursor: pointer;
+		padding: 0;
+	}
+	a:hover,
+	button:hover {
+		opacity: 0.6;
+	}
+	a:focus-visible,
+	button:focus-visible {
+		outline: 2px solid;
+		outline-offset: 6px;
+	}
+	header,
+	nav,
+	.actions {
+		display: flex;
+		align-items: center;
+	}
+	header {
+		position: fixed;
+		inset: 0 0 auto;
+		z-index: 4;
+		padding: 0 var(--pad);
+		height: min(10svh, 100px);
+		justify-content: space-between;
+		pointer-events: none;
+	}
+	header a {
+		pointer-events: auto;
+	}
+	nav {
+		gap: 2.65vw;
+		font-size: 14px;
+		letter-spacing: 0.03em;
+	}
+	header img {
+		width: clamp(112px, 10.3vw, 173px);
+		display: block;
+	}
+	#world,
+	canvas,
+	#targets {
+		position: fixed;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+	main,
+	#targets {
+		pointer-events: none;
+		position: relative;
+	}
+	#targets {
+		position: fixed;
+		z-index: 2;
+	}
+	section {
+		height: 180svh;
+		position: relative;
+	}
+	#street {
+		height: 228svh;
+	}
+	#espresso {
+		height: 164svh;
+	}
+	#story {
+		height: 100svh;
+	}
+	article {
+		position: fixed;
+		visibility: hidden;
+		left: 5.4%;
+		width: 33%;
+		top: 50%;
+		transform: translateY(-50%);
+	}
+	article.active {
+		visibility: visible;
+	}
+	article a {
+		pointer-events: auto;
+	}
+	h1,
+	h2 {
+		font:
+			530 min(3.52vw, 6.3svh)/1.36 F0,
+			serif;
+		letter-spacing: -0.04em;
+		margin: 0;
+	}
+	p {
+		font-size: clamp(14px, 1.14vw, 22px);
+		line-height: 1.84;
+		letter-spacing: 0.02em;
+		margin: 0.85em 0 0;
+		max-width: 25em;
+		text-wrap: pretty;
+	}
+	.button,
+	.under {
+		font-size: 14px;
+		display: inline-flex;
+		align-items: center;
+		gap: 2.5em;
+		line-height: 1.5;
+	}
+	.button {
+		background: var(--ink);
+		color: var(--paper);
+		border-radius: 4em;
+		padding: 12px 23px;
+	}
+	.button b {
+		font: 19px Arial;
+	}
+	.under {
+		border-bottom: 1px solid;
+		padding: 6px 0;
+	}
+	.actions {
+		margin-top: 2em;
+		gap: 2em;
+	}
+	#street article {
+		width: max-content;
+		max-width: 95%;
+		text-align: center;
+		top: 24%;
+		left: 50%;
+		translate: -50% clamp(14px, 3.6svh, 46px);
+	}
+	h1 {
+		font-size: min(4.5vw, 7.55svh);
+		letter-spacing: 0.012em;
+		white-space: nowrap;
+	}
+	#street h1 br:first-child {
+		display: none;
+	}
+	#street p {
+		margin: 1.05em auto 1.55em;
+		max-width: none;
+	}
+	#street p br {
+		display: block;
+	}
+	@media (orientation: landscape) and (min-width: 901px) {
+		#street p br {
+			display: none;
+		}
+	}
+	#espresso .under {
+		margin-top: 1.4em;
+	}
+	#story article {
+		left: 62%;
+		width: 37%;
+	}
+	#cafe article,
+	#people article {
+		display: grid;
+		grid-template-columns: auto auto;
+		align-items: center;
+		column-gap: 5vw;
+		left: 50%;
+		translate: -50% 0;
+		width: max-content;
+		top: 86.5%;
+		max-width: 90%;
+	}
+	:is(#cafe, #people) h2 {
+		grid-row: 1/3;
+		font-size: min(3.27vw, 5.9svh);
+	}
+	:is(#cafe, #people) p {
+		margin: 0.22em 0;
+		max-width: 31em;
+		line-height: 1.8;
+		font-size: clamp(14px, 1.09vw, 19px);
+	}
+	#targets button {
+		position: absolute;
+		pointer-events: auto;
+		cursor: zoom-in;
+		outline: none;
+		opacity: 1;
+	}
+	#targets button::after {
+		content: "+";
+		position: absolute;
+		top: -10px;
+		right: -10px;
+		background: var(--ink);
+		color: var(--paper);
+		border: 2px solid var(--paper);
+		border-radius: 50%;
+		display: grid;
+		place-items: center;
+		font: 19px/1 system-ui;
+		width: 24px;
+		height: 24px;
+		transition:
+			transform 0.23s,
+			opacity 0.23s;
+		transform: scale(0.57);
+		opacity: 0.96;
+	}
+	#targets button:is(:hover, :focus-visible)::after {
+		transform: scale(1.14);
+		opacity: 1;
+	}
+	#targets button::before {
+		content: "";
+		position: absolute;
+		inset: 0;
+		border: 1.5px solid;
+		outline: 1px solid var(--paper);
+		border-radius: 2px;
+		opacity: 0;
+		transition:
+			inset 0.18s,
+			opacity 0.18s;
+	}
+	#targets button:is(:hover, :focus-visible)::before {
+		inset: -7px;
+		opacity: 1;
+	}
+	#back {
+		position: fixed;
+		left: 50%;
+		bottom: 6%;
+		translate: -50% 0;
+		background: var(--ink);
+		color: var(--paper);
+		border-radius: 30px;
+		padding: 9px 20px;
+		z-index: 4;
+	}
+	body.zoom #world {
+		cursor: zoom-out;
+	}
+	@media (hover: none) {
+		#targets button::after {
+			transform: scale(0.82);
+		}
+	}
+	@media (max-width: 900px) and (orientation: landscape) {
+		p,
+		:is(#people, #cafe) p {
+			font-size: 13px;
+			line-height: 1.46;
+		}
+		.actions {
+			gap: 12px;
+		}
+		.button {
+			padding: 9px 15px;
+			gap: 16px;
+		}
+		#espresso article {
+			width: 36%;
+			left: 4%;
+		}
+	}
+	@media (orientation: portrait), (max-width: 650px) {
+		header {
+			height: 8svh;
+		}
+		header img {
+			width: clamp(88px, 21vw, 140px);
+		}
+		nav {
+			font-size: clamp(11px, 2.35vw, 15px);
+			gap: 3.5vw;
+		}
+		#street article {
+			top: 22%;
+		}
+		#street h1 br:first-child {
+			display: block;
+		}
+		h1 {
+			font-size: min(8.6vw, 4.6svh);
+		}
+		#street p {
+			margin: 0.95em auto 1.12em;
+		}
+		article,
+		#story article,
+		#cafe article,
+		#people article,
+		#espresso article {
+			left: 7.5%;
+			width: 85%;
+			top: 78%;
+			display: block;
+			translate: none;
+		}
+		h2,
+		:is(#cafe, #people) h2 {
+			font-size: min(7.8vw, 4.25svh);
+			line-height: 1.34;
+		}
+		p,
+		:is(#cafe, #people) p {
+			font-size: clamp(13px, 1.78svh, 19px);
+			line-height: 1.68;
+			max-width: 36em;
+			margin: 0.75em 0 0;
+		}
+		.button,
+		.under {
+			font-size: 13px;
+		}
+		.button {
+			padding: 9px 17px;
+			gap: 22px;
+		}
+		#espresso .under {
+			margin-top: 0.72em;
+		}
+		#espresso article {
+			top: 76.8%;
+		}
+		#story article {
+			text-align: center;
+		}
+		.actions {
+			justify-content: center;
+			margin-top: 1.5em;
+		}
+	}
+	@media (max-height: 730px) and (orientation: portrait) {
+		#espresso article {
+			top: 76%;
+		}
+		#espresso p {
+			line-height: 1.5;
+			margin-top: 0.5em;
+		}
+		#street article {
+			top: 23%;
+		}
+	}
+	@media (max-height: 540px) and (orientation: landscape) {
+		#street article {
+			top: 29%;
+		}
+		#street p {
+			margin: 0.35em auto;
+		}
+		.button,
+		.under {
+			padding: 5px 12px;
+			font-size: 12px;
+		}
+		article p,
+		:is(#cafe, #people) p {
+			font-size: 12px;
+			line-height: 1.35;
+			margin: 0.25em 0;
+		}
+		#espresso .under {
+			margin-top: 0.5em;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		*::before,
+		*::after {
+			transition: none !important;
+		}
+	}
+	@media (pointer: coarse) {
+		#targets button {
+			min-height: 38px;
+			min-width: 36px;
+		}
+	}
+
+	header button {
+		pointer-events: auto;
+	}
+	header nav {
+		display: flex;
+		align-items: center;
+	}
+	header nav button {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+	#world {
+		background: center/100% 100% no-repeat url(/cafe/preview/dart0.jpg);
+	}
+	@media (orientation: portrait) {
+		#world {
+			background-image: url(/cafe/preview/mart0.jpg);
+		}
+	}
+	#world canvas {
+		display: block;
+	}
+	button[hidden] {
+		display: none;
+	}
+}
+body.zoom #world {
+	cursor: zoom-out;
+}
