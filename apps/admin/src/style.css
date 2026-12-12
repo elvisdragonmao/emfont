@@ -1,0 +1,27 @@
+@import "tailwindcss";
+@import "../../../packages/ui/src/style.css";
+.workspace {
+	display: grid;
+	grid-template-columns: 210px minmax(0, 1fr);
+	gap: 9%;
+	margin-top: 48px;
+}
+.workspace .heading {
+	margin-top: 0;
+}
+.workspace h1 {
+	font-size: 46px;
+}
+.workspace figure {
+	max-width: 460px;
+}
+@media (max-width: 800px) {
+	.workspace {
+		grid-template-columns: 1fr;
+		gap: 40px;
+	}
+	.workspace nav {
+		flex-flow: row wrap;
+		gap: 8px;
+	}
+}
