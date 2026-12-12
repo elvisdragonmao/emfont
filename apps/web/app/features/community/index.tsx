@@ -1,8 +1,9 @@
 import { authors, family, font, fonts, published, useDemo } from "@emfont/catalog";
 import { Go, Head, Row } from "@emfont/ui";
 import { useState } from "react";
-import { useLocation, useParams, useSearchParams } from "react-router";
+import { useLocation, useParams } from "react-router";
 import Missing from "../not-found";
+import { useViewParams } from "../useViewParams";
 import "./community.css";
 export function loader({ params }: { params: { slug?: string } }) {
 	if (params.slug && !authors.some(a => a.slug === params.slug)) throw new Response(null, { status: 404 });
@@ -14,7 +15,7 @@ export function ErrorBoundary() {
 export default function Community() {
 	const { slug, id } = useParams(),
 		path = useLocation().pathname,
-		[q, set] = useSearchParams(),
+		[q, set] = useViewParams(),
 		{ posts } = useDemo(),
 		[proposal, pick] = useState(""),
 		[sent, confirm] = useState(false);

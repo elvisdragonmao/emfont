@@ -4,8 +4,8 @@
 	"type": "module",
 	"scripts": {
 		"build": "pnpm --filter @emfont/web build && pnpm --filter @emfont/admin build",
-		"deploy": "pnpm build && pnpm --filter @emfont/api deploy",
-		"dev": "pnpm --filter @emfont/web dev",
+		"deploy": "pnpm build && pnpm --filter @emfont/api run deploy",
+		"dev": "pnpm --parallel --filter @emfont/web --filter @emfont/admin run dev",
 		"dev:admin": "pnpm --filter @emfont/admin dev",
 		"format": "prettier --write .",
 		"hooks": "git config core.hooksPath .githooks",

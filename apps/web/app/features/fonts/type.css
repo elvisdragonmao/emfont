@@ -301,7 +301,7 @@
 		height: 140px;
 	}
 	.grid .specimen {
-		font-size: min(21vw, 100px) !important;
+		font-size: min(var(--type-size), 25vw) !important;
 	}
 	.caption strong {
 		font-size: 14px;
@@ -364,12 +364,68 @@
 		padding: 22px 0;
 	}
 	.list .specimen {
-		font-size: min(13vw, 72px) !important;
+		font-size: min(var(--type-size), 26vw) !important;
 	}
 	.table .cell .marks {
 		bottom: 54px;
 	}
 	.list .cell .marks {
 		bottom: 22px;
+	}
+}
+
+.specimen {
+	font-size: var(--type-size);
+	max-width: 100%;
+}
+.specLink > div {
+	min-width: 0;
+	max-width: 100%;
+}
+.atlas.list .specLink > div:first-child {
+	width: 100%;
+}
+.grid .specLink > div:first-child {
+	overflow: clip;
+}
+.grid .specimen.night {
+	padding: 0 0.12em;
+}
+@media (max-width: 380px) {
+	.adjust {
+		gap: 6px;
+	}
+	.adjust input {
+		width: 14vw;
+	}
+}
+@media (max-width: 600px) {
+	main.wrap > .trial,
+	main.wrap > .stack > .trial {
+		position: fixed;
+		top: auto;
+		inset-inline: 0;
+		bottom: 0;
+		padding: 5px var(--pad) calc(9px + env(safe-area-inset-bottom));
+		border-bottom: none;
+	}
+	body:has(.trial) footer.wrap {
+		padding-bottom: calc(155px + env(safe-area-inset-bottom));
+	}
+	html:has(.trial) {
+		scroll-padding-bottom: 132px;
+	}
+	.atlas {
+		border-top: 1px solid var(--line);
+	}
+	.filters button,
+	.marks button {
+		min-height: 38px;
+	}
+	.trialText {
+		gap: 12px;
+	}
+	.trial:focus-within {
+		border-top-color: var(--ink);
 	}
 }

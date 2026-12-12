@@ -1,8 +1,9 @@
 import { css, family, font, fonts } from "@emfont/catalog";
 import { CopyButton, Go, Head, Row } from "@emfont/ui";
 import { useState } from "react";
-import { useLocation, useParams, useSearchParams } from "react-router";
+import { useLocation, useParams } from "react-router";
 import Missing from "../not-found";
+import { useViewParams } from "../useViewParams";
 import { guides, stories } from "./content";
 export function loader({ params, request }: { params: { slug?: string }; request: Request }) {
 	if (params.slug && !(new URL(request.url).pathname.startsWith("/docs") ? guides : stories).some(e => e[0] === params.slug)) throw new Response(null, { status: 404 });
@@ -14,12 +15,12 @@ export function ErrorBoundary() {
 export default function Guide() {
 	const { pathname } = useLocation(),
 		{ slug } = useParams(),
-		[q] = useSearchParams(),
+		[q] = useViewParams(),
 		[vertical, set] = useState(false),
 		docs = pathname.startsWith("/docs"),
 		list = docs ? guides : stories;
 	const f = font(q.get("font")) ?? font("jfOpenHuninn")!,
-		w = Math.min(f.max, Math.max(f.min, Number(q.get("weight")) || 400));
+		w = f.available.find(v => v === Number(q.get("weight"))) ?? 400;
 	if (pathname === "/about")
 		return (
 			<>

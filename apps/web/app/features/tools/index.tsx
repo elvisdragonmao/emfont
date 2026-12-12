@@ -1,12 +1,13 @@
 import { css, family, font, fonts, useDemo, type Font } from "@emfont/catalog";
 import { CopyButton, Go, Head, Row } from "@emfont/ui";
 import { useState } from "react";
-import { useParams, useSearchParams } from "react-router";
+import { useParams } from "react-router";
 import { Actions, CompareSelection, Sample, SelectFont, Share, TrialBar, Weight, codes, hex, missing, useMap } from "../fonts/common";
 import "../fonts/type.css";
 import { tools } from "../guide/content";
 import Missing from "../not-found";
 import { notify, trial } from "../state";
+import { useViewParams } from "../useViewParams";
 import { result, sentences } from "./size.json";
 import "./tools.css";
 export function loader({ params }: { params: { tool?: string } }) {
@@ -207,9 +208,11 @@ function Pair({ page }: { page: boolean }) {
 	);
 }
 function Measure() {
-	const [q] = useSearchParams(),
-		[id, select] = useState(font(q.get("font"))?.id || "NotoSerifTC"),
-		[cafe, demo] = useState(q.get("example") === "cafe"),
+	const [q] = useViewParams(),
+		[choice, select] = useState<Font["id"]>(),
+		id = choice ?? font(q.get("font"))?.id ?? "NotoSerifTC",
+		[example, demo] = useState<boolean>(),
+		cafe = example ?? q.get("example") === "cafe",
 		[text, change] = useState(sentences[2]),
 		active = trial(s => s.text);
 	const f = font(id)!,

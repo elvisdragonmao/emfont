@@ -251,13 +251,9 @@ void main(){
 			},
 			{ signal }
 		);
-		on(
-			"scroll",
-			() => {
-				dirty = true;
-			},
-			{ passive: true }
-		);
+		on("scroll", () => {
+			dirty = true;
+		});
 		function draw(t) {
 			raf = requestAnimationFrame(draw);
 			const p = page(),

@@ -162,5 +162,8 @@ function ReviewItem({ item: p }: { item: Submission }) {
 	);
 }
 useDemo.persist.rehydrate();
+window.addEventListener("storage", e => {
+	if (e.key === "emfont-demo-v1") useDemo.persist.rehydrate();
+});
 const router = createBrowserRouter([{ path: "*", Component: Admin }], { basename: "/admin" });
 createRoot(document.getElementById("root")!).render(<RouterProvider router={router} />);

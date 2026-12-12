@@ -50,5 +50,5 @@
 	transition: width 0.62s var(--ease);
 }
 .layer .specimen {
-	font-size: min(55vw, 240px);
+	font-size: min(55vw, var(--type-size), 240px);
 }

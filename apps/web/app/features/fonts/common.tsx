@@ -22,7 +22,7 @@ export function Sample({ f, text, w = 400, size, substitute = false }: { f: Font
 	const { data, isError, refetch } = useMap(f),
 		{ dark, vertical } = trial();
 	return (
-		<div className={"specimen" + (dark ? " night" : "") + (vertical ? " upright" : "")} style={{ fontFamily: family(f), fontSize: size, fontWeight: w }}>
+		<div className={"specimen" + (dark ? " night" : "") + (vertical ? " upright" : "")} style={{ fontFamily: family(f), "--type-size": size + "px", fontWeight: w } as React.CSSProperties}>
 			{Array.from(text).map((c, i) =>
 				!data || data.has(c) || /[\r\n\t]/.test(c) ? (
 					c
@@ -102,8 +102,8 @@ export function Weight({ f, w, set }: { f: Font; w: number; set: (n: number) => 
 		<label className="line">
 			字重{" "}
 			<select aria-label={f.name + "字重"} value={w} onChange={e => set(+e.target.value)}>
-				{Array.from({ length: (f.max - f.min) / 100 + 1 }, (_, i) => (
-					<option key={i}>{f.min + i * 100}</option>
+				{f.available.map(weight => (
+					<option key={weight}>{weight}</option>
 				))}
 			</select>
 		</label>

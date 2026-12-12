@@ -450,3 +450,31 @@ dialog::backdrop {
 		scroll-behavior: auto !important;
 	}
 }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+	.marks button,
+	.adjust button,
+	.filters button,
+	.top button {
+		transition:
+			color 0.22s,
+			transform 0.34s var(--ease),
+			background 0.3s;
+	}
+	.marks button:hover,
+	.top button:hover {
+		transform: translateY(-2px);
+	}
+	.top button:active,
+	.marks button:active {
+		transform: scale(0.9);
+	}
+}
+@media (max-width: 600px) {
+	.wrap .row:hover {
+		padding-inline: 0;
+	}
+	.top button {
+		min-height: 40px;
+		min-width: 30px;
+	}
+}

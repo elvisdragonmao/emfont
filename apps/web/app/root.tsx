@@ -17,7 +17,9 @@ export function Layout({ children }: { children: ReactNode }) {
 		(f ? f.name + (tab ? " · 字符表" : "") : part === "authors" ? authors.find(a => a.slug === id)?.author : part === "in-use" ? works.find(w => w.id === id)?.title : null) ??
 		"emfont";
 	const description = f?.note ?? title + "。emfont 是免費的中日韓網頁字體服務，也是一個開源字體社群。";
-	const canonical = "https://emfont-prototype.elvismao.workers.dev" + path;
+	const origin = import.meta.env.VITE_SITE_URL || "https://emfont-prototype.elvismao.workers.dev";
+	const canonical = origin + path;
+	const image = part === "in-use" ? works.find(w => w.id === id)?.image : "dart0";
 	return (
 		<html lang="zh-Hant">
 			<head>
@@ -30,7 +32,7 @@ export function Layout({ children }: { children: ReactNode }) {
 				<meta property="og:title" content={title} />
 				<meta property="og:description" content={description} />
 				<meta property="og:url" content={canonical} />
-				<meta property="og:image" content="https://emfont-prototype.elvismao.workers.dev/cafe/preview/dart0.jpg" />
+				<meta property="og:image" content={origin + "/cafe/preview/" + (image || "dart0") + ".jpg"} />
 				<link rel="icon" href="/cafe/logo.svg" />
 				<Links />
 			</head>
@@ -54,8 +56,15 @@ export default function Root() {
 				openPanel("搜尋");
 			}
 		};
+		const sync = (event: StorageEvent) => {
+			if (event.key === "emfont-demo-v1") useDemo.persist.rehydrate();
+		};
+		window.addEventListener("storage", sync);
 		window.addEventListener("keydown", key);
-		return () => window.removeEventListener("keydown", key);
+		return () => {
+			window.removeEventListener("storage", sync);
+			window.removeEventListener("keydown", key);
+		};
 	}, []);
 	useEffect(() => {
 		openPanel();

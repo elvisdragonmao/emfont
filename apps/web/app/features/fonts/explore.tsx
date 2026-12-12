@@ -1,22 +1,23 @@
-import { fonts, useDemo, weights } from "@emfont/catalog";
+import { fonts, weights } from "@emfont/catalog";
 import { Go, Head } from "@emfont/ui";
 import { MagnifyingGlass, Rows, SquaresFour, Table, X } from "@phosphor-icons/react";
-import { useSearchParams } from "react-router";
+import { useViewParams } from "../useViewParams";
+
 import { trial } from "../state";
 import { Actions, Sample, Share, TrialBar } from "./common";
 import "./type.css";
 export default function Explore() {
-	const [q, update] = useSearchParams(),
+	const [q, update] = useViewParams(),
 		{ text, size } = trial(),
 		name = q.get("q") || "",
 		kind = q.get("kind"),
 		variable = q.get("variable"),
 		sort = q.get("sort"),
-		chosen = q.get("view"),
-		view = chosen === "table" ? "table" : chosen || ([...text].length > 1 ? "list" : "grid"),
-		edits = useDemo(s => s.edits);
+		chosen = ["grid", "list", "table"].find(v => v === q.get("view")),
+		view = chosen === "table" ? "table" : chosen || ([...text].length > 1 ? "list" : "grid");
 	function filter(key: string, value: string, replace = false) {
 		const next = new URLSearchParams(q);
+		next.delete("text");
 		if (value) next.set(key, value);
 		else next.delete(key);
 		update(next, { preventScrollReset: true, replace, viewTransition: !replace });
@@ -48,7 +49,7 @@ export default function Explore() {
 					<select aria-label="排序" value={sort || ""} onChange={e => filter("sort", e.target.value)}>
 						<option value="">精選順序</option>
 						<option value="name">依名稱</option>
-						<option value="count">字數多至少</option>
+						<option value="count">收錄字數由多到少</option>
 					</select>
 					{[SquaresFour, Rows, Table].map((Icon, i) => (
 						<button
@@ -69,7 +70,7 @@ export default function Explore() {
 					<div key={f.id} className="cell">
 						<Go to={"/fonts/" + f.id} aria-label={f.name} className="specLink">
 							<div style={{ viewTransitionName: "type-" + f.id }}>
-								<Sample f={f} size={view === "table" ? 32 : view === "grid" ? Math.min(144, size * 1.5) : size} text={view === "grid" ? Array.from(text || "永")[0] : text || "今天也要好好吃飯。"} />
+								<Sample f={f} size={view === "table" ? 32 : size} text={view === "grid" ? Array.from(text || "永")[0] : text || "今天也要好好吃飯。"} />
 							</div>
 							<div className="caption">
 								<strong>{f.name}</strong>
@@ -83,7 +84,7 @@ export default function Explore() {
 						</Go>
 						<Actions f={f} />
 						<small className="hint">
-							{edits[f.id] || f.kind}　{weights(f)}　OFL
+							{f.kind}　{weights(f)}　OFL
 						</small>
 					</div>
 				))}
