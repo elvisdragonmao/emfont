@@ -1,0 +1,54 @@
+.duo {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+	gap: 36px;
+}
+.layer {
+	display: grid;
+	place-items: center;
+	background: linear-gradient(var(--line), var(--line)) center 78%/100% 1px no-repeat;
+	border: 1px solid var(--line);
+	min-height: 260px;
+}
+.layer > div {
+	grid-area: 1/1;
+}
+.paper {
+	padding: 7%;
+	width: 100%;
+	background: white;
+	border: 1px solid var(--line);
+	margin: auto;
+	transition: width 0.6s var(--ease);
+	overflow-wrap: anywhere;
+}
+.paper > div {
+	font-size: clamp(40px, 6vw, 100px);
+	line-height: 1.42;
+	margin: 32px auto;
+}
+.paper p {
+	font-size: 21px;
+	max-width: 34em;
+	line-height: 2;
+}
+.paper.narrow {
+	width: min(100%, 390px);
+	padding: 28px;
+}
+.narrow > div {
+	font-size: 40px;
+}
+.meter {
+	height: 19px;
+	background: var(--wash);
+	margin: 10px auto;
+}
+.meter > div {
+	height: 100%;
+	background: var(--ink);
+	transition: width 0.62s var(--ease);
+}
+.layer .specimen {
+	font-size: min(55vw, 240px);
+}
