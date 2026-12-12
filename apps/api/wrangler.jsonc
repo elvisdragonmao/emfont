@@ -1,0 +1,12 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "emfont-prototype",
+	"main": "src/worker.ts",
+	"compatibility_date": "2026-09-01",
+	"compatibility_flags": ["nodejs_compat"],
+	"workers_dev": true,
+	"preview_urls": false,
+	"assets": { "directory": "../web/build/client", "html_handling": "drop-trailing-slash", "binding": "ASSETS" },
+	"d1_databases": [{ "binding": "DB", "database_name": "emfont-prototype", "database_id": "f13ee32e-5289-4ccf-94c3-0e9cdc1f3f44", "migrations_dir": "../../packages/db/migrations" }],
+	"r2_buckets": [{ "binding": "FILES", "bucket_name": "emfont-prototype-assets" }]
+}
