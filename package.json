@@ -10,6 +10,7 @@
 		"format": "prettier --write .",
 		"hooks": "git config core.hooksPath .githooks",
 		"preview": "pnpm build && pnpm --filter @emfont/api preview",
+		"smoke": "node scripts/smoke.mjs",
 		"typecheck": "pnpm -r typecheck"
 	},
 	"devDependencies": {

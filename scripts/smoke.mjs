@@ -1,0 +1,42 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const base = new URL(process.argv[2] || "http://localhost:8787");
+const metrics = JSON.parse(await readFile(new URL("../packages/catalog/src/metrics.json", import.meta.url), "utf8"));
+let count = 0;
+async function check(path, status = 200) {
+	const response = await fetch(new URL(path, base), { signal: AbortSignal.timeout(20000) });
+	assert.equal(response.status, status, path);
+	count++;
+	return response;
+}
+for (const [path, title] of Object.entries({
+	"/": "讓好字型",
+	"/fonts": "探索字型",
+	"/docs/start": "快速開始",
+	"/blog/prototype": "從一個",
+	"/authors/but-ko": "But Ko",
+	"/tools/compare": "比較字型",
+	"/in-use/spring": "春日咖啡音樂會",
+	"/fonts/Iansui/glyphs": "芫荽 · 字符表"
+})) {
+	const html = await (await check(path)).text();
+	assert.ok(html.includes("<title>" + title), path);
+	assert.ok(html.includes('rel="canonical"'), path);
+	assert.ok(html.includes('name="robots" content="noindex'), path);
+}
+for (const [id, metric] of Object.entries(metrics)) {
+	const html = await (await check("/fonts/" + id)).text();
+	assert.ok(html.includes('id="license"') && html.includes('id="use"'), id);
+	const cmap = await (await check("/type/" + id + ".txt")).text();
+	assert.equal(new Set(cmap).size, metric.count, id);
+	assert.ok(cmap.includes("永"), id);
+	assert.ok(metric.serviceWeights.includes(400), id);
+}
+for (const path of ["/admin", "/admin/fonts", "/admin/fonts/edit", "/admin/console"]) {
+	assert.match(await (await check(path)).text(), /src="\/admin\/assets\//);
+}
+for (const path of ["/fonts/no-such-family", "/no-such-page", "/api/no-such-route"]) await check(path, 404);
+assert.equal((await (await check("/api/health")).json()).mode, "prototype");
+assert.equal((await (await check("/api/ready")).json()).ready, true);
+console.log("Passed", count, "HTTP checks on", base.origin);

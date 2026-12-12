@@ -1,82 +1,71 @@
-<div align=center>
+# emfont
 
-<img src=src/public/assets/img/logo/emfont-logo-light.svg#gh-dark-mode-only height=48px>
-<img src=src/public/assets/img/logo/emfont-logo-dark.svg#gh-light-mode-only height=48px>
+讓好字型，走進更多人的故事。
 
-<div style=height:1.5rem></div>
+[預覽首頁](https://emfont-prototype.elvismao.workers.dev/) · [探索字型](https://emfont-prototype.elvismao.workers.dev/fonts) · [兩套字的比較](https://emfont-prototype.elvismao.workers.dev/tools/compare?ids=Iansui,NotoSerifTC) · [文件](https://emfont-prototype.elvismao.workers.dev/docs) · [規格](SPEC.md)
 
-[emfont](https://font.emtech.cc)，開源 CJK😎 webfont 服務。  
-免費為你的中、英、日、韓文字及圖示注入靈魂。
+這個分支是新版介面的互動原型。預覽站獨立部署，設定為不收錄。首頁使用 Three.js，沒有 WebGL 時顯示同一組鏡頭的靜幀。原型內的咖啡館與作品是虛構案例。不要在示範表單中填寫私人資料。
 
-[![Discord](https://img.shields.io/badge/-Discord-7289DA?style=flat-square&logo=Discord&logoColor=white)](https://dc.elvismao.com) [![Telegram](https://img.shields.io/badge/-Telegram-169BD7?style=flat-square&logo=Telegram&logoColor=white)](https://t.me/emfont)
+## 本機開發
 
-</div>
+使用 Node.js 24 或更新版本與 pnpm 10.30.1。只使用 pnpm，保留根目錄的 lockfile。
 
-> ⭐ 喜歡 emfont 嗎？留下一顆星星並分享給你的朋友吧！  
-> 或是幫我們買杯咖啡讓 emfont 多活幾天。
-
-[!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/elvismao)
-
-## 特點
-
-- **免費**：完全免費，無需註冊。
-- **簡單**：只需一行程式碼即可完成引入。
-- **快速**：字體壓縮為 `.woff2`，載入速度快。
-- **省流**：極致子級化，一百字只要 40kb。
-- **開源**：採用 Apache-2.0 授權。
-
-## 使用方法
-
-```css
-@import url("https://font.emtech.cc/css/jfOpenHuninn");
-
-body {
-    font-family: "jfOpenHuninn", sans-serif;
-}
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-就是那麼簡單。完整使用說明請參考 [emfont 說明文件](https://font.emtech.cc/docs)
+開啟 <http://localhost:5198/>。開發時主站會代理 `/admin` 到 5199，請由主站進入，讓前後台共用同一個瀏覽器來源。需要啟用既有的提交前格式化設定時，執行 `pnpm hooks`。
 
-## 開發與部屬
-### Docker
-1. clone project
-```bash
-git clone https://github.com/emfont/emfont.git
-cd emfont
-```
-2. 設定環境變數 .env
-```bash
-cp .env.example .env
-```
-3. 啟動 docke
-```bash
-docker build -t emfont:latest .  
-docker compose -f docker-compose.dev.yml up
-```
-### 從頭開始
-請先安裝 [pnpm](https://pnpm.io/zh-TW/)、[Node.js](https://nodejs.org)、[Git](https://git-scm.com/)，並架設 [PostgreSQL](https://www.postgresql.org/) 資料庫。
-
-```bash
-git clone https://github.com/emfont/emfont.git
-pnpm install
+```sh
+pnpm typecheck
+pnpm build
+pnpm --filter @emfont/api exec wrangler d1 migrations apply emfont-prototype --local
+pnpm --filter @emfont/api preview
 ```
 
-可以考慮安裝 [minIO](https://min.io/) ([S3](https://aws.amazon.com/tw/pm/serv-s3/), [R2](https://www.cloudflare.com/zh-tw/developer-platform/products/r2/)) 並設定環境變數來提升性能。
+在另一個終端機執行 `pnpm smoke` 檢查本機 8787 的 HTML、SEO 標籤、實際字表、404、後台入口和 Worker 綁定。也可使用 `pnpm smoke https://emfont-prototype.elvismao.workers.dev` 驗證部署。
 
-也可以順便自己架設 [說明文件](https://github.com/emfont/doc) 以及 [caddy](https://zeabur.com/zh-TW/templates/FFDLWU) 來控制路由。
+## 先試這些路徑
 
-**環境變數：** 複製 `.env.example` 並命名為 `.env`，然後根據需要修改其中的變數。最後啟動即可。必填的環境變數只有 PostgreSQL 的連線資訊。
+- 從首頁直接進入字型目錄，或捲到咖啡館，點海報、菜單、公告和廁所指標。按 Esc 返回。咖啡機會連到大小工具。
+- 用 ⌘K 或 Ctrl+K 搜尋「芫荽」。第一項會把這兩個字放到所有字型試排。選擇字型結果則進入該套字的字樣冊。比較上限四套，選兩套可疊印。分享時預設排除試排原文。
+- 收藏時按「快速體驗登入」，或輸入顯示名稱後使用示範碼 123456。從「我的字型」試開放和關閉分享。清單僅在目前瀏覽器的同一來源可見。
+- 在 `/in-use/submit` 加入示範圖片，逐張點選位置、選字型或待辨識，預覽後送審。到 `/admin` 展開投稿，可要求補件或模擬發布。已發布的作品會出現在這個瀏覽器的案例牆、字型頁和作者頁。
+- 在 `/dashboard/author` 模擬版本提交。到工作檯模擬處理失敗、重試和通過，再查看字型頁的版本紀錄。實體字檔不會被替換。
+- 在帳號設定重設體驗資料。試排設定存在 sessionStorage，示範帳號、收藏、圖片、補件、版本與管理操作存在 localStorage。示範帳號共用一份本機資料，沒有真實身分驗證、角色隔離、跨裝置分享或對外發信。
 
-```bash
-pnpm start
+## 架構
+
+| 位置             | 工作                                                                                                                         |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| apps/web         | React Router Framework Mode。依功能拆分首頁、找字、工具、案例、閱讀與帳號。Tailwind CSS、Phosphor、TanStack Query 與 Zustand |
+| apps/admin       | 以 React 與 Vite 獨立建置的 SPA。各入口由 Static Assets 直接供應相同的殼，瀏覽器接手路由                                     |
+| apps/api         | 同一個 Worker 使用 Hono 提供健康檢查，靜態資源未命中時交給 React Router 產生 HTML 和頁面資訊                                 |
+| packages/ui      | 主站與後台共用的連結、標題、列表、對話框、複製按鈕、色彩與動態設定，不另外發套件                                             |
+| packages/catalog | 字型、作者、案例、字重與原型狀態。與字檔一起更新                                                                             |
+| packages/db      | Drizzle D1 schema、SQL migrations、轉換任務型別                                                                              |
+
+首頁、目錄、工具、文章、更新公告和文件在建置時預先產生。字型和作者詳情等動態網址可直接請求 SSR，頁面載入後使用 CSR 與 View Transitions。文件沿用同網域的 `/docs`，公告在 `/blog/prototype`。不需要另一個內容框架或額外的網域。SSR 不讀取會員資料，不處理字型轉換。
+
+目前只有 `/api/health` 和 `/api/ready` 提供運行檢查。後者確認可讀取 D1 字型表與 R2 物件資訊。沒有公開寫入介面。前端內容來自靜態資料與本機狀態，跟正式 emfont 服務分開。
+
+### 字型與測量
+
+- 八套繁中字型來自專案本機展示檔。字型檔的授權與來源見各字型詳情及 `apps/web/public/type/*-OFL.txt`。程式授權見 LICENSE。
+- 預設樣張先使用小型子集，其他試排字元可觸發對應完整展示檔下載。缺字依這批 WOFF2 的 Unicode cmap 檢查，沒有判斷組字、連字或變體序列。CSS 選單只列出展示字檔與現有服務共同提供的字重，複製的樣式連至既有 font.emtech.cc。
+- `apps/web/app/features/tools/size.json` 是用 subset-font 對固定四組文字產生的 WOFF2 位元組數。可變字型保留變化資料。自訂文字按去重後收錄字數估算，沒有送到伺服器。首頁的 30 MB 與 0.27 MB 是敘事示意。
+
+### 部署與後續轉換工作
+
+預覽 Worker、D1 與 R2 都使用獨立資源。切換 Cloudflare 帳號時請設定 CLOUDFLARE_ACCOUNT_ID，並檢查 apps/api/wrangler.jsonc 的名稱與 D1 識別碼。變更預覽網域時在建置前設定 VITE_SITE_URL，不加尾端斜線。
+
+```sh
+pnpm --filter @emfont/db generate
+pnpm --filter @emfont/api exec wrangler d1 migrations apply emfont-prototype --remote
+pnpm run deploy
 ```
 
-### 網站流量分析（選用）
+只有變更 schema 時需要產生與套用 migration。部署腳本不會自動改動資料表或正式路由。
 
-預設停用。設定後，追蹤碼只會出現在首頁、字體列表、字體詳情、關於和功能測試頁。可設定 `ANALYTICS_DOMAINS`（以逗號分隔的網域名稱），限制這些頁面在哪些網域載入追蹤碼。
-
-- **Umami**：設定 `ANALYTICS_SCRIPT_URL`（Umami 的 HTTPS `script.js` 網址）和 `ANALYTICS_UMAMI_WEBSITE_ID`（網站 ID）。Umami 會略過網址的查詢字串與 hash。
-- **Google Analytics 4**：設定 `ANALYTICS_GA_MEASUREMENT_ID`（`G-...`）。送出的頁面網址會去掉查詢字串與 hash。
-- **其他追蹤器**：設定 `ANALYTICS_SCRIPT_URL` 為追蹤腳本的 HTTPS 網址。若腳本需要 `data-*` 屬性，可以設定 `ANALYTICS_SCRIPT_DATA='{"site":"your-site-id"}'`，範例會產生 `data-site="your-site-id"`。
-
-調整環境變數後重啟 emfont 即可套用。
+未來要串接 VM 時，由 Worker 記錄待處理的版本與來源物件鍵。VM runner 領取工作，從 R2 取得原始檔，把產物寫入獨立版本路徑。驗證完成後才更新已發布版本指標，失敗重試仍保留前一版。目前只有資料結構和本機模擬，尚未建立佇列、派工、VM 通訊或正式發布流程。
