@@ -1,0 +1,375 @@
+.trial,
+.adjust,
+.trialText,
+.marks,
+.filters {
+	display: flex;
+	align-items: center;
+}
+.trial {
+	position: sticky;
+	top: 0;
+	z-index: 4;
+	background: var(--paper);
+	border-block: 1px solid var(--ink);
+	padding: 14px 0;
+	gap: 20px;
+	justify-content: space-between;
+}
+.trialText {
+	flex: 1;
+	min-width: 0;
+	gap: 16px;
+}
+.trialText input {
+	width: 100%;
+	border: 0 !important;
+	font-size: 19px;
+}
+.trialText input::placeholder {
+	color: #777670;
+}
+.adjust {
+	gap: 22px;
+	white-space: nowrap;
+}
+.adjust input {
+	width: clamp(80px, 10vw, 156px);
+}
+.adjust button svg {
+	font-size: 20px;
+}
+.filters {
+	margin-bottom: 19px;
+}
+.filters .line {
+	gap: 24px;
+}
+.filters button {
+	color: #76756f;
+}
+.filters button[aria-pressed="true"] {
+	color: var(--ink);
+	font-weight: 650;
+}
+.filters select {
+	border: 0;
+	padding: 0;
+	font-size: 14px;
+}
+.atlas.grid,
+.letters,
+.wall {
+	display: grid;
+	border-left: 1px solid var(--line);
+}
+.atlas.grid {
+	grid-template-columns: repeat(4, 1fr);
+}
+.cell {
+	position: relative;
+	border-bottom: 1px solid var(--line);
+	min-width: 0;
+	transition: background 0.32s;
+}
+.grid .cell,
+.letters button,
+.wall span {
+	border-right: 1px solid var(--line);
+}
+.cell:hover,
+.letters button:hover {
+	background: var(--wash);
+}
+.specLink {
+	display: flex;
+	padding: 28px;
+	gap: 24px;
+	align-items: center;
+	min-height: 108px;
+}
+.specLink:hover {
+	color: inherit;
+}
+.grid .specLink {
+	flex-direction: column;
+	align-items: stretch;
+	padding: 22px 24px;
+	gap: 12px;
+}
+.grid .specLink > div:first-child {
+	height: clamp(170px, 14.8vw, 275px);
+	display: grid;
+	place-items: center;
+	transition: transform 0.55s var(--ease);
+}
+.grid .cell:hover .specLink > div:first-child {
+	transform: translateY(-5px) scale(1.035);
+}
+.grid .specimen {
+	line-height: 1.25;
+}
+.specimen {
+	font-synthesis: none;
+	line-height: 1.55;
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+	transition:
+		color 0.28s,
+		background 0.28s;
+}
+.night {
+	background: var(--ink);
+	color: var(--paper);
+	padding: 0.1em 0.25em;
+}
+.upright {
+	writing-mode: vertical-rl;
+	max-height: 65vh;
+	overflow: auto;
+	max-width: 100%;
+}
+.absent {
+	display: inline-block;
+	position: relative;
+	line-height: 1em;
+	width: 1em;
+	height: 1em;
+	border: 1px solid;
+	vertical-align: text-bottom;
+}
+.absent:after {
+	content: "";
+	position: absolute;
+	inset: 50% 0 auto;
+	border-top: 1px solid;
+	transform: rotate(-45deg) scaleX(1.4);
+}
+.caption {
+	display: grid;
+	line-height: 1.55;
+}
+.caption strong {
+	font-weight: 500;
+	font-size: 16px;
+}
+.marks {
+	gap: 6px;
+}
+.marks button {
+	width: 34px;
+	height: 34px;
+	display: grid;
+	place-items: center;
+	border-radius: 50%;
+	font-size: 20px;
+}
+.marks button:hover,
+.marks button[aria-pressed="true"] {
+	background: var(--ink);
+	color: white;
+}
+.cell .marks {
+	position: absolute;
+	right: 16px;
+	bottom: 26px;
+}
+.hint {
+	position: absolute;
+	left: 18px;
+	top: 14px;
+	font-size: 11px;
+	opacity: 0;
+	transition: opacity 0.3s;
+	pointer-events: none;
+}
+.grid .cell:is(:hover, :focus-within) .hint {
+	opacity: 1;
+}
+.atlas.list .specLink,
+.atlas.table .specLink {
+	padding-inline: 0 100px;
+}
+.list .specLink {
+	flex-direction: column;
+	align-items: start;
+}
+.table .specLink > div:first-child {
+	flex: 1;
+	min-width: 0;
+}
+.table .cell .marks {
+	bottom: calc(50% - 17px);
+}
+.book {
+	display: grid;
+	grid-template-columns: 4fr 7fr;
+	gap: 5%;
+	align-items: center;
+	margin: 54px auto 80px;
+}
+.book p {
+	max-width: 24em;
+	font-size: 16px;
+}
+.wall {
+	grid-template-columns: repeat(4, 1fr);
+	font-size: clamp(55px, 7.2vw, 150px);
+	border-top: 1px solid var(--line);
+	font-synthesis: none;
+}
+.wall span {
+	display: grid;
+	aspect-ratio: 1;
+	place-items: center;
+	border-bottom: 1px solid var(--line);
+	line-height: 1.2;
+}
+.stickyNav {
+	position: sticky;
+	top: 0;
+	border-block: 1px solid var(--ink);
+	background: var(--paper);
+	z-index: 5;
+	padding: 12px 0;
+}
+#try .trial {
+	position: static;
+	border-color: var(--line);
+}
+.letters {
+	grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+	border-top: 1px solid var(--line);
+}
+.letters button {
+	border-bottom: 1px solid var(--line);
+	padding: 10px 0;
+}
+.letters small {
+	font: 11px monospace;
+}
+@media (max-width: 1150px) {
+	.atlas.grid {
+		grid-template-columns: repeat(3, 1fr);
+	}
+}
+@media (max-width: 860px) {
+	.atlas.grid {
+		grid-template-columns: repeat(2, 1fr);
+	}
+	.book {
+		grid-template-columns: 1fr;
+		gap: 40px;
+	}
+	.wall {
+		font-size: 13vw;
+	}
+	.trial {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 4px;
+	}
+	.adjust {
+		gap: 12px;
+		justify-content: space-between;
+	}
+	.filters .line {
+		gap: 16px;
+	}
+	.trialText input {
+		font-size: 17px;
+	}
+	.filters {
+		gap: 18px;
+	}
+	.cell .marks {
+		right: 10px;
+	}
+	.table .specLink {
+		flex-wrap: wrap;
+	}
+	.table .specLink > div:first-child {
+		min-width: 100%;
+	}
+}
+@media (max-width: 600px) {
+	.atlas.grid .specLink {
+		padding: 12px 10px 14px;
+		gap: 5px;
+	}
+	.grid .specLink > div:first-child {
+		height: 140px;
+	}
+	.grid .specimen {
+		font-size: min(21vw, 100px) !important;
+	}
+	.caption strong {
+		font-size: 14px;
+	}
+	.caption small {
+		font-size: 11px;
+	}
+	.grid .marks {
+		position: static;
+		padding: 0 6px 8px;
+		justify-content: space-between;
+	}
+	.hint {
+		display: none;
+	}
+	.heading label {
+		width: 100%;
+	}
+	.heading label input {
+		flex: 1;
+	}
+	.filters .line {
+		justify-content: space-between;
+		width: 100%;
+	}
+	.filters select {
+		margin-right: auto;
+	}
+	.adjust {
+		gap: 9px;
+		font-size: 13px;
+	}
+	.adjust input {
+		width: 18vw;
+	}
+	.adjust .pill,
+	.stickyNav .pill {
+		padding: 8px 11px;
+		min-height: 38px;
+		font-size: 13px;
+	}
+	.adjust .pill svg {
+		display: none;
+	}
+	.adjust small {
+		font-size: 11px;
+	}
+	.trial {
+		padding: 5px 0 12px;
+	}
+	.stickyNav {
+		font-size: 13px;
+		gap: 6px;
+	}
+	.stickyNav .line {
+		gap: 10px;
+	}
+	.atlas.list .specLink,
+	.atlas.table .specLink {
+		padding: 22px 0;
+	}
+	.list .specimen {
+		font-size: min(13vw, 72px) !important;
+	}
+	.table .cell .marks {
+		bottom: 54px;
+	}
+	.list .cell .marks {
+		bottom: 22px;
+	}
+}
