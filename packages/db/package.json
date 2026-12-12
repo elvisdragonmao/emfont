@@ -1,0 +1,17 @@
+{
+	"name": "@emfont/db",
+	"private": true,
+	"type": "module",
+	"exports": "./src/index.ts",
+	"scripts": {
+		"generate": "drizzle-kit generate",
+		"typecheck": "tsc"
+	},
+	"dependencies": {
+		"drizzle-orm": "^0.45"
+	},
+	"devDependencies": {
+		"@cloudflare/workers-types": "^4",
+		"drizzle-kit": "^0.31"
+	}
+}

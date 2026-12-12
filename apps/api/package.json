@@ -1,0 +1,19 @@
+{
+	"name": "@emfont/api",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"deploy": "wrangler deploy",
+		"preview": "wrangler dev --port 8787",
+		"typecheck": "tsc"
+	},
+	"dependencies": {
+		"@emfont/db": "workspace:*",
+		"hono": "^4",
+		"react-router": "7.18.7"
+	},
+	"devDependencies": {
+		"@cloudflare/workers-types": "^4",
+		"wrangler": "^4"
+	}
+}

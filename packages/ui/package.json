@@ -1,0 +1,15 @@
+{
+	"name": "@emfont/ui",
+	"private": true,
+	"type": "module",
+	"exports": "./src/index.tsx",
+	"scripts": {
+		"typecheck": "tsc"
+	},
+	"dependencies": {
+		"@phosphor-icons/react": "^2",
+		"react": "^19.2.0",
+		"react-dom": "^19.2.0",
+		"react-router": "7.18.7"
+	}
+}

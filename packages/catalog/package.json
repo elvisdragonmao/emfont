@@ -1,0 +1,13 @@
+{
+	"name": "@emfont/catalog",
+	"private": true,
+	"type": "module",
+	"exports": "./src/index.ts",
+	"scripts": {
+		"typecheck": "tsc"
+	},
+	"dependencies": {
+		"react": "^19.2.0",
+		"zustand": "^5"
+	}
+}

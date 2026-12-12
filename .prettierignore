@@ -1,0 +1,10 @@
+pnpm-lock.yaml
+research
+.claude
+**/build
+**/dist
+**/public
+**/.react-router
+**/.wrangler
+packages/db/migrations
+SPEC.md

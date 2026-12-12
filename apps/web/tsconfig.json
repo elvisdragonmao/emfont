@@ -1,0 +1,1 @@
+{ "extends": "../../tsconfig.json", "compilerOptions": { "rootDirs": [".", "./.react-router/types"], "types": ["node", "vite/client"] }, "include": ["app", "*.ts", ".react-router/types/**/*"] }
