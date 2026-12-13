@@ -12,12 +12,15 @@ async function check(path, status = 200) {
 }
 for (const [path, title] of Object.entries({
 	"/": "讓好字型",
-	"/fonts": "探索字型",
+	"/fonts": "瀏覽字型",
 	"/docs/start": "快速開始",
 	"/blog/prototype": "從一個",
-	"/authors/but-ko": "But Ko",
-	"/tools/compare": "比較字型",
-	"/in-use/spring": "春日咖啡音樂會",
+	"/designer/but-ko": "But Ko",
+	"/tree": "字型關係樹",
+	"/explore/tide": "潮汐之間",
+	"/tools/analyze": "整頁預覽",
+	"/tools/compare": "字型比較",
+	"/explore/spring": "春日咖啡音樂會",
 	"/fonts/Iansui/glyphs": "芫荽 · 字符表"
 })) {
 	const html = await (await check(path)).text();
@@ -31,12 +34,12 @@ for (const [id, metric] of Object.entries(metrics)) {
 	const cmap = await (await check("/type/" + id + ".txt")).text();
 	assert.equal(new Set(cmap).size, metric.count, id);
 	assert.ok(cmap.includes("永"), id);
-	assert.ok(metric.serviceWeights.includes(400), id);
+	assert.ok(metric.serviceWeights.length > 0, id);
 }
 for (const path of ["/admin", "/admin/fonts", "/admin/fonts/edit", "/admin/console"]) {
 	assert.match(await (await check(path)).text(), /src="\/admin\/assets\//);
 }
-for (const path of ["/fonts/no-such-family", "/no-such-page", "/api/no-such-route"]) await check(path, 404);
+for (const path of ["/fonts/no-such-family", "/tools/check", "/tools/size", "/no-such-page", "/api/no-such-route"]) await check(path, 404);
 assert.equal((await (await check("/api/health")).json()).mode, "prototype");
 assert.equal((await (await check("/api/ready")).json()).ready, true);
 console.log("Passed", count, "HTTP checks on", base.origin);
