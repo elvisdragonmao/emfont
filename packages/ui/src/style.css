@@ -145,12 +145,12 @@ main.wrap {
 	transform: translateX(-50%);
 	white-space: nowrap;
 }
-.top nav a,
+.top nav .navGroup > a,
 .underlink {
 	position: relative;
 	padding-block: 4px;
 }
-.top nav a:after,
+.top nav .navGroup > a:after,
 .underlink:after {
 	content: "";
 	height: 1px;
@@ -161,7 +161,7 @@ main.wrap {
 	transform-origin: right;
 	transition: transform 0.45s var(--ease);
 }
-.top nav :is(a[aria-current], a:hover):after,
+.top nav .navGroup > :is(a[aria-current], a[aria-expanded="true"], a:hover):after,
 .underlink:hover:after {
 	transform: scaleX(1);
 	transform-origin: left;
@@ -174,11 +174,108 @@ main.wrap {
 	inset: 0 0 auto;
 }
 .top .accountButton {
-	max-width: clamp(68px, calc(30vw - 202px), 160px);
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+.accountButton span {
+	max-width: clamp(60px, calc(30vw - 200px), 148px);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
+.navGroup,
+.accountGroup {
+	position: relative;
+	display: flex;
+	align-items: center;
+	min-height: 44px;
+}
+.accountGroup.desk {
+	display: flex;
+}
+.drop {
+	position: absolute;
+	top: 100%;
+	left: 50%;
+	translate: -50% 0;
+	background: var(--surface);
+	color: var(--ink);
+	padding: 8px;
+	min-width: 168px;
+	border-radius: 16px;
+	box-shadow:
+		0 4px 8px #22170505,
+		0 14px 48px #241a0d1c,
+		0 0 0 1px #88765212;
+	transition:
+		opacity 0.19s,
+		transform 0.32s var(--ease),
+		visibility 0.19s;
+	transform-origin: top;
+}
+.drop[inert] {
+	pointer-events: none;
+	opacity: 0;
+	visibility: hidden;
+	transform: translateY(-6px) scale(0.97);
+}
+.top .drop :is(a, button) {
+	display: block;
+	font-size: 14px;
+	text-align: left;
+	padding: 9px 14px;
+	border-radius: 10px;
+	width: 100%;
+	white-space: nowrap;
+}
+.top .drop :is(a, button):is(:hover, :focus-visible) {
+	background: var(--wash);
+	color: var(--ink);
+	transform: none;
+}
+.top .drop .spread {
+	display: flex;
+	flex-wrap: nowrap;
+	gap: 0;
+}
+.top .drop .spread button {
+	width: 44px;
+}
+.accountGroup .drop {
+	left: auto;
+	right: 0;
+	translate: none;
+}
+.accountButton[aria-expanded="true"] svg,
+.mobileNav button[aria-expanded="true"] svg {
+	transform: rotate(180deg);
+}
+.top .mobileNav {
+	inset: 100% var(--pad) auto;
+	translate: none;
+	max-height: calc(100dvh - 84px);
+	overflow: auto;
+	overscroll-behavior: contain;
+	animation: arrive 0.3s var(--ease);
+}
+.mobileNav .subnav {
+	background: var(--paper);
+	padding: 6px;
+	border-radius: 10px;
+	margin-bottom: 5px;
+}
+@media (max-width: 860px) {
+	.top .accountGroup.desk {
+		display: none;
+	}
+}
+@media (min-width: 861px) and (max-width: 1040px) {
+	.accountButton img {
+		display: none;
+	}
+}
+
 .top .mobileMenu {
 	display: none;
 }
@@ -215,8 +312,7 @@ main.wrap {
 .empty h1,
 .sheet h2,
 .chapter h2,
-.display,
-.menu {
+.display {
 	font: 500 clamp(42px, 5vw, 86px)/1.24 var(--serif);
 	letter-spacing: -0.035em;
 	text-wrap: balance;
@@ -350,15 +446,6 @@ dialog::backdrop {
 .sheet > .spread {
 	margin-bottom: 30px;
 }
-.menu {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	font-size: clamp(20px, 3vw, 32px);
-	gap: 18px;
-}
-.menu button {
-	text-align: left;
-}
 .sheet input {
 	width: 100%;
 	font-size: 20px;
@@ -471,9 +558,6 @@ dialog::backdrop {
 		min-width: 100%;
 		height: 100dvh;
 		max-height: 100dvh;
-	}
-	.menu {
-		row-gap: 30px;
 	}
 	.wrap h1 {
 		font-size: 38px;
@@ -693,23 +777,8 @@ footer.wrap {
 	color: var(--ink);
 	transform: translateX(2px);
 }
-.sheet .linkcols {
-	grid-template-columns: repeat(3, 1fr);
-	margin: 0;
-}
-.sheet .linkcols > div {
-	padding: 16px;
-	border-radius: 14px;
-	background: var(--wash);
-}
-.sheet .linkcols strong a {
-	color: var(--ink);
-}
 dialog {
 	border-radius: 22px;
-}
-dialog[aria-label="選單"] {
-	width: min(780px, 94%);
 }
 .sheet button.pill {
 	margin-top: 16px;
@@ -734,20 +803,9 @@ dialog[aria-label="選單"] {
 	.grove strong {
 		max-width: 40%;
 	}
-	.sheet .linkcols,
 	.linkcols {
 		grid-template-columns: repeat(2, 1fr);
 		gap: 20px;
-	}
-	.sheet .linkcols {
-		gap: 8px;
-		font-size: 14px;
-	}
-	.sheet .linkcols strong {
-		font-size: 16px;
-	}
-	.sheet .linkcols > div {
-		padding: 12px;
 	}
 	.wrap .row,
 	.wrap .row:hover {

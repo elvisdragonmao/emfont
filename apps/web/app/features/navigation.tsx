@@ -1,20 +1,96 @@
 import { authors, family, fonts, published, useDemo } from "@emfont/catalog";
 import { Dialog, Go } from "@emfont/ui";
-import { ArrowUpRight, List, MagnifyingGlass, Moon, Sun } from "@phosphor-icons/react";
-import { useEffect, useState } from "react";
+import { ArrowUpRight, CaretDown, List, MagnifyingGlass, Moon, Sun, X } from "@phosphor-icons/react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { links, nav, titles } from "./guide/content";
+import { guides, links, nav, titles, tools } from "./guide/content";
 import { openPanel, panel, saveFont, trial } from "./state";
+const sections: Record<string, string[][]> = {
+	"/explore": [
+		["設計作品", "/explore"],
+		["設計師", "/designer"],
+		["字型關係樹", "/tree"]
+	],
+	"/tools": tools.map(([key, name]) => [name, "/tools/" + key]),
+	"/docs": guides.map(([key, name]) => [name, "/docs/" + key]),
+	"/blog": [
+		["全部文章", "/blog"],
+		["選字筆記", "/blog?category=選字筆記"],
+		["更新公告", "/blog?category=更新公告"]
+	]
+};
+const profile = [
+	["我的字型", "/dashboard"],
+	["我的作品", "/dashboard#works"],
+	["帳號設定", "/settings"],
+	["作者工作區", "/dashboard/author"]
+];
 export function Header() {
-	const path = useLocation().pathname,
+	const { pathname: path, key } = useLocation(),
 		home = path === "/",
 		{ member, avatar } = useDemo();
+	const [active, show] = useState(""),
+		[mobile, expand] = useState(false);
+	const header = useRef<HTMLElement>(null);
+	function close() {
+		show("");
+		expand(false);
+	}
+	useEffect(close, [key]);
+	useEffect(() => {
+		function outside(e: Event) {
+			if (!header.current?.contains(e.target as Node)) close();
+		}
+		const media = matchMedia("(max-width:860px)");
+		media.addEventListener("change", close);
+		document.addEventListener("pointerdown", outside);
+		document.addEventListener("focusin", outside);
+		return () => {
+			media.removeEventListener("change", close);
+			document.removeEventListener("pointerdown", outside);
+			document.removeEventListener("focusin", outside);
+		};
+	}, []);
+	function account() {
+		return (
+			<>
+				{profile.map(([label, url]) => (
+					<Go key={url} to={url} onClick={close}>
+						{label}
+					</Go>
+				))}
+				<button
+					onClick={() => {
+						useDemo.setState({ member: "" });
+						close();
+					}}
+				>
+					登出
+				</button>
+			</>
+		);
+	}
+	function login() {
+		close();
+		openPanel("登入");
+	}
 	return (
-		<header className={home ? "top homeTop" : "top"}>
+		<header
+			ref={header}
+			className={home ? "top homeTop" : "top"}
+			onKeyDown={e => {
+				if (e.key === "Escape" && (active || mobile)) {
+					e.preventDefault();
+					header.current?.querySelector<HTMLElement>(mobile ? ".mobileMenu" : '[aria-expanded="true"]')?.focus();
+					close();
+				}
+			}}
+		>
 			<Go
 				to="/"
 				className="brand"
 				onClick={event => {
+					close();
 					if (!home || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 					event.preventDefault();
 					window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "instant" : "smooth" });
@@ -23,79 +99,150 @@ export function Header() {
 				<img src="/cafe/logo.svg" width={home ? 118 : 136} alt="emfont" />
 			</Go>
 			<nav aria-label="主導覽">
-				{nav.map(([to, name]) => (
-					<Go key={to} aria-current={path.startsWith(to) ? "page" : undefined} to={to}>
-						{name}
-					</Go>
-				))}
+				{nav.map(([to, name]) => {
+					const options = sections[to],
+						open = active === to;
+					return (
+						<div
+							key={to}
+							className="navGroup"
+							onPointerEnter={e => {
+								if (e.pointerType === "mouse") show(options ? to : "");
+							}}
+							onPointerLeave={e => {
+								if (e.pointerType === "mouse" && open) show("");
+							}}
+							onBlur={e => {
+								if (open && !e.currentTarget.contains(e.relatedTarget as Node)) show("");
+							}}
+						>
+							<Go
+								to={to}
+								aria-current={path.startsWith(to) || options?.some(([, url]) => path.startsWith(url)) ? "page" : undefined}
+								aria-expanded={options ? open : undefined}
+								onClick={e => {
+									if (options && !open && e.detail && matchMedia("(hover:none)").matches) {
+										e.preventDefault();
+										show(to);
+									} else close();
+								}}
+								onKeyDown={e => {
+									if (options && e.key === "ArrowDown") {
+										e.preventDefault();
+										show(to);
+										const link = e.currentTarget;
+										requestAnimationFrame(() => link.parentElement?.querySelector<HTMLElement>(".drop a")?.focus());
+									}
+								}}
+								onFocus={e => {
+									if (options && e.target.matches(":focus-visible")) show(to);
+								}}
+							>
+								{name}
+							</Go>
+							{options && (
+								<div className="drop" inert={!open}>
+									{options.map(([label, url]) => (
+										<Go key={url} to={url} onClick={close}>
+											{label}
+										</Go>
+									))}
+								</div>
+							)}
+						</div>
+					);
+				})}
 			</nav>
 			<div className="line">
-				<button aria-label="搜尋" onClick={() => openPanel("搜尋")}>
+				<button
+					aria-label="搜尋"
+					onClick={() => {
+						close();
+						openPanel("搜尋");
+					}}
+				>
 					<MagnifyingGlass size={21} />
 				</button>
-				<button className="desk accountButton" onClick={() => openPanel(member ? "選單" : "登入")}>
-					{member && avatar ? <img width="36" height="36" className="rounded-full" src={avatar} alt={member} /> : member || "登入"}
-				</button>
-				<button className="mobileMenu" aria-label="選單" onClick={() => openPanel("選單")}>
-					<List size={22} />
+				{member ? (
+					<div
+						className="desk accountGroup"
+						onBlur={e => {
+							if (active === "account" && !e.currentTarget.contains(e.relatedTarget as Node)) show("");
+						}}
+					>
+						<button className="accountButton" aria-expanded={active === "account"} onClick={() => show(active === "account" ? "" : "account")}>
+							{avatar && <img width="30" height="30" className="rounded-full" src={avatar} alt="" />}
+							<span>{member}</span>
+							<CaretDown size={13} />
+						</button>
+						<div className="drop" inert={active !== "account"}>
+							{account()}
+						</div>
+					</div>
+				) : (
+					<button className="desk" onClick={login}>
+						登入
+					</button>
+				)}
+				<button
+					className="mobileMenu"
+					aria-label="選單"
+					aria-expanded={mobile}
+					onClick={() => {
+						expand(!mobile);
+						show("");
+					}}
+				>
+					{mobile ? <X size={22} /> : <List size={22} />}
 				</button>
 				<Theme />
 			</div>
+			{mobile && (
+				<div className="mobileNav drop">
+					{nav.map(([to, name]) => (
+						<div key={to}>
+							<div className="spread">
+								<Go to={to} onClick={close}>
+									{name}
+								</Go>
+								{sections[to] && (
+									<button aria-expanded={active === to} aria-label={name + "子選單"} onClick={() => show(active === to ? "" : to)}>
+										<CaretDown />
+									</button>
+								)}
+							</div>
+							{active === to && (
+								<div className="subnav">
+									{sections[to]?.map(([label, url]) => (
+										<Go key={url} to={url} onClick={close}>
+											{label}
+										</Go>
+									))}
+								</div>
+							)}
+						</div>
+					))}
+					{member ? (
+						<>
+							<button className="spread" aria-expanded={active === "account"} onClick={() => show(active === "account" ? "" : "account")}>
+								{member}
+								<CaretDown />
+							</button>
+							{active === "account" && <div className="subnav">{account()}</div>}
+						</>
+					) : (
+						<button onClick={login}>登入</button>
+					)}
+				</div>
+			)}
 		</header>
 	);
 }
-type Groups = [string, string, string[][]][];
-const menu: Groups = [
-	["瀏覽字型", "/fonts", []],
-	[
-		"探索",
-		"/explore",
-		[
-			["設計作品", "/explore"],
-			["設計師", "/designer"],
-			["字型關係樹", "/tree"]
-		]
-	],
-	[
-		"工具",
-		"/tools",
-		[
-			["整頁預覽", "/tools/analyze"],
-			["字型比較", "/tools/compare"]
-		]
-	],
-	[
-		"文件",
-		"/docs",
-		[
-			["快速開始", "/docs/start"],
-			["字型如何載入", "/docs/loading"]
-		]
-	],
-	[
-		"部落格",
-		"/blog",
-		[
-			["全部文章", "/blog"],
-			["選字筆記", "/blog?category=選字筆記"],
-			["更新公告", "/blog?category=更新公告"]
-		]
-	],
-	[
-		"我的帳號",
-		"/dashboard",
-		[
-			["我的字型", "/dashboard"],
-			["我的作品", "/dashboard#works"],
-			["帳號設定", "/settings"],
-			["作者工作區", "/dashboard/author"]
-		]
-	]
-];
+type Groups = [string, string[][]][];
+
 const footer: Groups = [
 	[
 		"探索",
-		"",
 		[
 			["字型", "/fonts"],
 			["字型作者", "/designer"],
@@ -105,7 +252,6 @@ const footer: Groups = [
 	],
 	[
 		"閱讀",
-		"",
 		[
 			["部落格", "/blog"],
 			["說明文件", "/docs"]
@@ -113,7 +259,6 @@ const footer: Groups = [
 	],
 	[
 		"專案",
-		"",
 		[
 			["關於 emfont", "/about"],
 			["聯絡", "/about#contact"],
@@ -124,7 +269,6 @@ const footer: Groups = [
 	],
 	[
 		"服務",
-		"",
 		[
 			["服務狀態", "/status"],
 			["資料與隱私", "/docs/privacy"],
@@ -133,42 +277,21 @@ const footer: Groups = [
 	]
 ];
 function Directory({ items }: { items: Groups }) {
-	const member = useDemo(s => s.member);
 	return (
 		<div className="linkcols">
-			{items.map(([group, to, children]) => (
+			{items.map(([group, children]) => (
 				<div key={group}>
-					<strong>
-						{to ? (
-							<Go to={to} onClick={() => openPanel()}>
-								{group}
-							</Go>
-						) : (
-							group
-						)}
-					</strong>
+					<strong>{group}</strong>
 					{children.map(([name, path]) =>
 						path.startsWith("https") || path === "/admin" ? (
 							<a key={path} href={path}>
 								{name}
 							</a>
 						) : (
-							<Go key={path} to={path} onClick={() => openPanel()}>
+							<Go key={path} to={path}>
 								{name}
 							</Go>
 						)
-					)}
-					{group === "我的帳號" && (
-						<button
-							onClick={() => {
-								if (member) {
-									useDemo.setState({ member: "" });
-									openPanel();
-								} else openPanel("登入");
-							}}
-						>
-							{member ? "登出" : "登入"}
-						</button>
 					)}
 				</div>
 			))}
@@ -305,7 +428,7 @@ export function Overlays() {
 		<>
 			{mode && (
 				<Dialog key={mode} label={mode} close={() => openPanel()}>
-					{mode === "搜尋" ? <Search /> : mode === "登入" ? <Login done={() => {}} /> : <Directory items={menu} />}
+					{mode === "搜尋" ? <Search /> : <Login done={() => {}} />}
 				</Dialog>
 			)}
 			{notice && (
