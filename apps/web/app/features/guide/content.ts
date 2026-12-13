@@ -112,7 +112,7 @@ export const links = [
 	["/about", "關於 emfont"],
 	["/status", "服務狀態"],
 	["/dashboard", "我的字型"],
-	["/dashboard/author", "作者工作區"],
+	["/dashboard/works", "我的作品"],
 	["/settings", "帳號設定"]
 ];
 export const titles: Record<string, string> = Object.fromEntries([
@@ -125,9 +125,6 @@ export const titles: Record<string, string> = Object.fromEntries([
 	["/tools", "字型工具"],
 	["/login", "登入"],
 	["/status#selftest", "字型自我測試"],
-	["/explore/submit", "投稿案例"],
-	["/dashboard/author/fonts", "字型與版本"],
-	["/dashboard/author/upload", "上傳版本"],
-	["/dashboard/author/requests", "缺字需求"],
-	["/dashboard/author/explore", "確認使用案例"]
+	["/explore/submit", "投稿作品"],
+	["/dashboard/fonts/new", "新增字型"]
 ]);

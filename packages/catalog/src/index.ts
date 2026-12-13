@@ -59,6 +59,7 @@ export const works = [
 	{ id: "street", title: "街角的招牌", kind: "待辨識", font: "", image: "dart0", note: "轉角的直式招牌用了哪一套字？邀請你一起找線索。" }
 ];
 export type Submission = {
+	owner?: string;
 	id: string;
 	type: "案例" | "認領" | "版本";
 	title: string;
@@ -72,7 +73,11 @@ export const seed: Submission[] = [
 	{ id: "sample", type: "案例", title: "店內指標", target: "jfOpenHuninn", state: "待審", note: "字裡行間咖啡館", images: [{ src: "/cafe/preview/ddetail3.jpg", tag: "jfOpenHuninn", x: 50, y: 40 }] },
 	{ id: "return", type: "認領", target: "but-ko", title: "But Ko", state: "補件", note: "", reply: "請附上專案維護者連結。" }
 ];
+export type Project = { id: string; name: string; version: string; method: "manual" | "github"; repo: string; file: string; description: string; owner?: string };
 type Model = {
+	projects: Project[];
+	hash: string;
+	displayName: string;
 	avatar: string;
 	repo: string;
 	bookmarks: string[];
@@ -85,7 +90,25 @@ type Model = {
 	edits: Record<string, string>;
 	reports: string[];
 };
-const blank: Model = { avatar: "", repo: "", bookmarks: [], comments: {}, member: "", favorites: [], list: "我的選字", shared: false, posts: seed, edits: {}, reports: [] };
+const blank: Model = {
+	hash: "",
+	displayName: "",
+	projects: [
+		{ id: "island", name: "島嶼明朝", version: "1.02", method: "manual", repo: "", file: "IslandMincho-Regular.otf", description: "為小開本刊物製作的正文用字，保留細橫畫和寬鬆的字距。" },
+		{ id: "alley", name: "巷口手寫", version: "0.9", method: "manual", repo: "", file: "Alley-Regular.ttf", description: "收集街邊小店的手寫筆跡，適合菜單和明信片。" }
+	],
+	avatar: "",
+	repo: "",
+	bookmarks: [],
+	comments: {},
+	member: "",
+	favorites: [],
+	list: "我的選字",
+	shared: false,
+	posts: seed,
+	edits: {},
+	reports: []
+};
 export const useDemo = create<Model & { save: (data: Partial<Model>) => void; submit: (p: Submission) => void; reset: () => void }>()(
 	persist(set => ({ ...blank, save: data => set(data), reset: () => set(blank), submit: p => set(s => ({ posts: [p, ...s.posts.filter(x => x.id !== p.id)] })) }), {
 		name: "emfont-demo-v1",

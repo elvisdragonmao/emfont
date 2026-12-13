@@ -423,3 +423,6 @@
 		grid-column: 1/-1;
 	}
 }
+.thread .comment + .comment {
+	margin-top: 16px;
+}

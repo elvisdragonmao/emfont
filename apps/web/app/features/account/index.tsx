@@ -1,24 +1,17 @@
-import { authors, font, fonts, published, useDemo, type Submission } from "@emfont/catalog";
-import { CopyButton, Go, Head, Row } from "@emfont/ui";
+import { authors, font, fonts, useDemo, type Submission } from "@emfont/catalog";
+import { CopyButton, Go, Head } from "@emfont/ui";
 import { useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import "../community/community.css";
-import { Gallery } from "../community/gallery";
-import { Actions, Sample, SelectFont, TrialBar } from "../fonts/common";
+import { Actions, Sample, TrialBar } from "../fonts/common";
 import "../fonts/type.css";
-import { Login } from "../navigation";
-import Missing from "../not-found";
+import { Login, ProfileImage } from "../navigation";
 import { notify, openPanel, trial } from "../state";
-const tabs = [
-	["", "作者總覽"],
-	["/fonts", "字型與版本"],
-	["/upload", "上傳版本"],
-	["/requests", "缺字需求"],
-	["/explore", "確認使用案例"]
-];
+import "./account.css";
+import { MyWorks, Projects } from "./projects";
 export default function Account() {
 	const { pathname: path } = useLocation(),
-		{ id, slug, tab } = useParams(),
+		{ id, slug } = useParams(),
 		go = useNavigate(),
 		s = useDemo();
 	if (path === "/login")
@@ -32,125 +25,81 @@ export default function Account() {
 		return (
 			<div className="empty">
 				<h1>先登入，繼續這一步。</h1>
-				<p>原型只使用本機示範帳號。</p>
+
 				<button className="pill ink" onClick={() => openPanel("登入")}>
 					登入
 				</button>
 			</div>
 		);
-	if (path === "/settings")
-		return (
-			<>
-				<Head title="帳號設定" />
-				<div className="chapter">
-					<h2>示範帳號</h2>
-					<div className="stack">
-						<Avatar />
-						<label>
-							顯示名稱　
-							<input
-								defaultValue={s.member}
-								onBlur={e => {
-									if (e.target.value.trim()) s.save({ member: e.target.value.trim() });
-								}}
-							/>
-						</label>
-						<button className="pill" onClick={() => s.save({ member: "" })}>
-							登出
-						</button>
-						<button
-							onClick={() => {
-								if (confirm("清除這台裝置的示範投稿、收藏和試排資料？")) {
-									s.reset();
-									trial.persist.clearStorage();
-									location.assign("/");
-								}
-							}}
-						>
-							重設所有示範資料
-						</button>
-					</div>
-				</div>
-			</>
-		);
-	if (path === "/explore/submit" || slug || tab === "upload") return <Submit type={slug ? "認領" : tab ? "版本" : "案例"} slug={slug} />;
-	if (path === "/dashboard")
-		return (
-			<>
-				<Head title="我的字型">
-					<Go to="/dashboard/author">作者工作區 ↗</Go>
-				</Head>
-				<Collection /> <Repository />
-				<div className="chapter">
-					<h2>我的投稿</h2>
-					<div className="stack">
-						<Go to="/explore/submit">＋ 投稿案例</Go>
-						<Records items={s.posts} />
-						<a href="/admin">模擬團隊審核 ↗</a>
-					</div>
-				</div>
-			</>
-		);
-	if (tab && !tabs.some(a => a[0] === "/" + tab)) return <Missing />;
+	if (path === "/settings") return <Settings />;
+	if (path === "/explore/submit" || slug) return <Submit type={slug ? "認領" : "案例"} slug={slug} />;
+	if (path === "/dashboard/works") return <MyWorks />;
 	return (
-		<>
-			<Head title={tabs.find(t => t[0] === "/" + tab)?.[1] ?? "作者工作區"} sub={s.member + "　／　示範作者"}>
-				<Go to="/dashboard">回到我的字型 ↗</Go>
-			</Head>
-			<div className="line mb-12">
-				{tabs.map(([key, title]) => (
-					<Go to={"/dashboard/author" + key} key={key} className={"pill " + ((tab ? "/" + tab : "") === key ? "ink" : "")}>
-						{title}
-					</Go>
-				))}
+		<Projects>
+			<Collection />
+		</Projects>
+	);
+}
+function Settings() {
+	const { member, save, reset, hash } = useDemo(),
+		[name, edit] = useState(member);
+	return (
+		<div className="settingsPage">
+			<Head title="帳號設定" />
+			<div className="surface stack">
+				<h2>個人檔案</h2>
+				<Avatar />
+				<small>{hash ? "預設使用 Gravatar，可隨時換回原本的頭像。" : "以 Email 登入即可使用 Gravatar。"}　支援 PNG、JPEG、WebP，最大 5 MB。</small>
+				<form
+					className="stack"
+					onSubmit={e => {
+						e.preventDefault();
+						if (!name.trim()) return;
+						save({ member: name.trim(), displayName: name.trim() });
+						edit(name.trim());
+						notify("個人檔案已更新");
+					}}
+				>
+					<label>
+						顯示名稱
+						<input value={name} required maxLength={24} onChange={e => edit(e.target.value)} />
+					</label>
+					<button className="pill ink self-start" disabled={!name.trim() || name.trim() === member}>
+						儲存變更
+					</button>
+				</form>
 			</div>
-			{!tab && (
-				<>
-					<div className="chapter">
-						<h2>認領紀錄</h2>
-						<div className="stack">
-							<Records items={s.posts.filter(p => p.type === "認領")} />
-							<Go to="/designer">尋找作者頁 ↗</Go>
-						</div>
+			<section className="surface stack">
+				<h2>帳號與資料</h2>
+				<div className="spread">
+					<div>
+						此裝置的登入狀態<p className="muted">登出後仍會保留這台裝置上的資料。</p>
 					</div>
-					<div className="chapter">
-						<h2>處理進度</h2>
-						<div className="stack">
-							<Records items={s.posts.filter(p => p.type === "版本")} />
-							<a href="/admin">模擬團隊審核 ↗</a>
-						</div>
-					</div>
-				</>
-			)}
-			{tab === "fonts" &&
-				fonts.map(f => (
-					<Row
-						key={f.id}
-						to={"/dashboard/author/upload?font=" + f.id}
-						title={f.name}
-						meta={"目前 " + (s.posts.find(p => p.type === "版本" && p.target === f.id && p.state === "已公開")?.title || f.version) + " · 上傳新版"}
-					/>
-				))}
-			{tab === "requests" && (
-				<div className="stack">
-					{!s.reports.length ? (
-						<Go to="/fonts/Iansui#try">目前沒有需求，從試排文字回報缺字 ↗</Go>
-					) : (
-						s.reports.map(r => (
-							<div className="spread" key={r}>
-								{r}
-								<button onClick={() => s.save({ reports: s.reports.filter(a => a !== r) })}>標為已處理</button>
-							</div>
-						))
-					)}
+					<button className="pill" onClick={() => save({ member: "" })}>
+						登出
+					</button>
 				</div>
-			)}
-			{tab === "explore" && <Records items={s.posts.filter(p => p.type === "案例")} />}
-		</>
+				<div className="spread">
+					<Go to="/docs/privacy">資料與隱私 ↗</Go>
+					<button
+						className="danger"
+						onClick={() => {
+							if (confirm("確定清除這台裝置上的所有專案、投稿、收藏和試排資料？此操作無法復原。")) {
+								reset();
+								trial.persist.clearStorage();
+								location.assign("/");
+							}
+						}}
+					>
+						清除本機資料
+					</button>
+				</div>
+			</section>
+		</div>
 	);
 }
 function Collection({ guest = false, id }: { guest?: boolean; id?: string }) {
-	const { shared, list, favorites, save, bookmarks, posts } = useDemo(),
+	const { shared, list, favorites, save } = useDemo(),
 		{ size, text } = trial();
 	if (guest && (id !== "mine" || !shared))
 		return (
@@ -162,7 +111,7 @@ function Collection({ guest = false, id }: { guest?: boolean; id?: string }) {
 	return (
 		<div className="stack mb-16">
 			{guest ? (
-				<Head title={list} sub="公開清單 · 本機示意" />
+				<Head title={list} sub="公開清單" />
 			) : (
 				<>
 					<div className="line">
@@ -173,7 +122,7 @@ function Collection({ guest = false, id }: { guest?: boolean; id?: string }) {
 						{shared && (
 							<>
 								<Go to="/lists/mine">查看清單 ↗</Go>
-								<CopyButton label="複製示範連結" value={typeof window === "undefined" ? "" : location.origin + "/lists/mine"} />
+								<CopyButton label="複製連結" value={typeof window === "undefined" ? "" : location.origin + "/lists/mine"} />
 							</>
 						)}
 					</div>
@@ -193,44 +142,13 @@ function Collection({ guest = false, id }: { guest?: boolean; id?: string }) {
 					</div>
 				);
 			})}
-			<div className="spread mt-8" id="works">
-				<h2>我的作品</h2>
-				<Go to="/explore">探索設計作品 ↗</Go>
-			</div>
-			{bookmarks.length ? <Gallery items={published(posts).filter(p => bookmarks.includes(p.id))} /> : <small>收藏的設計作品會出現在這裡。</small>}
 		</div>
 	);
 }
-function Records({ items }: { items: Submission[] }) {
-	return !items.length ? (
-		<small>尚無紀錄</small>
-	) : (
-		<>
-			{items.map(x => (
-				<div key={x.id} className="stack border-t border-stone-300 py-5">
-					<div className="spread">
-						{x.title}
-						<small>
-							{x.type} · {x.state}
-						</small>
-					</div>
-					{x.reply && <p>{x.reply}</p>}
-					{x.state === "已公開" ? (
-						<Go to={x.type === "案例" ? "/explore/" + x.id : x.type === "版本" ? "/fonts/" + x.target + "#versions" : "/dashboard/author"}>查看結果 ↗</Go>
-					) : x.state !== "待審" ? (
-						<Go to={(x.type === "認領" ? "/designer/" + x.target + "/claim" : x.type === "案例" ? "/explore/submit" : "/dashboard/author/upload") + "?edit=" + x.id}>修改並重送 ↗</Go>
-					) : (
-						<a href="/admin">前往示範審核 ↗</a>
-					)}
-				</div>
-			))}
-		</>
-	);
-}
-function Submit({ type, slug }: { type: Submission["type"]; slug?: string }) {
+function Submit({ type, slug }: { type: "案例" | "認領"; slug?: string }) {
 	const [q] = useSearchParams(),
-		{ posts, submit } = useDemo(),
-		prior = posts.find(p => p.id === q.get("edit") && p.type === type),
+		{ posts, submit, hash } = useDemo(),
+		prior = posts.find(p => p.id === q.get("edit") && p.type === type && (!p.owner || p.owner === (hash || "guest"))),
 		editing = type === "案例",
 		claim = type === "認領",
 		go = useNavigate();
@@ -240,16 +158,16 @@ function Submit({ type, slug }: { type: Submission["type"]; slug?: string }) {
 		[preview, show] = useState(false);
 	const [images, change] = useState(prior?.images ?? []),
 		[error, report] = useState("");
-	const label = editing ? "投稿案例" : claim ? "認領作者頁" : "上傳版本";
+	const label = editing ? "投稿作品" : "認領作者頁";
 	function add(src: string) {
 		change(old => [...old, { src, tag: target, x: 50, y: 50 }]);
 	}
 	function send() {
-		const item: Submission = { id: prior?.id || crypto.randomUUID(), type, title, target: editing ? images[0]?.tag : target, note, state: "待審", images };
+		const item: Submission = { id: prior?.id || crypto.randomUUID(), owner: hash || "guest", type, title, target: editing ? images[0]?.tag : target, note, state: "待審", images };
 		try {
 			submit(item);
-			go("/dashboard", { viewTransition: true });
-			notify("已送至本機審核");
+			go(editing ? "/dashboard/works" : "/dashboard", { viewTransition: true });
+			notify("已送審");
 		} catch {
 			report("本機空間不足，請縮小圖片。");
 		}
@@ -257,9 +175,8 @@ function Submit({ type, slug }: { type: Submission["type"]; slug?: string }) {
 	const selected = font(target);
 	return (
 		<div className="prose stack">
-			<Go to="/dashboard">← 我的投稿</Go>
+			<Go to={editing ? "/dashboard/works" : "/dashboard"}>← {editing ? "我的作品" : "我的字型"}</Go>
 			<Head title={label} sub={preview ? "02　確認內容" : "01　填寫資料"} />
-			<small>示範流程，請勿輸入私人資料。{type === "版本" ? "只讀取檔名，不會上傳字檔。" : ""}</small>
 			{preview ? (
 				<>
 					<h2>{title}</h2>
@@ -268,13 +185,7 @@ function Submit({ type, slug }: { type: Submission["type"]; slug?: string }) {
 				</>
 			) : (
 				<>
-					{type === "版本" && (
-						<>
-							<SelectFont value={target} change={select} />
-							<input aria-label="字檔" type="file" accept=".ttf,.otf,.woff2" onChange={e => write(e.target.files?.[0]?.name || "")} />
-						</>
-					)}
-					<input aria-label="標題" placeholder={type === "版本" ? "版本名稱，例 v1.1" : "作品名稱"} value={title} onChange={e => name(e.target.value)} />
+					<input aria-label="標題" placeholder={claim ? "作者名稱" : "作品名稱"} value={title} onChange={e => name(e.target.value)} />
 					<textarea aria-label="說明" value={note} placeholder={claim ? "說明你與專案的關係，附上專案連結" : "說明或版本更新內容"} onChange={e => write(e.target.value)} />
 					{editing && (
 						<>
@@ -292,7 +203,7 @@ function Submit({ type, slug }: { type: Submission["type"]; slug?: string }) {
 								}}
 							/>
 							<button className="pill" onClick={() => add("/cafe/preview/ddetail" + (images.length % 4) + ".jpg")}>
-								＋ 加一張示範圖
+								＋ 使用咖啡館照片
 							</button>
 						</>
 					)}
@@ -346,7 +257,7 @@ function Submit({ type, slug }: { type: Submission["type"]; slug?: string }) {
 				<>
 					<button onClick={() => show(false)}>返回修改</button>
 					<button className="pill ink" onClick={send}>
-						模擬送審
+						送出審核
 					</button>
 				</>
 			) : (
@@ -369,7 +280,7 @@ function Avatar() {
 	const { avatar, save } = useDemo();
 	return (
 		<div className="line">
-			{avatar && <img className="size-16 object-cover rounded-full" src={avatar} alt="頭像" />}
+			<ProfileImage size={96} />
 			<label className="pill cursor-pointer">
 				上傳頭像
 				<input
@@ -384,8 +295,8 @@ function Avatar() {
 							const img = await createImageBitmap(file),
 								side = Math.min(img.width, img.height),
 								canvas = document.createElement("canvas");
-							canvas.width = canvas.height = 112;
-							canvas.getContext("2d")!.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 112, 112);
+							canvas.width = canvas.height = 224;
+							canvas.getContext("2d")!.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 224, 224);
 							img.close();
 							save({ avatar: canvas.toDataURL("image/webp", 0.8) });
 						} catch {
@@ -394,38 +305,7 @@ function Avatar() {
 					}}
 				/>
 			</label>
-			{avatar && <button onClick={() => save({ avatar: "" })}>移除</button>}
+			{avatar && <button onClick={() => save({ avatar: "" })}>恢復預設頭像</button>}
 		</div>
-	);
-}
-function Repository() {
-	const { repo, save } = useDemo();
-	return (
-		<form
-			className="chapter"
-			onSubmit={e => {
-				e.preventDefault();
-				save({ repo: String(new FormData(e.currentTarget).get("repo") || "") });
-				notify("已儲存示範設定");
-			}}
-		>
-			<h2>GitHub 版本更新</h2>
-			<div className="stack">
-				<label>
-					來源專案
-					<input
-						type="url"
-						className="w-full"
-						name="repo"
-						aria-label="GitHub Repo"
-						defaultValue={repo}
-						placeholder="https://github.com/owner/repo"
-						pattern="https://github[.]com/[A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+/?"
-					/>
-				</label>
-				<small>{repo ? "已設定 " + repo + "。" : ""}原型僅儲存設定，尚未連接 GitHub 自動抓取版本。</small>
-				<button className="pill self-start">儲存設定</button>
-			</div>
-		</form>
 	);
 }

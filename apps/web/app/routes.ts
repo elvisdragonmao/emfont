@@ -10,6 +10,18 @@ export default [
 	...group("guide/index", "docs", "docs/:slug", "blog", "blog/:slug", "about", "status"),
 	...group("community/tree", "tree"),
 	...group("community/index", "designer", "designer/:slug", "explore", "explore/:id"),
-	...group("account/index", "login", "explore/submit", "designer/:slug/claim", "dashboard", "dashboard/author", "dashboard/author/:tab", "settings", "lists/:id"),
+	...group(
+		"account/index",
+		"login",
+		"explore/submit",
+		"designer/:slug/claim",
+		"dashboard",
+		"dashboard/works",
+		"dashboard/fonts/new",
+		"dashboard/fonts/:project",
+		"dashboard/fonts/:project/edit",
+		"settings",
+		"lists/:id"
+	),
 	route("*", "missing.tsx")
 ] satisfies RouteConfig;

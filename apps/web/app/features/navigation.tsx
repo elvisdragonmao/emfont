@@ -4,7 +4,7 @@ import { ArrowUpRight, CaretDown, List, MagnifyingGlass, Moon, Sun, X } from "@p
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { guides, links, nav, titles, tools } from "./guide/content";
-import { openPanel, panel, saveFont, trial } from "./state";
+import { notify, openPanel, panel, saveFont, trial } from "./state";
 const sections: Record<string, string[][]> = {
 	"/explore": [
 		["設計作品", "/explore"],
@@ -21,14 +21,13 @@ const sections: Record<string, string[][]> = {
 };
 const profile = [
 	["我的字型", "/dashboard"],
-	["我的作品", "/dashboard#works"],
-	["帳號設定", "/settings"],
-	["作者工作區", "/dashboard/author"]
+	["我的作品", "/dashboard/works"],
+	["帳號設定", "/settings"]
 ];
 export function Header() {
 	const { pathname: path, key } = useLocation(),
 		home = path === "/",
-		{ member, avatar } = useDemo();
+		{ member } = useDemo();
 	const [active, show] = useState(""),
 		[mobile, expand] = useState(false);
 	const header = useRef<HTMLElement>(null);
@@ -165,14 +164,21 @@ export function Header() {
 				</button>
 				{member ? (
 					<div
-						className="desk accountGroup"
+						className="accountGroup"
 						onBlur={e => {
 							if (active === "account" && !e.currentTarget.contains(e.relatedTarget as Node)) show("");
 						}}
 					>
-						<button className="accountButton" aria-expanded={active === "account"} onClick={() => show(active === "account" ? "" : "account")}>
-							{avatar && <img width="30" height="30" className="rounded-full" src={avatar} alt="" />}
-							<span>{member}</span>
+						<button
+							className="accountButton"
+							aria-label="個人選單"
+							aria-expanded={active === "account"}
+							onClick={() => {
+								expand(false);
+								show(active === "account" ? "" : "account");
+							}}
+						>
+							<ProfileImage />
 							<CaretDown size={13} />
 						</button>
 						<div className="drop" inert={active !== "account"}>
@@ -222,17 +228,7 @@ export function Header() {
 							)}
 						</div>
 					))}
-					{member ? (
-						<>
-							<button className="spread" aria-expanded={active === "account"} onClick={() => show(active === "account" ? "" : "account")}>
-								{member}
-								<CaretDown />
-							</button>
-							{active === "account" && <div className="subnav">{account()}</div>}
-						</>
-					) : (
-						<button onClick={login}>登入</button>
-					)}
+					{!member && <button onClick={login}>登入</button>}
 				</div>
 			)}
 		</header>
@@ -335,32 +331,60 @@ export function Footer() {
 	);
 }
 
+export function ProfileImage({ size = 32 }: { size?: number }) {
+	const { avatar, hash } = useDemo();
+	const [failed, fail] = useState("");
+	const src = avatar || (hash ? "https://gravatar.com/avatar/" + hash + "?s=224&d=mp" : "");
+	if (!src || failed === src)
+		return (
+			<span className="profileFallback" style={{ width: size, height: size, fontSize: size * 0.59 }} aria-label="預設頭像">
+				字
+			</span>
+		);
+	return <img style={{ width: size, height: size }} referrerPolicy="no-referrer" className="rounded-full object-cover" src={src} onError={() => fail(src)} alt="目前頭像" />;
+}
 export function Login({ done }: { done: () => void }) {
 	const [name, set] = useState(""),
-		[code, send] = useState(false);
-	const finish = () => {
-		useDemo.setState({ member: name.trim().split("@")[0].slice(0, 24) || "訪客編輯" });
-		const { pending } = panel.getState();
-		if (pending) saveFont(pending);
-		openPanel();
-		done();
-	};
+		[busy, wait] = useState(false);
+	async function finish(email: string) {
+		wait(true);
+		try {
+			const data = new TextEncoder().encode(email.trim().toLowerCase());
+			const hash = email
+				? Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", data)))
+						.map(n => n.toString(16).padStart(2, "0"))
+						.join("")
+				: "";
+			const current = useDemo.getState();
+			const same = hash === current.hash;
+			const member = (same && current.displayName) || email.trim().split("@")[0].slice(0, 24) || "訪客";
+			current.save({ hash, member, displayName: member, avatar: same ? current.avatar : "" });
+			const { pending } = panel.getState();
+			if (pending) saveFont(pending);
+			openPanel();
+			done();
+		} catch {
+			notify("無法儲存帳號，請檢查瀏覽器設定。");
+		} finally {
+			wait(false);
+		}
+	}
 	return (
 		<form
 			className="stack"
 			onSubmit={e => {
 				e.preventDefault();
-				if (code) finish();
-				else send(true);
+				finish(name);
 			}}
 		>
 			<h2>把喜歡的字留下來。</h2>
-			<p>體驗帳號只存在此瀏覽器，不會寄信或驗證真實身分。</p>
-			<input type="email" placeholder="Email" aria-label="Email" autoComplete="email" readOnly={code} value={name} onChange={e => set(e.target.value)} required />
-			{code && <input required placeholder="驗證碼 123456" aria-label="驗證碼 123456" inputMode="numeric" pattern="123456" />}
-			<button className="pill ink">{code ? "確認登入" : "取得驗證碼"}</button>
-			<button type="button" onClick={finish}>
-				快速體驗登入 ↗
+			<input type="email" placeholder="Email" aria-label="Email" autoComplete="email" value={name} onChange={e => set(e.target.value)} required />
+			<small>使用 Email 取得 Gravatar 頭像。資料只儲存在這台裝置，無須驗證信。</small>
+			<button className="pill ink" disabled={busy}>
+				登入
+			</button>
+			<button type="button" disabled={busy} onClick={() => finish("")}>
+				以訪客身分繼續 ↗
 			</button>
 		</form>
 	);

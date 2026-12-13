@@ -14,6 +14,7 @@ export function Layout({ children }: { children: ReactNode }) {
 	const f = part === "fonts" ? font(id) : null;
 	const title =
 		titles[path] ??
+		(part === "dashboard" && id === "fonts" ? (path.endsWith("/edit") ? "編輯字型" : "字型專案") : null) ??
 		(f ? f.name + (tab ? " · 字符表" : "") : part === "designer" ? authors.find(a => a.slug === id)?.author : part === "explore" ? works.find(w => w.id === id)?.title : null) ??
 		"emfont";
 	const description = f?.note ?? title + "。emfont 是免費的中日韓網頁字體服務，也是一個開源字體社群。";

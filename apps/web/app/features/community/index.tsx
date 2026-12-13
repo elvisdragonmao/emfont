@@ -121,7 +121,7 @@ export default function Community() {
 	);
 }
 function Post({ x, all }: { x: Work; all: Work[] }) {
-	const { comments, member, avatar, save } = useDemo(),
+	const { comments, member, avatar, hash, save } = useDemo(),
 		[msg, write] = useState(""),
 		thread = comments[x.id] || conversations[x.id] || [],
 		tags = [...new Set(x.images?.map(i => i.tag) || [x.font])];
@@ -172,7 +172,12 @@ function Post({ x, all }: { x: Work; all: Work[] }) {
 						onSubmit={e => {
 							e.preventDefault();
 							if (!msg.trim()) return;
-							save({ comments: { ...comments, [x.id]: [...thread, { name: member || "訪客", body: msg.trim(), avatar }] } });
+							save({
+								comments: {
+									...comments,
+									[x.id]: [...thread, { name: member || "訪客", body: msg.trim(), avatar: member ? avatar || (hash ? "https://gravatar.com/avatar/" + hash + "?s=64&d=mp" : "") : "" }]
+								}
+							});
 							write("");
 						}}
 					>
