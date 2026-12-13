@@ -1,7 +1,7 @@
 import { fonts, type Font } from "@emfont/catalog";
 import { Dialog, Go } from "@emfont/ui";
 import { MagnifyingGlass, Rows, SlidersHorizontal, SquaresFour } from "@phosphor-icons/react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { trial } from "../state";
 import { useViewParams } from "../useViewParams";
 import { Actions, Sample, Share, TrialBar } from "./common";
@@ -32,6 +32,20 @@ export default function Explore() {
 		name = q.get("q") || "",
 		sort = q.get("sort"),
 		view = q.get("view") === "list" ? "list" : "grid";
+	const results = useRef<HTMLDivElement>(null);
+	const resetResults = useRef(false);
+	useLayoutEffect(() => {
+		if (!resetResults.current || !results.current) return;
+		resetResults.current = false;
+		// Keep the trial bar and filter panel pinned above the new first row.
+		const bar = results.current.previousElementSibling;
+		const offset = results.current.getBoundingClientRect().top - (bar?.clientHeight ?? 0) - 24;
+		if (offset < 0) window.scrollBy({ top: offset, behavior: "instant" });
+	}, [q]);
+	function clear() {
+		resetResults.current = true;
+		update(view === "grid" ? {} : { view }, { preventScrollReset: true });
+	}
 	function filter(key: string, value: string, replace = false, multi = false) {
 		const next = new URLSearchParams(q);
 		next.delete("text");
@@ -40,6 +54,7 @@ export default function Explore() {
 			else next.append(key, value);
 		} else if (value) next.set(key, value);
 		else next.delete(key);
+		resetResults.current = true;
 		update(next, { preventScrollReset: true, replace, viewTransition: false });
 	}
 	const selection = fonts.filter(
@@ -58,7 +73,7 @@ export default function Explore() {
 		<div className="sideControl">
 			<div className="spread">
 				<b>篩選</b>
-				<button onClick={() => update(view === "grid" ? {} : { view }, { preventScrollReset: true })}>全部清除</button>
+				<button onClick={clear}>全部清除</button>
 			</div>
 			<label className="flex items-center gap-2">
 				<MagnifyingGlass size={17} />
@@ -123,7 +138,7 @@ export default function Explore() {
 					</div>
 				</div>
 				<TrialBar />
-				<div key={q.toString()} className={"localChange faces mode-" + view} style={{ "--cell": Math.max(91, size + 32) + "px" } as React.CSSProperties}>
+				<div ref={results} key={q.toString()} className={"localChange faces mode-" + view} style={{ "--cell": Math.max(91, size + 32) + "px" } as React.CSSProperties}>
 					{rows.map((f, i) => (
 						<article key={i + "-" + f.id}>
 							<Go to={"/fonts/" + f.id}>
@@ -142,7 +157,7 @@ export default function Explore() {
 				{!rows.length && (
 					<div className="empty">
 						<p>沒有符合條件的字型</p>
-						<button className="pill" onClick={() => update({})}>
+						<button className="pill" onClick={clear}>
 							清除篩選
 						</button>
 					</div>

@@ -113,3 +113,14 @@
 		padding: 7px 0;
 	}
 }
+
+.urlForm.analyzed {
+	margin-bottom: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.overlayType span {
+		transition:
+			opacity 0.16s,
+			transform 0.2s var(--ease);
+	}
+}

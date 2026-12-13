@@ -148,7 +148,7 @@ function Documentation({ slug, f, w }: { slug?: string; f: (typeof fonts)[number
 				</Go>
 				{contents}
 			</aside>
-			<details key={"toc-"+slug} className="docMobile">
+			<details key={"toc-" + slug} className="docMobile">
 				<summary>文件目錄</summary>
 				{contents}
 			</details>

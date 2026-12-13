@@ -28,16 +28,24 @@ for (const [path, title] of Object.entries({
 	const html = await (await check(path)).text();
 	assert.ok(html.includes("<title>" + title), path);
 	assert.ok(html.includes('rel="canonical"'), path);
+	assert.doesNotMatch(html, /靜態原型|本機示範|體驗帳號/);
+	if (path === "/fonts") assert.ok((html.match(/<article/g) ?? []).length >= 100);
+	if (path === "/docs/start") assert.ok(html.includes("複製頁面") && html.includes("在 GitHub 編輯"));
+	if (path === "/blog/typesetting") for (const tag of ["h1", "h2", "h3", "h4", "h5", "h6", "table", "blockquote", "figure", "details"]) assert.ok(html.includes("<" + tag), tag);
+
 	assert.ok(html.includes('name="robots" content="noindex'), path);
 }
 for (const [id, metric] of Object.entries(metrics)) {
 	const html = await (await check("/fonts/" + id)).text();
 	assert.ok(html.includes('id="license"') && html.includes('id="use"'), id);
+	assert.ok(html.includes("詳細資訊") && html.includes('class="bookNav"'), id);
+	assert.doesNotMatch(html, /id="(measure|pair)"/);
 	const cmap = await (await check("/type/" + id + ".txt")).text();
 	assert.equal(new Set(cmap).size, metric.count, id);
 	assert.ok(cmap.includes("永"), id);
 	assert.ok(metric.serviceWeights.length > 0, id);
 }
+for (const path of ["/ai/openai.svg", "/ai/v0.svg", "/ai/claude.svg", "/ai/scira.png"]) assert.match((await check(path)).headers.get("content-type"), /^image\//);
 for (const path of ["/admin", "/admin/fonts", "/admin/fonts/edit", "/admin/console"]) {
 	assert.match(await (await check(path)).text(), /src="\/admin\/assets\//);
 }

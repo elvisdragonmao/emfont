@@ -22,7 +22,7 @@ async function page(html: string, base?: string) {
 			return res.text();
 		})
 	);
-	body.querySelectorAll("script,noscript,iframe,svg,object,embed,canvas,meta,base,link,style,title,template,video,audio,source,input,button,textarea,select").forEach(x => x.remove());
+	body.querySelectorAll("[hidden],[inert],script,noscript,iframe,svg,object,embed,canvas,meta,base,link,style,title,template,video,audio,source,input,button,textarea,select").forEach(x => x.remove());
 	body.querySelectorAll("*").forEach(el => {
 		for (const a of Array.from(el.attributes)) if (!["class", "id", "style", "lang", "dir", "role", "alt"].includes(a.name)) el.removeAttribute(a.name);
 	});
@@ -92,7 +92,7 @@ export function Analyze() {
 	return (
 		<div className="stack">
 			<form
-				className="urlForm stack"
+				className={"urlForm stack" + (html ? " analyzed" : "")}
 				onSubmit={e => {
 					e.preventDefault();
 					load();

@@ -62,6 +62,12 @@
 [data-theme="dark"] .copyOptions img {
 	filter: grayscale(1) invert(1);
 }
+.copyOptions img[src$=".png"] {
+	mix-blend-mode: multiply;
+}
+[data-theme="dark"] .copyOptions img[src$=".png"] {
+	mix-blend-mode: screen;
+}
 .rawMarkdown {
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
@@ -308,9 +314,27 @@
 	}
 }
 
-.cover .print{aspect-ratio:1.75!important}
-.cover .p-book span{top:26%;font-size:10cqw}
-.cover .p-forest span{top:50%;bottom:auto;font-size:11cqw}
-.cover .p-tea span{top:37%;font-size:8cqw}
-.cover img{height:100%;object-fit:cover}
-.cover{grid-template-rows:minmax(0,1fr)}
+.cover .print {
+	aspect-ratio: 1.75 !important;
+}
+.cover .p-book span {
+	top: 26%;
+	font-size: 10cqw;
+}
+.cover .p-forest span {
+	left: 17%;
+	top: 50%;
+	bottom: auto;
+	font-size: 11cqw;
+}
+.cover .p-tea span {
+	top: 37%;
+	font-size: 8cqw;
+}
+.cover img {
+	height: 100%;
+	object-fit: cover;
+}
+.cover {
+	grid-template-rows: minmax(0, 1fr);
+}
