@@ -28,6 +28,7 @@ export function mount() {
 	const reduce = matchMedia("(prefers-reduced-motion:reduce)");
 	const clamp = n => Math.max(0, Math.min(1, n)),
 		ease = n => clamp(n) ** 2 * (3 - 2 * clamp(n));
+	const cue = $(".cue");
 	const sections = [...document.querySelectorAll("section")];
 	const compact = matchMedia("(orientation:portrait),(max-width:650px)");
 	const back = $("#back"),
@@ -47,6 +48,7 @@ export function mount() {
 		return i + (i === 4 ? 0 : clamp((scrollY - scrollMarks[i]) / (scrollMarks[i + 1] - scrollMarks[i])));
 	}
 	function ui(p) {
+		cue.hidden = p > 0.055;
 		const i = Math.round(p);
 		if (i !== display) {
 			sections.forEach((section, j) => {

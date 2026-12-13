@@ -459,3 +459,58 @@ body:has(.walk)::-webkit-scrollbar {
 body.zoom #world {
 	cursor: zoom-out;
 }
+@scope (.walk) {
+	.coverActions {
+		display: flex;
+		justify-content: center;
+		gap: 12px;
+	}
+	.coverActions .button {
+		padding: 12px 28px;
+		transition:
+			transform 0.42s var(--ease),
+			opacity 0.24s;
+	}
+	.coverActions .button:hover {
+		transform: translateY(-3px);
+		opacity: 0.8;
+	}
+	.button.light {
+		background: #eeeae1;
+		color: #25221d;
+	}
+	#street .cue {
+		position: fixed;
+		bottom: 3svh;
+		left: 50%;
+		translate: -50%;
+		pointer-events: auto;
+		padding: 15px 30px;
+		animation: drift 2.35s ease-in-out infinite;
+		z-index: 3;
+	}
+	#street .cue[hidden] {
+		display: none;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		#street .cue {
+			animation: none;
+		}
+	}
+	@media (max-height: 540px) {
+		.coverActions .button {
+			padding: 6px 16px;
+		}
+	}
+}
+@keyframes drift {
+	0%,
+	100% {
+		transform: translateY(-4px);
+		opacity: 0.42;
+	}
+	50% {
+		transform: translateY(5px);
+		opacity: 1;
+	}
+}

@@ -3,7 +3,7 @@ export const guides = [
 		"start",
 		"快速開始",
 		"從第一行 CSS 開始",
-		"挑一套字，在「怎麼用」選字重。把 @import 放在樣式表第一行，再把 font-family 套到想改變的段落。",
+		"挑一套字，在「取得字型」選字重，再切換到 CSS。把 @import 放在樣式表第一行，再把 font-family 套到想改變的段落。",
 		"開啟開發者工具的 Network 分頁，重新整理並篩選 Font。確認檔案已載入，也要在 Rendered Fonts 檢查實際繪製中文字的字型。"
 	],
 	[
@@ -29,7 +29,7 @@ export const guides = [
 	],
 	[
 		"privacy",
-		"原型的資料",
+		"資料與隱私",
 		"文字與收藏存在哪裡",
 		"試排文字留在這個瀏覽分頁。只有主動分享文字，才會把內容帶入網址。篩選與搜尋字型名稱會反映在網址上。",
 		"示範帳號、投稿和收藏記在本機瀏覽器。請勿填寫私人資料。到帳號設定可清除展示狀態。"
@@ -47,37 +47,44 @@ export const stories = [
 		"prototype",
 		"從一個「永」字開始",
 		"更新公告",
-		"第一版試排室收了八套字型。你可以先觀察同一個字的比例，再帶著自己的標題去比較。",
+		"試排室已經收錄十六套字型。你可以先觀察同一個字的比例，再帶著自己的標題去比較。",
 		"新增字形疊印和缺字反查。試排文字預設留在分頁裡，想請朋友一起選字時，再決定是否一併分享。"
 	]
 ];
 export const tools = [
-	["compare", "比較字型", "並排看整句，疊印看筆畫"],
-	["check", "缺字反查", "找出能寫完整段文字的字型"],
-	["pair", "中西文搭配", "替中文標題找一個西文搭檔"],
-	["preview", "整頁預覽", "把選好的字放進一篇文章"],
-	["size", "測量字型大小", "估算這段話需要多少資料"]
+	["analyze", "整頁預覽", "看一個網頁用了哪些字，試著替它換字型"],
+	["compare", "字型比較", "並排看整句，疊印看筆畫"]
 ];
 export const nav = [
-	["/fonts", "字型"],
-	["/in-use", "使用案例"],
+	["/fonts", "瀏覽字型"],
+	["/explore", "探索"],
 	["/tools", "工具"],
-	["/blog", "部落格"],
-	["/docs", "文件"]
+	["/docs", "文件"],
+	["/blog", "部落格"]
 ];
-export const links = [...nav, ["/authors", "字型作者"], ["/about", "關於 emfont"], ["/status", "服務狀態"], ["/dashboard", "我的字型"], ["/dashboard/author", "作者工作區"], ["/settings", "帳號設定"]];
+export const links = [
+	...nav,
+	["/designer", "設計師"],
+	["/tree", "字型關係樹"],
+	["/about", "關於 emfont"],
+	["/status", "服務狀態"],
+	["/dashboard", "我的字型"],
+	["/dashboard/author", "作者工作區"],
+	["/settings", "帳號設定"]
+];
 export const titles: Record<string, string> = Object.fromEntries([
 	...links,
 	...[...tools.map(a => ["/tools/" + a[0], a[1]]), ...stories.map(a => ["/blog/" + a[0], a[1]]), ...guides.map(a => ["/docs/" + a[0], a[1]])],
 	["/", "讓好字型，走進更多人的故事。"],
-	["/fonts", "探索字型"],
+	["/fonts", "瀏覽字型"],
+	["/explore", "設計作品"],
 	["/docs", "使用文件"],
 	["/tools", "字型工具"],
 	["/login", "登入"],
-	["/status/selftest", "字型自我測試"],
-	["/in-use/submit", "投稿案例"],
+	["/status#selftest", "字型自我測試"],
+	["/explore/submit", "投稿案例"],
 	["/dashboard/author/fonts", "字型與版本"],
 	["/dashboard/author/upload", "上傳版本"],
 	["/dashboard/author/requests", "缺字需求"],
-	["/dashboard/author/in-use", "確認使用案例"]
+	["/dashboard/author/explore", "確認使用案例"]
 ]);

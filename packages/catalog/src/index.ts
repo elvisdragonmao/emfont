@@ -46,6 +46,8 @@ const prints = [
 	["drop", "慢慢來", "品牌識別", "jfOpenHuninn", "dot", "用飽滿的圓和短短一句話，提醒自己放慢腳步。"],
 	["letters", "寫給春天", "明信片", "ChenYuLuoYanMono", "letter", "用一行等寬的字，寫給遠方的春天。"],
 	["kyoto", "京都散步", "城市指南", "IBMPlexSansJP", "japan", "看京都的直巷和橫街，順著字走一趟。"],
+	["forest", "山之日", "活動海報", "NotoSansTC", "forest", "把集合的時間壓在山腳下，從霧裡讀出登山日的名字。"],
+	["paperback", "春日來信", "書籍裝幀", "LXGWWenKaiTC", "paperback", "在有摺痕的紙上，文楷的筆跡像從遠方寄來的信。"],
 	["picnic", "島上野餐", "活動海報", "ChironGoRoundTC", "picnic", "圓角的字和棋盤格，讓人想到野餐布。"],
 	["pulse", "夜間電波", "節目識別", "FusionPixelFont12pxMono", "pulse", "午夜的訊號化成一顆顆像素，從收音機流出來。"]
 ].map(([id, title, kind, font, image, note]) => ({ id, title, kind, font, image, note }));

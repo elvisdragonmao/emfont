@@ -7,8 +7,9 @@ export default [
 	...group("fonts/explore", "fonts"),
 	...group("fonts/detail", "fonts/:id", "fonts/:id/glyphs"),
 	...group("tools/index", "tools", "tools/:tool"),
-	...group("guide/index", "docs", "docs/:slug", "blog", "blog/:slug", "about", "status", "status/selftest"),
-	...group("community/index", "authors", "authors/:slug", "in-use", "in-use/:id"),
-	...group("account/index", "login", "in-use/submit", "authors/:slug/claim", "dashboard", "dashboard/author", "dashboard/author/:tab", "settings", "lists/:id"),
+	...group("guide/index", "docs", "docs/:slug", "blog", "blog/:slug", "about", "status"),
+	...group("community/tree", "tree"),
+	...group("community/index", "designer", "designer/:slug", "explore", "explore/:id"),
+	...group("account/index", "login", "explore/submit", "designer/:slug/claim", "dashboard", "dashboard/author", "dashboard/author/:tab", "settings", "lists/:id"),
 	route("*", "missing.tsx")
 ] satisfies RouteConfig;

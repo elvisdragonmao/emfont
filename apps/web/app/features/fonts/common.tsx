@@ -18,7 +18,7 @@ export function useMap(f: Font) {
 	});
 }
 export const missing = (set: Set<string> | undefined, text: string) => (set ? codes(text).filter(c => !set.has(c)) : undefined);
-export function Sample({ f, text, w = 400, size, substitute = false }: { f: Font; text: string; w?: number; size?: number; substitute?: boolean }) {
+export function Sample({ f, text, w = f.available.includes(400) ? 400 : f.min, size, substitute = false }: { f: Font; text: string; w?: number; size?: number; substitute?: boolean }) {
 	const { data, isError, refetch } = useMap(f),
 		{ dark, vertical } = trial();
 	return (

@@ -1,3 +1,92 @@
 @import "tailwindcss";
 @source "../../../packages/ui/src";
 @import "../../../packages/ui/src/style.css";
+.docGrid {
+	display: grid;
+	grid-template-columns: 220px minmax(0, 760px) 180px;
+	gap: 5%;
+	align-items: start;
+	margin: 40px auto;
+	justify-content: space-between;
+}
+.docGrid aside,
+.docMobile {
+	background: var(--wash);
+	border-radius: 18px;
+	padding: 24px;
+	position: sticky;
+	top: 18px;
+}
+.docGrid aside:last-child {
+	background: none;
+	padding: 0;
+}
+.docGrid :is(aside, details) > div {
+	display: grid;
+	gap: 4px;
+	margin: 24px 0;
+}
+.docGrid :is(aside, details) > div a {
+	font-size: 14px;
+	color: var(--sub);
+	padding: 7px 12px;
+	border-radius: 8px;
+}
+.docGrid :is(aside, details) > div a:is(:hover, [aria-current]) {
+	background: var(--surface);
+	color: var(--ink);
+}
+.docGrid article h1 {
+	font-size: clamp(38px, 4vw, 60px);
+}
+.docGrid article h2 {
+	font-size: 28px;
+	margin-top: 12px;
+}
+.docGrid article p {
+	font-size: 17px;
+	line-height: 1.95;
+}
+.docGrid article .surface {
+	padding: 16px 22px;
+}
+.docMobile {
+	display: none;
+}
+.stories {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+	gap: 20px;
+}
+.stories a:hover {
+	background: var(--wash);
+	transform: translateY(-5px);
+}
+.stories p {
+	flex: 1;
+}
+@media (max-width: 1050px) {
+	.docGrid {
+		grid-template-columns: 200px minmax(0, 1fr);
+	}
+	.docGrid aside:last-child {
+		display: none;
+	}
+}
+@media (max-width: 760px) {
+	.docGrid {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		gap: 24px;
+		margin-top: 20px;
+	}
+	.docGrid aside {
+		display: none;
+	}
+	.docMobile {
+		display: block;
+		position: static;
+		padding: 14px 20px;
+	}
+}

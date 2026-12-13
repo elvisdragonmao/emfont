@@ -1,8 +1,9 @@
-import { authors, font, fonts, useDemo, type Submission } from "@emfont/catalog";
+import { authors, font, fonts, published, useDemo, type Submission } from "@emfont/catalog";
 import { CopyButton, Go, Head, Row } from "@emfont/ui";
 import { useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import "../community/community.css";
+import { Gallery } from "../community/gallery";
 import { Actions, Sample, SelectFont, TrialBar } from "../fonts/common";
 import "../fonts/type.css";
 import { Login } from "../navigation";
@@ -13,7 +14,7 @@ const tabs = [
 	["/fonts", "字型與版本"],
 	["/upload", "上傳版本"],
 	["/requests", "缺字需求"],
-	["/in-use", "確認使用案例"]
+	["/explore", "確認使用案例"]
 ];
 export default function Account() {
 	const { pathname: path } = useLocation(),
@@ -44,6 +45,7 @@ export default function Account() {
 				<div className="chapter">
 					<h2>示範帳號</h2>
 					<div className="stack">
+						<Avatar />
 						<label>
 							顯示名稱　
 							<input
@@ -71,18 +73,18 @@ export default function Account() {
 				</div>
 			</>
 		);
-	if (path === "/in-use/submit" || slug || tab === "upload") return <Submit type={slug ? "認領" : tab ? "版本" : "案例"} slug={slug} />;
+	if (path === "/explore/submit" || slug || tab === "upload") return <Submit type={slug ? "認領" : tab ? "版本" : "案例"} slug={slug} />;
 	if (path === "/dashboard")
 		return (
 			<>
 				<Head title="我的字型">
 					<Go to="/dashboard/author">作者工作區 ↗</Go>
 				</Head>
-				<Collection />
+				<Collection /> <Repository />
 				<div className="chapter">
 					<h2>我的投稿</h2>
 					<div className="stack">
-						<Go to="/in-use/submit">＋ 投稿案例</Go>
+						<Go to="/explore/submit">＋ 投稿案例</Go>
 						<Records items={s.posts} />
 						<a href="/admin">模擬團隊審核 ↗</a>
 					</div>
@@ -108,7 +110,7 @@ export default function Account() {
 						<h2>認領紀錄</h2>
 						<div className="stack">
 							<Records items={s.posts.filter(p => p.type === "認領")} />
-							<Go to="/authors">尋找作者頁 ↗</Go>
+							<Go to="/designer">尋找作者頁 ↗</Go>
 						</div>
 					</div>
 					<div className="chapter">
@@ -132,7 +134,7 @@ export default function Account() {
 			{tab === "requests" && (
 				<div className="stack">
 					{!s.reports.length ? (
-						<Go to="/tools/check">目前沒有需求，從缺字反查模擬回報 ↗</Go>
+						<Go to="/fonts/Iansui#try">目前沒有需求，從試排文字回報缺字 ↗</Go>
 					) : (
 						s.reports.map(r => (
 							<div className="spread" key={r}>
@@ -143,12 +145,12 @@ export default function Account() {
 					)}
 				</div>
 			)}
-			{tab === "in-use" && <Records items={s.posts.filter(p => p.type === "案例")} />}
+			{tab === "explore" && <Records items={s.posts.filter(p => p.type === "案例")} />}
 		</>
 	);
 }
 function Collection({ guest = false, id }: { guest?: boolean; id?: string }) {
-	const { shared, list, favorites, save } = useDemo(),
+	const { shared, list, favorites, save, bookmarks, posts } = useDemo(),
 		{ size, text } = trial();
 	if (guest && (id !== "mine" || !shared))
 		return (
@@ -191,6 +193,11 @@ function Collection({ guest = false, id }: { guest?: boolean; id?: string }) {
 					</div>
 				);
 			})}
+			<div className="spread mt-8" id="works">
+				<h2>我的作品</h2>
+				<Go to="/explore">探索設計作品 ↗</Go>
+			</div>
+			{bookmarks.length ? <Gallery items={published(posts).filter(p => bookmarks.includes(p.id))} /> : <small>收藏的設計作品會出現在這裡。</small>}
 		</div>
 	);
 }
@@ -209,9 +216,9 @@ function Records({ items }: { items: Submission[] }) {
 					</div>
 					{x.reply && <p>{x.reply}</p>}
 					{x.state === "已公開" ? (
-						<Go to={x.type === "案例" ? "/in-use/" + x.id : x.type === "版本" ? "/fonts/" + x.target + "#versions" : "/dashboard/author"}>查看結果 ↗</Go>
+						<Go to={x.type === "案例" ? "/explore/" + x.id : x.type === "版本" ? "/fonts/" + x.target + "#versions" : "/dashboard/author"}>查看結果 ↗</Go>
 					) : x.state !== "待審" ? (
-						<Go to={(x.type === "認領" ? "/authors/" + x.target + "/claim" : x.type === "案例" ? "/in-use/submit" : "/dashboard/author/upload") + "?edit=" + x.id}>修改並重送 ↗</Go>
+						<Go to={(x.type === "認領" ? "/designer/" + x.target + "/claim" : x.type === "案例" ? "/explore/submit" : "/dashboard/author/upload") + "?edit=" + x.id}>修改並重送 ↗</Go>
 					) : (
 						<a href="/admin">前往示範審核 ↗</a>
 					)}
@@ -356,5 +363,69 @@ function Submit({ type, slug }: { type: Submission["type"]; slug?: string }) {
 				</button>
 			)}
 		</div>
+	);
+}
+function Avatar() {
+	const { avatar, save } = useDemo();
+	return (
+		<div className="line">
+			{avatar && <img className="size-16 object-cover rounded-full" src={avatar} alt="頭像" />}
+			<label className="pill cursor-pointer">
+				上傳頭像
+				<input
+					className="sr-only"
+					type="file"
+					accept="image/jpeg,image/png,image/webp"
+					onChange={async e => {
+						const file = e.target.files?.[0];
+						if (!file) return;
+						try {
+							if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 5e6) throw Error();
+							const img = await createImageBitmap(file),
+								side = Math.min(img.width, img.height),
+								canvas = document.createElement("canvas");
+							canvas.width = canvas.height = 112;
+							canvas.getContext("2d")!.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 112, 112);
+							img.close();
+							save({ avatar: canvas.toDataURL("image/webp", 0.8) });
+						} catch {
+							notify("請使用 5 MB 內的 PNG、JPEG 或 WebP 圖片");
+						}
+					}}
+				/>
+			</label>
+			{avatar && <button onClick={() => save({ avatar: "" })}>移除</button>}
+		</div>
+	);
+}
+function Repository() {
+	const { repo, save } = useDemo();
+	return (
+		<form
+			className="chapter"
+			onSubmit={e => {
+				e.preventDefault();
+				save({ repo: String(new FormData(e.currentTarget).get("repo") || "") });
+				notify("已儲存示範設定");
+			}}
+		>
+			<h2>GitHub 版本更新</h2>
+			<div className="stack">
+				<label>
+					來源專案
+					<input
+						type="url"
+						className="w-full"
+						name="repo"
+						aria-label="GitHub Repo"
+						defaultValue={repo}
+						placeholder="https://github.com/owner/repo"
+						pattern="https://github[.]com/[A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+/?"
+					/>
+				</label>
+				<small>{repo ? "已設定 " + repo + "。" : ""}原型僅儲存設定，尚未連接 GitHub 自動抓取版本。</small>
+				<button className="pill self-start">儲存設定</button>
+			</div>
+		</form>
 	);
 }

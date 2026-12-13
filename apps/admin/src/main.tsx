@@ -153,7 +153,7 @@ function ReviewItem({ item: p }: { item: Submission }) {
 				) : p.state === "失敗" ? (
 					<button onClick={() => move("待審")}>重試處理</button>
 				) : p.state === "已公開" ? (
-					<a href={p.type === "版本" ? "/fonts/" + p.target + "#versions" : p.type === "案例" ? "/in-use/" + p.id : "/dashboard/author"}>查看結果 ↗</a>
+					<a href={p.type === "版本" ? "/fonts/" + p.target + "#versions" : p.type === "案例" ? "/explore/" + p.id : "/dashboard/author"}>查看結果 ↗</a>
 				) : (
 					<p>{p.reply}</p>
 				)}

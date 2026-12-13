@@ -6,8 +6,10 @@ export default {
 	prerender: [
 		"/",
 		"/fonts",
-		"/in-use",
-		"/authors",
+		"/explore",
+		"/designer",
+		"/tree",
+		"/status",
 		"/tools",
 		"/blog",
 		"/docs",

@@ -48,10 +48,24 @@ export default function Home() {
 							<br />
 							也是一個開源字體社群。
 						</p>
-						<Go className="button" to="/fonts">
-							探索字型 <b>↗</b>
-						</Go>
+						<div className="coverActions">
+							<Go className="button" to="/fonts">
+								探索字型
+							</Go>
+							<Go className="button light" to="/explore">
+								來點靈感
+							</Go>
+						</div>
 					</article>
+					<button
+						className="cue"
+						aria-label="往下捲動到咖啡館"
+						onClick={() => document.getElementById("cafe")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" })}
+					>
+						<svg width="32" height="20" viewBox="0 0 32 20">
+							<path d="M3 3l13 12L29 3" fill="none" stroke="currentColor" strokeWidth="1.8" />
+						</svg>
+					</button>
 				</section>
 				<section id="cafe">
 					<article>
@@ -70,7 +84,7 @@ export default function Home() {
 						<p>一套中文字型動輒上萬字、十幾 MB，但一個網頁通常只用到其中幾百個字。</p>
 						<p>emfont 只傳送頁面上真正用到的字，小到載入時幾乎感覺不到。</p>
 						<p>挑一套喜歡的字，複製一行 CSS，其他交給我們。</p>
-						<Go className="under" to="/tools/size?example=cafe">
+						<Go className="under" to="/fonts/NotoSerifTC?example=cafe#measure">
 							對了，你那裡大嗎？ ↗
 						</Go>
 					</article>
@@ -95,7 +109,7 @@ export default function Home() {
 						</h2>
 						<div className="actions">
 							<Go className="button" to="/fonts">
-								探索字型 <b>↗</b>
+								探索字型
 							</Go>
 							<a className="under" href="https://t.me/emfont">
 								加入社群 ↗

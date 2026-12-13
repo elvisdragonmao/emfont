@@ -14,14 +14,14 @@ export function Layout({ children }: { children: ReactNode }) {
 	const f = part === "fonts" ? font(id) : null;
 	const title =
 		titles[path] ??
-		(f ? f.name + (tab ? " · 字符表" : "") : part === "authors" ? authors.find(a => a.slug === id)?.author : part === "in-use" ? works.find(w => w.id === id)?.title : null) ??
+		(f ? f.name + (tab ? " · 字符表" : "") : part === "designer" ? authors.find(a => a.slug === id)?.author : part === "explore" ? works.find(w => w.id === id)?.title : null) ??
 		"emfont";
 	const description = f?.note ?? title + "。emfont 是免費的中日韓網頁字體服務，也是一個開源字體社群。";
 	const origin = import.meta.env.VITE_SITE_URL || "https://emfont-prototype.elvismao.workers.dev";
 	const canonical = origin + path;
-	const image = part === "in-use" ? works.find(w => w.id === id)?.image : "dart0";
+	const image = part === "explore" ? works.find(w => w.id === id)?.image : "dart0";
 	return (
-		<html lang="zh-Hant">
+		<html lang="zh-Hant" suppressHydrationWarning>
 			<head>
 				<meta charSet="utf-8" />
 				<meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -32,8 +32,9 @@ export function Layout({ children }: { children: ReactNode }) {
 				<meta property="og:title" content={title} />
 				<meta property="og:description" content={description} />
 				<meta property="og:url" content={canonical} />
-				<meta property="og:image" content={origin + "/cafe/preview/" + (image || "dart0") + ".jpg"} />
+				<meta property="og:image" content={origin + (image && !/^d(detail|art)/.test(image) ? "/studio.webp" : "/cafe/preview/" + (image || "dart0") + ".jpg")} />
 				<link rel="icon" href="/cafe/logo.svg" />
+				<script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('emfont-theme')==='dark')document.documentElement.dataset.theme='dark'}catch{}" }} />
 				<Links />
 			</head>
 			<body>
