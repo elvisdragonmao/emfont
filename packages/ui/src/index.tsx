@@ -1,8 +1,12 @@
 import { ArrowUpRight, Check, Copy, X } from "@phosphor-icons/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, type LinkProps } from "react-router";
+import { Link, useLocation, type LinkProps } from "react-router";
 export function Go(props: LinkProps) {
-	return <Link viewTransition prefetch="intent" {...props} />;
+	const { pathname } = useLocation();
+	const to = typeof props.to === "string" ? props.to : props.to.pathname;
+	const withinDocs = pathname.startsWith("/docs") && to?.startsWith("/docs");
+	const same = to?.split(/[?#]/)[0] === pathname;
+	return <Link viewTransition={!withinDocs && !same} prefetch="intent" {...props} />;
 }
 export function Head({ title, children, sub }: { title: string; children?: ReactNode; sub?: string }) {
 	return (

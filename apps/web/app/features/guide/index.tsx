@@ -4,7 +4,9 @@ import { useState } from "react";
 import { useLocation, useParams } from "react-router";
 import Missing from "../not-found";
 import { useViewParams } from "../useViewParams";
+import { Article, StoryIndex } from "./article";
 import { guides, stories } from "./content";
+import { PageCopy } from "./copy";
 export function loader({ params, request }: { params: { slug?: string }; request: Request }) {
 	if (params.slug && !(new URL(request.url).pathname.startsWith("/docs") ? guides : stories).some(e => e[0] === params.slug)) throw new Response(null, { status: 404 });
 	return null;
@@ -16,7 +18,6 @@ export default function Guide() {
 	const { pathname } = useLocation(),
 		{ slug } = useParams(),
 		[q] = useViewParams(),
-		[vertical, set] = useState(false),
 		docs = pathname.startsWith("/docs");
 	const f = font(q.get("font")) ?? font("jfOpenHuninn")!,
 		w = f.available.find(v => v === Number(q.get("weight"))) ?? (f.available.includes(400) ? 400 : f.min);
@@ -57,57 +58,13 @@ export default function Guide() {
 						))}
 					</div>
 				</Head>
-				<div className="stories">
-					{stories
-						.filter(s => !q.has("category") || s[2] === q.get("category"))
-						.map(([id, title, sub, p1], i) => (
-							<Go className="surface stack" to={"/blog/" + id} key={id}>
-								<small>{sub}</small>
-								<h2>{title}</h2>
-								<p>{p1}</p>
-								<span>閱讀文章 ↗</span>
-							</Go>
-						))}
-				</div>
+				<StoryIndex category={q.get("category")} />
 			</>
 		);
-	const [, title, sub, p1, p2] = stories.find(a => a[0] === slug)!;
-
-	return (
-		<article className="prose stack">
-			<div className="spread">
-				<Go to="/blog">← 部落格</Go>
-				<small>{sub}</small>
-			</div>
-			<h1>{title}</h1>
-			{
-				<button className="pill self-start" onClick={() => set(!vertical)}>
-					{vertical ? "橫排" : "直排"}閱讀
-				</button>
-			}
-			<div className="stack" style={vertical ? { writingMode: "vertical-rl", maxHeight: "62vh", overflow: "auto", display: "block" } : {}}>
-				<p>{p1}</p>
-				{slug === "cafe" && (
-					<div className="py-10">
-						{fonts.slice(0, 2).map(item => (
-							<Go key={item.id} className="block text-5xl my-6" style={{ fontFamily: family(item) }} to={"/fonts/" + item.id}>
-								字裡行間 <small>{item.name} ↗</small>
-							</Go>
-						))}
-					</div>
-				)}
-				<p>{p2}</p>
-			</div>
-			<div className="line mt-8">
-				<CopyButton label="複製文字版" value={"# " + title + "\n\n" + p1 + "\n\n" + p2} />
-				<Go to="/fonts">試排字型 ↗</Go>
-			</div>
-		</article>
-	);
+	return <Article slug={slug} />;
 }
 function Status() {
-	const [state, set] = useState("未測試"),
-		[timeout, toggle] = useState(false);
+	const [state, set] = useState("未測試");
 	async function run() {
 		set("載入中…");
 		try {
@@ -120,15 +77,6 @@ function Status() {
 	return (
 		<>
 			<Head title="服務狀態" />
-			<div className="chapter">
-				<h2>服務監測</h2>
-				<div className="stack">
-					<p>{timeout ? "監測逾時，無法取得最新狀態。" : "原型尚未連線至正式監測服務，目前狀態未知。"}</p>
-					<button className="pill self-start" onClick={() => toggle(!timeout)}>
-						{timeout ? "重試" : "模擬逾時"}
-					</button>
-				</div>
-			</div>
 			<div className="chapter" id="selftest">
 				<h2>字型自我測試</h2>
 				<div className="stack">
@@ -137,7 +85,7 @@ function Status() {
 						開始測試
 					</button>
 					<div role="status">{state}</div>
-					<small>只檢查此瀏覽器能否載入展示站樣張。</small>
+					<small>只檢查此瀏覽器能否載入字型樣張。</small>
 				</div>
 			</div>
 		</>
@@ -158,9 +106,26 @@ function Documentation({ slug, f, w }: { slug?: string; f: (typeof fonts)[number
 		loading: ["字型子集", "分包與快取"],
 		react: ["設定樣式", "套用元件"],
 		api: ["樣式網址", "服務範圍"],
-		privacy: ["試排與分享", "示範帳號"]
+		privacy: ["試排與分享", "帳號資料"]
 	};
 	const [a, b] = headings[slug || ""] || [];
+	const reactExample = 'import "./style.css"\n\nexport function Title() {\n  return <h1 className="title">字裡行間</h1>\n}';
+	const markdown = slug
+		? ["# " + title, sub, "## " + a, p1, code && "~~~css\n" + code + "\n~~~", "## " + b, slug === "react" && "~~~tsx\n" + reactExample + "\n~~~", p2].filter(Boolean).join("\n\n")
+		: [
+				"# 使用文件",
+				"選好字型後，從一行 CSS 開始。",
+				...groups.map(
+					([group, start, end]) =>
+						"## " +
+						group +
+						"\n\n" +
+						guides
+							.slice(start, end)
+							.map(([key, title, sub]) => "- [" + title + "](/docs/" + key + ")　" + sub)
+							.join("\n")
+				)
+			].join("\n\n");
 	const contents = (
 		<>
 			{groups.map(([name, start, end]) => (
@@ -183,11 +148,15 @@ function Documentation({ slug, f, w }: { slug?: string; f: (typeof fonts)[number
 				</Go>
 				{contents}
 			</aside>
-			<details className="docMobile">
+			<details key={"toc-"+slug} className="docMobile">
 				<summary>文件目錄</summary>
 				{contents}
 			</details>
-			<article className="stack">
+			<article key={slug} className="stack localChange">
+				<div className="spread">
+					<small>{slug ? "使用文件　／　" + groups.find(([, start, end]) => i >= start && i < end)?.[0] : "文件目錄"}</small>
+					<PageCopy markdown={markdown} />
+				</div>
 				{!slug ? (
 					<>
 						<h1>使用文件</h1>
@@ -203,7 +172,6 @@ function Documentation({ slug, f, w }: { slug?: string; f: (typeof fonts)[number
 					</>
 				) : (
 					<>
-						<small>使用文件　／　{groups.find(([, start, end]) => i >= start && i < end)?.[0]}</small>
 						<h1>{title}</h1>
 						<p>{sub}</p>
 						<h2 id="intro">{a}</h2>
@@ -220,12 +188,8 @@ function Documentation({ slug, f, w }: { slug?: string; f: (typeof fonts)[number
 							</>
 						)}
 						<h2 id="next">{b}</h2>
-						{slug === "react" && <pre>{'import "./style.css"\n\nexport function Title() {\n  return <h1 className="title">字裡行間</h1>\n}'}</pre>}
+						{slug === "react" && <pre>{reactExample}</pre>}
 						<p>{p2}</p>
-						<div className="spread">
-							<CopyButton label="複製文字版" value={[title, sub, a, p1, code, b, p2].join("\n\n")} />
-							<Go to="/status#selftest">字型自我測試 ↗</Go>
-						</div>
 						<div className="spread mt-10">
 							{i > 0 ? (
 								<Go className="surface" to={"/docs/" + guides[i - 1][0]}>
@@ -242,6 +206,9 @@ function Documentation({ slug, f, w }: { slug?: string; f: (typeof fonts)[number
 						</div>
 					</>
 				)}
+				<a className="pill self-start mt-6" href="https://github.com/elvisdragonmao/emfont/edit/refactor/cloudflare/apps/web/app/features/guide/content.ts" target="_blank" rel="noreferrer">
+					在 GitHub 編輯 ↗
+				</a>
 			</article>
 			<aside>
 				{slug && (
