@@ -13,6 +13,14 @@
 		"jfOpenHuninn": [840, 2248, 8004, 9684],
 		"ChironGoRoundTC": [1572, 4580, 22988, 24420],
 		"ChironHeiHK": [1400, 3732, 18336, 17508],
-		"ChironSungHK": [1444, 3900, 22996, 19412]
+		"ChironSungHK": [1444, 3900, 22996, 19412],
+		"ChenYuLuoYan": [2692, 5644, 18236, 24288],
+		"ChenYuLuoYanMono": [2624, 5408, 17240, 22984],
+		"FusionPixelFont12pxMono": [536, 1000, 2408, 2964],
+		"GenSenRoundedTW": [1244, 2804, 9776, 10884],
+		"GenYoMinTW": [1296, 2896, 11772, 12224],
+		"GenRyuMinTW": [1204, 2748, 10684, 11688],
+		"IBMPlexSansJP": [1396, 2540, 7416, 7636],
+		"BoutiqueBitmap7x7": [1204, 1488, 2492, 2620]
 	}
 }

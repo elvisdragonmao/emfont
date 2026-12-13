@@ -6,5 +6,13 @@
 	"jfOpenHuninn": { "size": 1740516, "count": 8909, "version": "1.003", "serviceWeights": [400] },
 	"ChironGoRoundTC": { "size": 6472188, "count": 14324, "version": "1.002", "serviceWeights": [200, 300, 350, 400, 450, 500, 600, 700, 800, 900] },
 	"ChironHeiHK": { "size": 4658608, "count": 14352, "version": "2.530", "serviceWeights": [200, 300, 350, 400, 500, 600, 700, 900] },
-	"ChironSungHK": { "size": 6121652, "count": 14328, "version": "1.019", "serviceWeights": [200, 300, 350, 400, 500, 600, 700, 900] }
+	"ChironSungHK": { "size": 6121652, "count": 14328, "version": "1.019", "serviceWeights": [200, 300, 350, 400, 500, 600, 700, 900] },
+	"ChenYuLuoYan": { "count": 10137, "size": 4808768, "version": "2.100", "serviceWeights": [100] },
+	"ChenYuLuoYanMono": { "count": 5166, "size": 2380700, "version": "1.000", "serviceWeights": [100] },
+	"FusionPixelFont12pxMono": { "count": 31770, "size": 849272, "version": "2025.03.14", "serviceWeights": [400] },
+	"GenSenRoundedTW": { "count": 35382, "size": 7541216, "version": "2.100", "serviceWeights": [400] },
+	"GenYoMinTW": { "count": 35349, "size": 9730880, "version": "2.100", "serviceWeights": [400] },
+	"GenRyuMinTW": { "count": 35349, "size": 7838632, "version": "2.100", "serviceWeights": [400] },
+	"IBMPlexSansJP": { "count": 8316, "size": 1096984, "version": "1.001", "serviceWeights": [400] },
+	"BoutiqueBitmap7x7": { "count": 15369, "size": 272332, "version": "1.700", "serviceWeights": [400] }
 }

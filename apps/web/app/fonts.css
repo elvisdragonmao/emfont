@@ -94,3 +94,99 @@
 	font-display: swap;
 	src: url(/type/ChironSungHK.woff2) format("woff2");
 }
+@font-face {
+	font-family: ChenYuLuoYan_sample;
+	font-weight: 100;
+	font-display: swap;
+	src: url(/type/ChenYuLuoYan-small.woff2) format("woff2");
+}
+@font-face {
+	font-family: ChenYuLuoYan;
+	font-weight: 100;
+	font-display: swap;
+	src: url(/type/ChenYuLuoYan.woff2) format("woff2");
+}
+@font-face {
+	font-family: ChenYuLuoYanMono_sample;
+	font-weight: 100;
+	font-display: swap;
+	src: url(/type/ChenYuLuoYanMono-small.woff2) format("woff2");
+}
+@font-face {
+	font-family: ChenYuLuoYanMono;
+	font-weight: 100;
+	font-display: swap;
+	src: url(/type/ChenYuLuoYanMono.woff2) format("woff2");
+}
+@font-face {
+	font-family: FusionPixelFont12pxMono_sample;
+	font-weight: 400;
+	font-display: swap;
+	src: url(/type/FusionPixelFont12pxMono-small.woff2) format("woff2");
+}
+@font-face {
+	font-family: FusionPixelFont12pxMono;
+	font-weight: 400;
+	font-display: swap;
+	src: url(/type/FusionPixelFont12pxMono.woff2) format("woff2");
+}
+@font-face {
+	font-family: GenSenRoundedTW_sample;
+	font-weight: 400;
+	font-display: swap;
+	src: url(/type/GenSenRoundedTW-small.woff2) format("woff2");
+}
+@font-face {
+	font-family: GenSenRoundedTW;
+	font-weight: 400;
+	font-display: swap;
+	src: url(/type/GenSenRoundedTW.woff2) format("woff2");
+}
+@font-face {
+	font-family: GenYoMinTW_sample;
+	font-weight: 400;
+	font-display: swap;
+	src: url(/type/GenYoMinTW-small.woff2) format("woff2");
+}
+@font-face {
+	font-family: GenYoMinTW;
+	font-weight: 400;
+	font-display: swap;
+	src: url(/type/GenYoMinTW.woff2) format("woff2");
+}
+@font-face {
+	font-family: GenRyuMinTW_sample;
+	font-weight: 400;
+	font-display: swap;
+	src: url(/type/GenRyuMinTW-small.woff2) format("woff2");
+}
+@font-face {
+	font-family: GenRyuMinTW;
+	font-weight: 400;
+	font-display: swap;
+	src: url(/type/GenRyuMinTW.woff2) format("woff2");
+}
+@font-face {
+	font-family: IBMPlexSansJP_sample;
+	font-weight: 400;
+	font-display: swap;
+	src: url(/type/IBMPlexSansJP-small.woff2) format("woff2");
+}
+@font-face {
+	font-family: IBMPlexSansJP;
+	font-weight: 400;
+	font-display: swap;
+	src: url(/type/IBMPlexSansJP.woff2) format("woff2");
+}
+@font-face {
+	font-family: BoutiqueBitmap7x7_sample;
+	font-weight: 400;
+	font-display: swap;
+	src: url(/type/BoutiqueBitmap7x7-small.woff2) format("woff2");
+}
+@font-face {
+	font-family: BoutiqueBitmap7x7;
+	font-weight: 400;
+	font-display: swap;
+	src: url(/type/BoutiqueBitmap7x7.woff2) format("woff2");
+}
