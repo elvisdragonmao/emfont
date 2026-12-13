@@ -18,7 +18,7 @@ function Admin() {
 					<img width="108" src="/cafe/logo.svg" alt="emfont" />
 					回到公開站 ↗
 				</a>
-				<small>團隊工作檯　／　本機示範</small>
+				<small>團隊工作檯</small>
 			</div>
 			<div className="workspace">
 				<nav className="stack">
@@ -81,17 +81,17 @@ function System() {
 	const { posts, reports, reset } = useDemo();
 	return (
 		<>
-			<p>靜態原型。這個工作檯不具正式權限，也不會執行字型轉換。</p>
+			<p>變更僅儲存在這台裝置。</p>
 			<p>
 				本機紀錄　{posts.length} 筆投稿　／　{reports.length} 筆缺字
 			</p>
 			<button
 				className="pill"
 				onClick={() => {
-					if (confirm("確定重設本機示範資料？")) reset();
+					if (confirm("確定重設本機資料？")) reset();
 				}}
 			>
-				重設本機示範資料
+				重設本機資料
 			</button>
 		</>
 	);
@@ -120,7 +120,7 @@ function ReviewItem({ item: p }: { item: Submission }) {
 	const { submit } = useDemo(),
 		[reason, set] = useState(p.reply || "");
 	function move(state: Submission["state"]) {
-		submit({ ...p, state, reply: state === "補件" ? reason : state === "失敗" ? "模擬轉檔失敗，原版本未變更。" : "" });
+		submit({ ...p, state, reply: state === "補件" ? reason : state === "失敗" ? "轉檔失敗，原版本未變更。" : "" });
 	}
 	return (
 		<details className="border-t border-stone-300 py-5">
@@ -144,9 +144,9 @@ function ReviewItem({ item: p }: { item: Submission }) {
 							<button disabled={!reason.trim()} className="pill" onClick={() => move("補件")}>
 								退回補件
 							</button>
-							{p.type === "版本" && <button onClick={() => move("失敗")}>模擬處理失敗</button>}
+							{p.type === "版本" && <button onClick={() => move("失敗")}>處理失敗</button>}
 							<button className="pill ink" onClick={() => move("已公開")}>
-								通過並模擬發布
+								通過並發布
 							</button>
 						</div>
 					</>

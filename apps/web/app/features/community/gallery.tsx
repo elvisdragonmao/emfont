@@ -57,7 +57,7 @@ export function Save({ id }: { id: string }) {
 			aria-pressed={on}
 			onClick={() => {
 				save({ bookmarks: on ? bookmarks.filter(k => k !== id) : [id, ...bookmarks] });
-				notify(on ? "已移除作品" : "已加入我的作品");
+				notify(on ? "已移除作品" : "已收藏作品");
 			}}
 		>
 			<BookmarkSimple weight={on ? "fill" : "regular"} size={20} />
@@ -107,17 +107,26 @@ const bio: Record<string, string> = {
 	fusion: "縫合像素字型計畫，整合多語言點陣字形。"
 };
 export function Author({ f }: { f: Font }) {
+	return (
+		<div className="stack">
+			{f.author.split(/\s*[×、]\s*/).map(name => (
+				<Credit key={name} f={f} name={name} />
+			))}
+		</div>
+	);
+}
+function Credit({ f, name }: { f: Font; name: string }) {
 	const url = "/designer/" + f.slug;
 	return (
 		<div className="line byline">
 			<Go className="seal" style={{ fontFamily: family(f) }} to={url}>
-				{f.author[0]}
+				{name[0]}
 			</Go>
 			<div>
 				<Go to={url}>
-					<b>{f.author} ↗</b>
+					<b>{name} ↗</b>
 				</Go>
-				<p>{bio[f.slug] || f.note}</p>
+				<p>{name === "Adobe" ? "思源系列的字形設計與製作團隊。" : name === "Google" ? "與 Adobe 合作開發 Noto CJK 系列。" : bio[f.slug] || f.note}</p>
 				<div className="line">
 					<a href={f.repo}>GitHub ↗</a>
 					{f.slug === "justfont" && <a href="https://justfont.com/">justfont ↗</a>}
@@ -125,20 +134,5 @@ export function Author({ f }: { f: Font }) {
 				</div>
 			</div>
 		</div>
-	);
-}
-export function ExploreNav({ current }: { current: string }) {
-	return (
-		<nav className="line sections">
-			{[
-				["/explore", "設計作品"],
-				["/designer", "設計師"],
-				["/tree", "字型關係樹"]
-			].map(([to, label]) => (
-				<Go className={"pill " + (to === current ? "ink" : "")} to={to} key={to}>
-					{label}
-				</Go>
-			))}
-		</nav>
 	);
 }

@@ -1,6 +1,6 @@
-import { family, font, fonts, useDemo, type Font } from "@emfont/catalog";
+import { family, fonts, useDemo, type Font } from "@emfont/catalog";
 import { CopyButton, Go } from "@emfont/ui";
-import { ArrowsLeftRight, Check, Heart, Moon, Plus, Sun, TextAa, X } from "@phosphor-icons/react";
+import { ArrowsLeftRight, Check, Heart, Plus, X } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useLocation } from "react-router";
@@ -19,10 +19,9 @@ export function useMap(f: Font) {
 }
 export const missing = (set: Set<string> | undefined, text: string) => (set ? codes(text).filter(c => !set.has(c)) : undefined);
 export function Sample({ f, text, w = f.available.includes(400) ? 400 : f.min, size, substitute = false }: { f: Font; text: string; w?: number; size?: number; substitute?: boolean }) {
-	const { data, isError, refetch } = useMap(f),
-		{ dark, vertical } = trial();
+	const { data, isError, refetch } = useMap(f);
 	return (
-		<div className={"specimen" + (dark ? " night" : "") + (vertical ? " upright" : "")} style={{ fontFamily: family(f), "--type-size": size + "px", fontWeight: w } as React.CSSProperties}>
+		<div className="specimen" style={{ fontFamily: family(f), "--type-size": size + "px", fontWeight: w } as React.CSSProperties}>
 			{Array.from(text).map((c, i) =>
 				!data || data.has(c) || /[\r\n\t]/.test(c) ? (
 					c
@@ -52,11 +51,10 @@ export function Actions({ f }: { f: Font }) {
 	);
 }
 export function TrialBar({ children }: { children?: React.ReactNode }) {
-	const { size, text, compare: ids, vertical, dark, set } = trial();
+	const { size, text, compare: ids, set } = trial();
 	return (
 		<div className="trial">
 			<div className="trialText">
-				<TextAa size={21} />
 				<input value={text} maxLength={1000} placeholder="永　輸入想試排的文字" aria-label="試排文字" onChange={e => set({ text: e.target.value })} />
 				{text && (
 					<button aria-label="清除試排" onClick={() => set({ text: "" })}>
@@ -67,12 +65,6 @@ export function TrialBar({ children }: { children?: React.ReactNode }) {
 			<div className="adjust">
 				<input aria-label="字級" type="range" min={24} max={140} value={size} onChange={e => set({ size: +e.target.value })} />
 				<small>{size} px</small>
-				<button onClick={() => set({ vertical: !vertical })} aria-label="切換直排" aria-pressed={vertical}>
-					{vertical ? "直排" : "橫排"}
-				</button>
-				<button aria-label="樣張明暗" onClick={() => set({ dark: !dark })}>
-					{dark ? <Sun /> : <Moon />}
-				</button>
 				{children ?? (
 					<Go className={"pill " + (ids.length ? "ink" : "")} to="/tools/compare">
 						<ArrowsLeftRight />
@@ -129,18 +121,5 @@ export function Share({ ids }: { ids?: string[] }) {
 				<CopyButton label="複製網址" value={(typeof window === "undefined" ? "" : location.origin) + loc.pathname + (search.size ? "?" + search : "")} />
 			</div>
 		</details>
-	);
-}
-export function CompareSelection() {
-	const ids = trial(s => s.compare);
-	return (
-		<div className="line">
-			{ids.map(id => (
-				<button className="pill" key={id} onClick={() => compare(id)}>
-					{font(id)?.name} <X />
-				</button>
-			))}
-			{ids.length < 4 && <SelectFont value="" change={compare} omit={ids} />}
-		</div>
 	);
 }

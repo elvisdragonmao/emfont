@@ -1,6 +1,6 @@
-import { fonts, weights, type Font } from "@emfont/catalog";
+import { fonts, type Font } from "@emfont/catalog";
 import { Dialog, Go } from "@emfont/ui";
-import { MagnifyingGlass, Rows, SlidersHorizontal, SquaresFour, Table } from "@phosphor-icons/react";
+import { MagnifyingGlass, Rows, SlidersHorizontal, SquaresFour } from "@phosphor-icons/react";
 import { useState } from "react";
 import { trial } from "../state";
 import { useViewParams } from "../useViewParams";
@@ -31,7 +31,7 @@ export default function Explore() {
 		[open, toggle] = useState(false),
 		name = q.get("q") || "",
 		sort = q.get("sort"),
-		view = q.get("view") || "grid";
+		view = q.get("view") === "list" ? "list" : "grid";
 	function filter(key: string, value: string, replace = false, multi = false) {
 		const next = new URLSearchParams(q);
 		next.delete("text");
@@ -40,7 +40,7 @@ export default function Explore() {
 			else next.append(key, value);
 		} else if (value) next.set(key, value);
 		else next.delete(key);
-		update(next, { preventScrollReset: true, replace, viewTransition: !replace && !open });
+		update(next, { preventScrollReset: true, replace, viewTransition: false });
 	}
 	const selection = fonts.filter(
 		f =>
@@ -53,6 +53,7 @@ export default function Explore() {
 	);
 	if (sort === "name") selection.sort((a, b) => a.name.localeCompare(b.name, "zh-TW"));
 	if (sort === "count") selection.sort((a, b) => b.count - a.count);
+	const rows = Array.from({ length: 10 }, () => selection).flat();
 	const sidebar = (
 		<div className="sideControl">
 			<div className="spread">
@@ -78,7 +79,13 @@ export default function Explore() {
 					)}
 				</fieldset>
 			))}
-			<small>語言依展示字檔的常用字集涵蓋率超過 90% 篩選。修改、散布須遵守授權條款。</small>
+			<div className="tagGuide">
+				不知道這些標籤什麼意思嗎？歡迎閱讀
+				<Go to="/blog/tags" className="underline">
+					說明部落格文章
+				</Go>
+				。
+			</div>
 		</div>
 	);
 	return (
@@ -88,14 +95,14 @@ export default function Explore() {
 				<Dialog label="篩選字型" close={() => toggle(false)}>
 					{sidebar}
 					<button className="pill ink mt-6 w-full sticky bottom-2" onClick={() => toggle(false)}>
-						查看 {selection.length} 套字型
+						查看 {rows.length} 套字型
 					</button>
 				</Dialog>
 			)}
 			<div>
 				<div className="spread catalogTitle">
 					<h1>
-						瀏覽字型 <sup>{selection.length}</sup>
+						瀏覽字型 <sup>{rows.length}</sup>
 					</h1>
 					<div className="line">
 						<button className="onlysmall" onClick={() => toggle(true)} aria-label="篩選">
@@ -107,14 +114,8 @@ export default function Explore() {
 							<option value="count">依字數</option>
 						</select>
 						<div className="viewIcons">
-							{[SquaresFour, Rows, Table].map((Icon, i) => (
-								<button
-									key={i}
-									aria-label={["網格", "列表", "詳細資料"][i]}
-									title={["網格", "列表", "詳細資料"][i]}
-									aria-pressed={view === ["grid", "list", "table"][i]}
-									onClick={() => filter("view", ["grid", "list", "table"][i])}
-								>
+							{[SquaresFour, Rows].map((Icon, i) => (
+								<button key={i} aria-label={["網格", "列表"][i]} title={["網格", "列表"][i]} aria-pressed={view === ["grid", "list"][i]} onClick={() => filter("view", ["grid", "list"][i])}>
 									<Icon size={20} />
 								</button>
 							))}
@@ -122,35 +123,23 @@ export default function Explore() {
 					</div>
 				</div>
 				<TrialBar />
-				<div className={"faces mode-" + view} style={{ "--cell": Math.max(91, size + 32) + "px" } as React.CSSProperties}>
-					{selection.map(f => (
-						<article key={f.id}>
+				<div key={q.toString()} className={"localChange faces mode-" + view} style={{ "--cell": Math.max(91, size + 32) + "px" } as React.CSSProperties}>
+					{rows.map((f, i) => (
+						<article key={i + "-" + f.id}>
 							<Go to={"/fonts/" + f.id}>
 								<div className="tile">
 									<Sample f={f} text={view === "grid" ? Array.from(text.trim() || "永")[0] : text || "山海之間，有一間書店。"} size={size} />
 								</div>
 								<div className="caption">
 									<strong title={f.name}>{f.name}</strong>
-									{view !== "grid" && (
-										<small>
-											{f.kind} · {f.author}
-										</small>
-									)}
+									{view !== "grid" && <small>{f.author}</small>}
 								</div>
-								{view === "table" && (
-									<div className="caption">
-										<span>
-											{weights(f)}　·　{f.count} 字元
-										</span>
-										<small>{(f.size / 1e6).toFixed(2)} MB　·　OFL</small>
-									</div>
-								)}
 							</Go>
 							<Actions f={f} />
 						</article>
 					))}
 				</div>
-				{!selection.length && (
+				{!rows.length && (
 					<div className="empty">
 						<p>沒有符合條件的字型</p>
 						<button className="pill" onClick={() => update({})}>

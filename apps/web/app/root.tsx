@@ -73,8 +73,7 @@ export default function Root() {
 			ids = q
 				.get("ids")
 				?.split(",")
-				.filter(id => font(id))
-				.slice(0, 4);
+				.filter(id => font(id));
 		if (q.has("text")) trial.setState({ text: q.get("text")!.slice(0, 1000) });
 		if (ids) trial.setState({ compare: [...new Set(ids)] });
 	}, [loc.key]);

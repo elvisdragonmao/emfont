@@ -329,7 +329,6 @@ export function Footer() {
 				<Go to="/">
 					<img src="/cafe/logo.svg" width="128" alt="emfont" />
 				</Go>
-				<small>靜態原型 · 資料儲存在這台裝置</small>
 			</div>
 			<Directory items={footer} />
 		</footer>
@@ -358,8 +357,8 @@ export function Login({ done }: { done: () => void }) {
 			<h2>把喜歡的字留下來。</h2>
 			<p>體驗帳號只存在此瀏覽器，不會寄信或驗證真實身分。</p>
 			<input type="email" placeholder="Email" aria-label="Email" autoComplete="email" readOnly={code} value={name} onChange={e => set(e.target.value)} required />
-			{code && <input required placeholder="示範驗證碼 123456" aria-label="示範驗證碼 123456" inputMode="numeric" pattern="123456" />}
-			<button className="pill ink">{code ? "確認登入" : "取得示範驗證碼"}</button>
+			{code && <input required placeholder="驗證碼 123456" aria-label="驗證碼 123456" inputMode="numeric" pattern="123456" />}
+			<button className="pill ink">{code ? "確認登入" : "取得驗證碼"}</button>
 			<button type="button" onClick={finish}>
 				快速體驗登入 ↗
 			</button>

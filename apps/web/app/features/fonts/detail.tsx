@@ -1,6 +1,6 @@
 import { css, family, font, published, useDemo, weights, type Font } from "@emfont/catalog";
 import { CopyButton, Go } from "@emfont/ui";
-import { Circle, DownloadSimple, PencilSimple, X } from "@phosphor-icons/react";
+import { ArrowDown, Circle, DownloadSimple, X } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useParams } from "react-router";
 import { Author, Gallery } from "../community/gallery";
@@ -9,7 +9,7 @@ import Missing from "../not-found";
 import { notify, trial } from "../state";
 import { Actions, Sample, Share, TrialBar, Weight, hex, missing, useMap } from "./common";
 import { Coverage } from "./coverage";
-import { Measure, Pair } from "./lab";
+import dates from "./dates.json";
 import "./type.css";
 export function loader({ params }: { params: { id?: string } }) {
 	if (!font(params.id)) throw new Response(null, { status: 404 });
@@ -25,13 +25,13 @@ export default function Detail() {
 }
 const sections = [
 	["try", "試排"],
-	["pair", "搭配"],
+
 	["use", "取得字型"],
 	["license", "授權"],
 	["coverage", "語言"],
 	["family", "族譜"],
-	["measure", "大小測量"],
-	["versions", "版本"],
+
+	["versions", "詳細資訊"],
 	["designer", "作者"],
 	["examples", "作品"]
 ];
@@ -42,7 +42,9 @@ function Book({ f }: { f: Font }) {
 		{ posts, edits, reports, save } = useDemo(),
 		{ data, isError, refetch } = useMap(f),
 		lost = missing(data, text);
-	const examples = published(posts).filter(p => p.font === f.id || p.images?.some(i => i.tag === f.id)),
+	const [expanded, expand] = useState(false),
+		all = published(posts),
+		examples = all.filter(p => p.font === f.id || p.images?.some(i => i.tag === f.id)),
 		versions = posts.filter(p => p.type === "版本" && p.target === f.id && p.state === "已公開");
 	const url = "https://font.emtech.cc/css/" + f.id + "/" + w + ".css";
 	const code = html
@@ -67,7 +69,13 @@ function Book({ f }: { f: Font }) {
 			</div>
 			<div className="jacket">
 				<div className="stack">
-					<Go to={"/designer/" + f.slug}>{f.author} ↗</Go>
+					<div className="line">
+						{f.author.split(/\s*[×、]\s*/).map(a => (
+							<Go key={a} to={"/designer/" + f.slug}>
+								{a} ↗
+							</Go>
+						))}
+					</div>
 					<h1 style={{ fontFamily: family(f) }}>{f.name}</h1>
 					<small>
 						{f.id}　／　{f.kind}　／　{f.available.length} 種字重
@@ -77,26 +85,16 @@ function Book({ f }: { f: Font }) {
 						<a className="pill ink" href="#use">
 							取得字型
 						</a>
-						<a className="pill" href="#try">
-							<PencilSimple />
-							試排文字
-						</a>
 					</div>
 				</div>
 				<Go to={"/fonts/" + f.id + "/glyphs"} className="typeWall" style={{ fontFamily: family(f), fontWeight: w }} aria-label="瀏覽字符表">
-					{Array.from("春日山海風花雪月").map(c => (
+					{Array.from("南去經三國東來過五湖").map(c => (
 						<span key={c}>{c}</span>
 					))}
 				</Go>
 			</div>
-			<SectionNav />
 			<section id="try" className="surface stack">
-				<div className="spread">
-					<h2>
-						<label htmlFor="demo">
-							試排文字 <PencilSimple size={22} className="inline" />
-						</label>
-					</h2>
+				<div className="flex justify-end">
 					<div className="line">
 						<label className="line">
 							<input aria-label="字級" type="range" min="20" max="140" value={size} onChange={e => set({ size: +e.target.value })} />
@@ -107,6 +105,7 @@ function Book({ f }: { f: Font }) {
 				</div>
 				<textarea
 					id="demo"
+					aria-label="試排文字"
 					className="tryField"
 					placeholder="在這裡寫下一句話。"
 					style={{ fontFamily: family(f), fontSize: "min(" + size + "px,18vw)", fontWeight: w }}
@@ -161,10 +160,6 @@ function Book({ f }: { f: Font }) {
 					)
 				)}
 				<small>斜線方框表示這套字型未收錄該字元。</small>
-			</section>
-			<section id="pair">
-				<h2>標題與內文搭配</h2>
-				<Pair h={f} />
 			</section>
 			<section id="use" className="surface">
 				<div className="spread">
@@ -222,23 +217,39 @@ function Book({ f }: { f: Font }) {
 				<h2>字型關係樹</h2>
 				<Tree f={f} />
 			</section>
-			<section id="measure" className="surface">
-				<h2>字型大小測量</h2>
-				<Measure f={f} />
-			</section>
 			<section id="versions">
-				<h2>版本紀錄</h2>
-				{versions.map(v => (
-					<p key={v.id}>
-						{v.title}　{v.note}（模擬發布）
-					</p>
-				))}
-				<div className="spread">
-					<b>v{f.version}</b>
-					<span>字重 {weights(f)}</span>
-					<span>WOFF2　{(f.size / 1e6).toFixed(2)} MB</span>
-					<a href={f.repo}>專案來源 ↗</a>
-				</div>
+				<h2>詳細資訊</h2>
+				<ul className="facts">
+					<li>
+						<span>版本</span>
+						<b>v{f.version}</b>
+					</li>
+					<li>
+						<span>字檔最後更新</span>
+						<time>{dates[f.id]}</time>
+					</li>
+					<li>
+						<span>字重</span>
+						{weights(f)}
+					</li>
+					<li>
+						<span>收錄字元</span>
+						{f.count.toLocaleString("en-US")}
+					</li>
+					<li>
+						<span>檔案</span>WOFF2　{(f.size / 1e6).toFixed(2)} MB
+					</li>
+					<li>
+						<span>專案來源</span>
+						<a href={f.repo}>GitHub ↗</a>
+					</li>
+					{versions.map(v => (
+						<li key={v.id}>
+							<span>{v.title}</span>
+							{v.note}
+						</li>
+					))}
+				</ul>
 			</section>
 			<section id="designer" className="surface">
 				<h2>字型作者</h2>
@@ -251,8 +262,18 @@ function Book({ f }: { f: Font }) {
 						投稿作品 ↗
 					</Go>
 				</div>
-				<Gallery items={examples} />
+				<Gallery items={examples.slice(0, expanded ? undefined : 3)} />
+				{expanded && (
+					<div className="localChange">
+						<h3 className="mb-6">其他字型的作品</h3>
+						<Gallery items={all.filter(x => !examples.includes(x)).slice(0, 8)} />
+					</div>
+				)}
+				<button className="pill mx-auto" onClick={() => expand(!expanded)} aria-expanded={expanded}>
+					{expanded ? "收起" : "顯示更多"} <ArrowDown className={expanded ? "rotate-180" : ""} />
+				</button>
 			</section>
+			<SectionNav />
 		</div>
 	);
 }

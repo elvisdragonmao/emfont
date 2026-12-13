@@ -1,7 +1,6 @@
 import { family, font, type Font } from "@emfont/catalog";
 import { Go, Head } from "@emfont/ui";
 import { useViewParams } from "../useViewParams";
-import { ExploreNav } from "./gallery";
 const groups = [
 	["思源黑體", "NotoSansTC", "ChironHeiHK", "ChironGoRoundTC", "GenSenRoundedTW"],
 	["思源宋體", "NotoSerifTC", "ChironSungHK", "GenYoMinTW", "GenRyuMinTW"],
@@ -20,13 +19,13 @@ export function Tree({ f }: { f?: Font }) {
 			{!f && (
 				<div className="line">
 					{groups.map(([n]) => (
-						<button className="pill" aria-pressed={n === name} key={n} onClick={() => set({ family: n }, { viewTransition: true, preventScrollReset: true })}>
+						<button className="pill" aria-pressed={n === name} key={n} onClick={() => set({ family: n }, { viewTransition: false, preventScrollReset: true })}>
 							{n}
 						</button>
 					))}
 				</div>
 			)}
-			<div className="grove">
+			<div key={name} className="localChange grove">
 				<strong>{name}</strong>
 				<div>
 					{members.map(id => {
@@ -50,9 +49,7 @@ export function Tree({ f }: { f?: Font }) {
 export default function Trees() {
 	return (
 		<>
-			<Head title="字型關係樹">
-				<ExploreNav current="/tree" />
-			</Head>
+			<Head title="字型關係樹" />
 			<Tree />
 		</>
 	);

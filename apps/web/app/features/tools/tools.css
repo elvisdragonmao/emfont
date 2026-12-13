@@ -1,54 +1,115 @@
-.duo {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
-	gap: 36px;
+.urlForm {
+	padding: clamp(14px, 3vw, 40px);
+	border-radius: 22px;
+	background: var(--wash);
+	margin-bottom: 12vh;
 }
-.layer {
+.urlForm input {
+	font-size: clamp(19px, 2vw, 32px);
+	min-width: 80px;
+}
+.compareDesk {
+	display: grid;
+	grid-template-columns: minmax(300px, 30%) minmax(0, 1fr);
+	gap: clamp(20px, 4vw, 80px);
+	align-items: start;
+	margin-bottom: 22px;
+}
+.compareDesk > .stack {
+	min-width: 0;
+}
+.compareText input {
+	display: block;
+	width: 100%;
+	font: 30px var(--serif);
+	padding: 16px 0;
+}
+.picker {
+	position: relative;
+	z-index: 3;
+}
+.picker .line {
+	border-radius: 14px;
+	padding: 4px 15px;
+	background: var(--wash);
+}
+.picker input {
+	border: 0;
+	min-width: 0;
+	flex: 1;
+}
+.picker [role="listbox"] {
+	position: absolute;
+	top: calc(100% + 6px);
+	width: 100%;
+	background: var(--surface);
+	border: 1px solid var(--line);
+	border-radius: 15px;
+	max-height: 280px;
+	overflow: auto;
+	box-shadow: 0 8px 24px #19181412;
+	padding: 5px;
+}
+.picker button {
+	width: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 9px 12px;
+	border-radius: 10px;
+}
+.picker [aria-selected="true"] {
+	background: var(--wash);
+}
+.picker span {
+	font-size: 19px;
+}
+.compareChoice {
+	display: grid;
+	grid-template-columns: 1fr auto auto;
+	align-items: center;
+	padding: 14px 0;
+	gap: 16px;
+	border-bottom: 1px solid var(--line);
+}
+.compareChoice select {
+	padding: 4px;
+}
+.compareChoice button {
+	padding: 6px;
+}
+.overlayType {
+	height: clamp(320px, 54svh, 630px);
 	display: grid;
 	place-items: center;
-	background: linear-gradient(var(--line), var(--line)) center 78%/100% 1px no-repeat;
-	border: 1px solid var(--line);
-	min-height: 260px;
-}
-.layer > div {
-	grid-area: 1/1;
-}
-.paper {
-	padding: 7%;
-	width: 100%;
-	background: white;
-	border: 1px solid var(--line);
-	margin: auto;
-	transition: width 0.6s var(--ease);
-	overflow-wrap: anywhere;
-}
-.paper > div {
-	font-size: clamp(40px, 6vw, 100px);
-	line-height: 1.42;
-	margin: 32px auto;
-}
-.paper p {
-	font-size: 21px;
-	max-width: 34em;
-	line-height: 2;
-}
-.paper.narrow {
-	width: min(100%, 390px);
-	padding: 28px;
-}
-.narrow > div {
-	font-size: 40px;
-}
-.meter {
-	height: 19px;
+	position: sticky;
+	top: 18px;
+	overflow: hidden;
 	background: var(--wash);
-	margin: 10px auto;
+	border-radius: 24px;
+	isolation: isolate;
 }
-.meter > div {
-	height: 100%;
-	background: var(--ink);
-	transition: width 0.62s var(--ease);
+.overlayType span {
+	position: absolute;
+	font-size: 100px;
+	line-height: 1.22;
+	font-synthesis: none;
+	white-space: pre;
+	width: max-content;
+	transform: scale(var(--scale, 1));
+	transform-origin: center;
+	pointer-events: none;
 }
-.layer .specimen {
-	font-size: min(55vw, var(--type-size), 240px);
+@media (max-width: 800px) {
+	.compareDesk {
+		grid-template-columns: 100%;
+	}
+	.overlayType {
+		height: 36svh;
+		position: relative;
+		top: auto;
+	}
+	.compareChoice {
+		padding: 7px 0;
+	}
 }

@@ -91,12 +91,11 @@ body:has(.walk)::-webkit-scrollbar {
 	#espresso {
 		height: 164svh;
 	}
-	/* More travel for the final approach, then a short hold before the scene unpins. */
 	#people {
-		height: 228svh;
+		height: 172svh;
 	}
 	#story {
-		height: calc(100dvh + 14svh);
+		height: 100dvh;
 	}
 	article {
 		position: fixed;

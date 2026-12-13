@@ -47,15 +47,6 @@
 		color 0.28s,
 		background 0.28s;
 }
-.night {
-	background: #26241f;
-	color: #fcfaf4;
-}
-.upright {
-	writing-mode: vertical-rl;
-	max-height: 65vh;
-	overflow: auto;
-}
 .absent {
 	display: inline-block;
 	position: relative;
@@ -84,8 +75,6 @@
 	border-radius: 50%;
 	font-size: 19px;
 }
-.marks button:hover,
-.marks button[aria-pressed="true"],
 .viewIcons button[aria-pressed="true"] {
 	background: var(--ink);
 	color: var(--paper);
@@ -266,19 +255,18 @@ main.wrap:has(.catalogue, .gallery-head) {
 	font-size: 13px;
 }
 .mode-list .marks {
-	top: auto;
-	bottom: 18px;
+	top: 15px;
 }
 .mode-list article > a {
 	padding-right: 20px;
 }
 .mode-list .caption {
 	margin-right: 90px;
-}
-.faces article:has(.night),
-.tile:has(.night) {
-	background: #26241f;
-	color: #fcfaf4;
+	order: -1;
+	display: flex;
+	gap: 6px 16px;
+	flex-wrap: wrap;
+	align-items: baseline;
 }
 .jacket {
 	display: grid;
@@ -297,7 +285,7 @@ main.wrap:has(.catalogue, .gallery-head) {
 }
 .typeWall {
 	display: grid;
-	grid-template-columns: repeat(4, 1fr);
+	grid-template-columns: repeat(5, 1fr);
 	gap: 6px;
 	container-type: inline-size;
 }
@@ -307,9 +295,9 @@ main.wrap:has(.catalogue, .gallery-head) {
 	aspect-ratio: 1;
 	background: var(--wash);
 	border-radius: 10px;
-	font-size: 17cqw;
+	font-size: 14cqw;
 	line-height: 1;
-	transition: all 0.5s var(--ease);
+	transition: all 0.16s var(--ease);
 }
 .typeWall span:nth-child(3n + 1) {
 	background: var(--tint);
@@ -322,7 +310,7 @@ main.wrap:has(.catalogue, .gallery-head) {
 .bookNav {
 	display: flex;
 	position: sticky;
-	top: 9px;
+	bottom: max(16px, env(safe-area-inset-bottom));
 	z-index: 3;
 	overflow: auto;
 	scrollbar-width: none;
@@ -451,16 +439,6 @@ main.wrap:has(.catalogue, .gallery-head) {
 	.catalogue .trialText {
 		min-width: 165px;
 	}
-	.mode-table article > a {
-		flex-wrap: wrap;
-	}
-	.mode-table .tile {
-		flex-basis: 100%;
-	}
-	.mode-table .marks {
-		top: auto;
-		bottom: 24px;
-	}
 }
 @media (max-width: 860px) {
 	.catalogue {
@@ -548,15 +526,6 @@ main.wrap:has(.catalogue, .gallery-head) {
 		gap: 7px;
 		margin-top: 12px;
 	}
-	.mode-table article > a {
-		padding-right: 20px;
-	}
-	.mode-table .caption {
-		margin-right: 60px;
-	}
-	.mode-table .marks {
-		right: 6px;
-	}
 	.rights > div {
 		padding: 12px;
 		font-size: 14px;
@@ -588,11 +557,51 @@ main.wrap:has(.catalogue, .gallery-head) {
 .allWeights button:only-child {
 	max-width: 125px;
 }
-.mode-grid .tile:has(.night) {
-	border-radius: 9px;
-}
 @media (prefers-reduced-motion: no-preference) {
 	html:has(.bookPage) {
 		scroll-behavior: smooth;
 	}
+}
+
+.tagGuide {
+	margin-top: 18px;
+	padding: 13px;
+	background: var(--paper);
+	border-radius: 12px;
+	line-height: 1.8;
+	font-size: 13px;
+}
+.faces article {
+	content-visibility: auto;
+	contain-intrinsic-block-size: auto 160px;
+}
+.rights > div {
+	position: relative;
+	justify-content: center;
+	font-family: serif;
+	font-size: clamp(20px, 3vw, 46px);
+	padding: 1em 0;
+	letter-spacing: 0.05em;
+}
+.rights svg {
+	position: absolute;
+	left: 60%;
+	top: 14%;
+	font-size: 1.65em;
+	opacity: 0.74;
+	transform: rotate(-11deg);
+	pointer-events: none;
+}
+.rights svg[aria-label="允許"] {
+	transform: rotate(-25deg) scaleY(0.81);
+}
+.facts li {
+	display: flex;
+	justify-content: space-between;
+	gap: 14px;
+	padding: 16px 4px;
+	border-bottom: 1px solid var(--line);
+}
+.facts span {
+	color: var(--muted);
 }

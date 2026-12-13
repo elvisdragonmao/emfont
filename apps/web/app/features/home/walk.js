@@ -37,21 +37,24 @@ export function mount() {
 		targets = $("#targets");
 	let which = -1,
 		focus = 0,
+		footerTravel = 0,
 		scrollMarks = [],
 		dirty = true,
 		display = -1;
 	function page() {
 		let i = 0;
 		while (i < 4 && scrollY >= scrollMarks[i + 1] - 1) i++;
+		if (i >= 3 && !reduce.matches) {
+			// Finish the camera move during the first part of the footer reveal.
+			const unit = (scrollMarks[4] - scrollMarks[3]) / 172;
+			const distance = (scrollY - scrollMarks[3]) / unit;
+			if (distance <= 108) return 3 + distance / 180;
+			const duration = 64 + Math.min(56, footerTravel / unit);
+			const u = clamp((distance - 108) / duration);
+			return 4 - 0.4 * (1 - u) ** 2 * (1 + (2 - duration / 72) * u);
+		}
 		if (i === 4) return 4;
-		const t = clamp((scrollY - scrollMarks[i]) / (scrollMarks[i + 1] - scrollMarks[i]));
-		if (i !== 3 || reduce.matches) return i + t;
-		// Of the 228svh approach, travel at the previous speed for 108svh.
-		// Match that slope as the last 120svh ease into the stationary notebook.
-		const distance = t * 228;
-		if (distance <= 108) return 3 + distance / 180;
-		const u = (distance - 108) / 120;
-		return 4 - 0.4 * (1 - u) ** 2 * (1 + u / 3);
+		return i + clamp((scrollY - scrollMarks[i]) / (scrollMarks[i + 1] - scrollMarks[i]));
 	}
 	function ui(p) {
 		cue.hidden = p > 0.055;
@@ -81,6 +84,7 @@ export function mount() {
 		return [a.getBoundingClientRect(), alpha];
 	}
 	function mark() {
+		footerTravel = (document.querySelector("footer")?.offsetHeight || 0) * 0.85;
 		scrollMarks = sections.map(s => s.offsetTop);
 		ui(page());
 	}

@@ -686,8 +686,9 @@ html[data-theme="dark"]:has(.walk) {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	gap: 12%;
-	padding: 48px 6%;
+	--arm: clamp(15px, 4vw, 64px);
+	gap: calc(2 * var(--arm));
+	padding: 48px 4%;
 	background:
 		radial-gradient(var(--line) 0.85px, transparent 0.9px) 0 0/15px 15px,
 		var(--wash);
@@ -705,9 +706,11 @@ html[data-theme="dark"]:has(.walk) {
 	font: 500 clamp(20px, 2vw, 30px) var(--serif);
 }
 .grove > div {
-	width: 48%;
+	min-width: 0;
 }
 .grove a {
+	width: fit-content;
+	max-width: 100%;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -721,30 +724,68 @@ html[data-theme="dark"]:has(.walk) {
 .grove a:is(:hover, [aria-current]) {
 	background: var(--tint);
 }
-.grove a:before,
-.grove a:after,
-.grove > div:before {
-	content: "";
-	position: absolute;
-	left: -12.5%;
-	top: 50%;
-	height: 1px;
-	width: 12.5%;
-	background: var(--sub);
+
+.grove strong {
+	flex-shrink: 0;
+	overflow-wrap: anywhere;
 }
 .grove > div {
 	position: relative;
 	display: flow-root;
 }
+.grove a:before,
+.grove a:after,
 .grove > div:before {
-	left: -25%;
+	content: "";
+	position: absolute;
+	left: calc(-1 * var(--arm));
+	top: 50%;
+	height: 1px;
+	width: var(--arm);
+	background: var(--sub);
+}
+.grove > div:before {
+	left: calc(-2 * var(--arm));
 }
 .grove a:after {
 	width: 1px;
+	top: -9px;
 	height: calc(100% + 18px);
 }
+.grove a:first-child:after {
+	top: 50%;
+	height: calc(50% + 9px);
+}
 .grove a:last-child:after {
+	height: calc(50% + 9px);
+}
+.grove a:only-child:after {
 	display: none;
+}
+@keyframes contentIn {
+	from {
+		opacity: 0.45;
+		transform: translateY(4px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	.localChange {
+		animation: contentIn 0.23s var(--ease);
+	}
+	button.pill,
+	.allWeights button,
+	.sideControl fieldset button,
+	.bookNav a {
+		transition:
+			background-color 0.14s,
+			color 0.14s,
+			border-color 0.14s,
+			transform 0.24s var(--ease);
+	}
 }
 footer.wrap {
 	border: 0;

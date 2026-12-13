@@ -68,8 +68,8 @@ export default function Home() {
 						<p>一套中文字型動輒上萬字、十幾 MB，但一個網頁通常只用到其中幾百個字。</p>
 						<p>emfont 只傳送頁面上真正用到的字，小到載入時幾乎感覺不到。</p>
 						<p>挑一套喜歡的字，複製一行 CSS，其他交給我們。</p>
-						<Go className="under" to="/fonts/NotoSerifTC?example=cafe#measure">
-							對了，你那裡大嗎？ ↗
+						<Go className="under" to="/docs/loading">
+							字型如何載入？ ↗
 						</Go>
 					</article>
 				</section>
