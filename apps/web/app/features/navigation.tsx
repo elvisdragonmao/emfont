@@ -1,19 +1,28 @@
 import { authors, family, fonts, published, useDemo } from "@emfont/catalog";
 import { Dialog, Go } from "@emfont/ui";
-import { ArrowUpRight, List, MagnifyingGlass } from "@phosphor-icons/react";
-import { useState } from "react";
+import { ArrowUpRight, List, MagnifyingGlass, Moon, Sun } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { links, nav, titles } from "./guide/content";
 import { openPanel, panel, saveFont, trial } from "./state";
 export function Header() {
 	const path = useLocation().pathname,
+		home = path === "/",
 		{ member, avatar } = useDemo();
 	return (
-		<header className="top">
-			<Go to="/">
-				<img src="/cafe/logo.svg" width="136" alt="emfont" />
+		<header className={home ? "top homeTop" : "top"}>
+			<Go
+				to="/"
+				className="brand"
+				onClick={event => {
+					if (!home || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+					event.preventDefault();
+					window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "instant" : "smooth" });
+				}}
+			>
+				<img src="/cafe/logo.svg" width={home ? 118 : 136} alt="emfont" />
 			</Go>
-			<nav>
+			<nav aria-label="主導覽">
 				{nav.map(([to, name]) => (
 					<Go key={to} aria-current={path.startsWith(to) ? "page" : undefined} to={to}>
 						{name}
@@ -24,12 +33,13 @@ export function Header() {
 				<button aria-label="搜尋" onClick={() => openPanel("搜尋")}>
 					<MagnifyingGlass size={21} />
 				</button>
-				<button className="desk" onClick={() => openPanel(member ? "選單" : "登入")}>
+				<button className="desk accountButton" onClick={() => openPanel(member ? "選單" : "登入")}>
 					{member && avatar ? <img width="36" height="36" className="rounded-full" src={avatar} alt={member} /> : member || "登入"}
 				</button>
-				<button aria-label="選單" onClick={() => openPanel("選單")}>
-					<List size={24} />
+				<button className="mobileMenu" aria-label="選單" onClick={() => openPanel("選單")}>
+					<List size={22} />
 				</button>
+				<Theme />
 			</div>
 		</header>
 	);
@@ -166,19 +176,26 @@ function Directory({ items }: { items: Groups }) {
 	);
 }
 function Theme() {
-	const [dark, toggle] = useState(() => document.documentElement.dataset.theme === "dark");
+	const [dark, setDark] = useState(false);
+	useEffect(() => {
+		setDark(document.documentElement.dataset.theme === "dark");
+	}, []);
+	function switchTheme() {
+		const next = document.documentElement.dataset.theme !== "dark";
+		const theme = next ? "dark" : "light";
+		document.documentElement.dataset.theme = theme;
+		setDark(next);
+		try {
+			localStorage.setItem("emfont-theme", theme);
+		} catch {
+			/* Storage can be disabled. Keep the selection for this visit. */
+		}
+	}
+	const label = dark ? "切換至淺色模式" : "切換至深色模式";
 	return (
-		<button
-			className="pill"
-			aria-pressed={dark}
-			onClick={() => {
-				const theme = dark ? "light" : "dark";
-				document.documentElement.dataset.theme = theme;
-				localStorage.setItem("emfont-theme", theme);
-				toggle(!dark);
-			}}
-		>
-			{dark ? "☀　淺色模式" : "☾　深色模式"}
+		<button className="themeSwitch" type="button" aria-label={label} title={label} onClick={switchTheme}>
+			<Moon size={22} aria-hidden="true" />
+			<Sun size={23} aria-hidden="true" />
 		</button>
 	);
 }
@@ -288,16 +305,7 @@ export function Overlays() {
 		<>
 			{mode && (
 				<Dialog key={mode} label={mode} close={() => openPanel()}>
-					{mode === "搜尋" ? (
-						<Search />
-					) : mode === "登入" ? (
-						<Login done={() => {}} />
-					) : (
-						<>
-							<Directory items={menu} />
-							<Theme />
-						</>
-					)}
+					{mode === "搜尋" ? <Search /> : mode === "登入" ? <Login done={() => {}} /> : <Directory items={menu} />}
 				</Dialog>
 			)}
 			{notice && (

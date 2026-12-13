@@ -38,10 +38,6 @@ export function mount() {
 		scrollMarks = [],
 		dirty = true,
 		display = -1;
-	$("header img").parentElement.onclick = e => {
-		e.preventDefault();
-		scrollTo({ top: 0, behavior: reduce.matches ? "instant" : "smooth" });
-	};
 	function page() {
 		let i = 0;
 		while (i < 4 && scrollY >= scrollMarks[i + 1] - 1) i++;

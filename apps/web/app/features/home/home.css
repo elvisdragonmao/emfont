@@ -26,7 +26,6 @@
 html:has(.walk) {
 	--paper: #fbfaf5;
 	--ink: #24231f;
-	--pad: 4.3vw;
 	background: var(--paper);
 	color: var(--ink);
 	scrollbar-width: none;
@@ -61,32 +60,9 @@ body:has(.walk)::-webkit-scrollbar {
 		outline: 2px solid;
 		outline-offset: 6px;
 	}
-	header,
-	nav,
 	.actions {
 		display: flex;
 		align-items: center;
-	}
-	header {
-		position: fixed;
-		inset: 0 0 auto;
-		z-index: 4;
-		padding: 0 var(--pad);
-		height: min(10svh, 100px);
-		justify-content: space-between;
-		pointer-events: none;
-	}
-	header a {
-		pointer-events: auto;
-	}
-	nav {
-		gap: 2.65vw;
-		font-size: 14px;
-		letter-spacing: 0.03em;
-	}
-	header img {
-		width: clamp(112px, 10.3vw, 173px);
-		display: block;
 	}
 	#world,
 	canvas,
@@ -315,16 +291,6 @@ body:has(.walk)::-webkit-scrollbar {
 		}
 	}
 	@media (orientation: portrait), (max-width: 650px) {
-		header {
-			height: 8svh;
-		}
-		header img {
-			width: clamp(88px, 21vw, 140px);
-		}
-		nav {
-			font-size: clamp(11px, 2.35vw, 15px);
-			gap: 3.5vw;
-		}
 		#street article {
 			top: 22%;
 		}
@@ -429,18 +395,6 @@ body:has(.walk)::-webkit-scrollbar {
 		}
 	}
 
-	header button {
-		pointer-events: auto;
-	}
-	header nav {
-		display: flex;
-		align-items: center;
-	}
-	header nav button {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-	}
 	#world {
 		background: center/100% 100% no-repeat url(/cafe/preview/dart0.jpg);
 	}

@@ -80,11 +80,11 @@ export default function Root() {
 	}, [loc.key]);
 	return (
 		<QueryClientProvider client={client}>
+			<Header />
 			{loc.pathname === "/" ? (
 				<Outlet />
 			) : (
 				<>
-					<Header />
 					<main className="wrap">
 						<Outlet />
 					</main>

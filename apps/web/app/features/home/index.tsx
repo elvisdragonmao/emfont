@@ -1,7 +1,5 @@
 import { Go } from "@emfont/ui";
-import { List, MagnifyingGlass } from "@phosphor-icons/react";
 import { useEffect } from "react";
-import { openPanel } from "../state";
 import style from "./home.css?url";
 export const links = () => [{ rel: "stylesheet", href: style }];
 export default function Home() {
@@ -18,20 +16,6 @@ export default function Home() {
 	}, []);
 	return (
 		<div className="walk">
-			<header>
-				<a href="#street" aria-label="emfont">
-					<img src="/cafe/logo.svg" alt="emfont" />
-				</a>
-				<nav>
-					<Go to="/fonts">探索字型</Go>
-					<button aria-label="搜尋" onClick={() => openPanel("搜尋")}>
-						<MagnifyingGlass size={21} />
-					</button>
-					<button aria-label="選單" onClick={() => openPanel("選單")}>
-						<List size={24} />
-					</button>
-				</nav>
-			</header>
 			<div id="world" role="img" aria-label="走過手繪街道，推門進入字裡行間咖啡館，看見字型、濃縮咖啡機、正在聊天的兩隻龍與一隻貓和自己的筆記本。">
 				<canvas></canvas>
 			</div>

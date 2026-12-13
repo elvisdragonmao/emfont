@@ -166,12 +166,46 @@ main.wrap {
 	transform: scaleX(1);
 	transform-origin: left;
 }
-.top img,
-.walk header img {
+.top .brand img {
 	view-transition-name: brand;
 }
+.top.homeTop {
+	position: fixed;
+	inset: 0 0 auto;
+}
+.top .accountButton {
+	max-width: clamp(68px, calc(30vw - 202px), 160px);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.top .mobileMenu {
+	display: none;
+}
+.top .themeSwitch {
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 40px;
+}
+.themeSwitch svg {
+	grid-area: 1/1;
+	transition:
+		opacity 0.23s,
+		transform 0.45s var(--ease);
+}
+.themeSwitch svg:last-child,
+[data-theme="dark"] .themeSwitch svg:first-child {
+	opacity: 0;
+	transform: rotate(-60deg) scale(0.55);
+}
+[data-theme="dark"] .themeSwitch svg:last-child {
+	opacity: 1;
+	transform: rotate(0) scale(1);
+}
 .top .line {
-	gap: 25px;
+	flex-wrap: nowrap;
+	gap: clamp(14px, 1.7vw, 25px);
 }
 .heading {
 	margin: clamp(48px, 6vw, 100px) 0 clamp(36px, 4.5vw, 84px);
@@ -378,6 +412,13 @@ dialog::backdrop {
 	animation-timing-function: var(--ease);
 }
 @media (max-width: 860px) {
+	.top.homeTop .brand img {
+		width: 98px;
+	}
+	.top .mobileMenu {
+		display: grid;
+		place-items: center;
+	}
 	.top nav,
 	.desk {
 		display: none;
@@ -385,11 +426,11 @@ dialog::backdrop {
 	.top {
 		height: 66px;
 	}
-	.top img {
+	.top .brand img {
 		width: 112px;
 	}
 	.top .line {
-		gap: 20px;
+		gap: 12px;
 	}
 	.chapter {
 		grid-template-columns: 1fr;
@@ -499,7 +540,7 @@ html[data-theme="dark"]:has(.walk) {
 	--line: #55524b;
 	color-scheme: dark;
 }
-[data-theme="dark"] :is(.top img[src*="logo"], footer img, .walk header img, #world) {
+[data-theme="dark"] :is(.top .brand img, footer img, #world) {
 	filter: invert(1) hue-rotate(180deg);
 }
 [data-theme="dark"] #world {
