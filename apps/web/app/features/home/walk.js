@@ -28,8 +28,10 @@ export function mount() {
 	const reduce = matchMedia("(prefers-reduced-motion:reduce)");
 	const clamp = n => Math.max(0, Math.min(1, n)),
 		ease = n => clamp(n) ** 2 * (3 - 2 * clamp(n));
-	const cue = $(".cue");
-	const sections = [...document.querySelectorAll("section")];
+	const cue = $(".cue"),
+		header = $(".homeTop"),
+		walk = $(".walk");
+	const sections = [...document.querySelectorAll(".walk section")];
 	const compact = matchMedia("(orientation:portrait),(max-width:650px)");
 	const back = $("#back"),
 		targets = $("#targets");
@@ -41,7 +43,15 @@ export function mount() {
 	function page() {
 		let i = 0;
 		while (i < 4 && scrollY >= scrollMarks[i + 1] - 1) i++;
-		return i + (i === 4 ? 0 : clamp((scrollY - scrollMarks[i]) / (scrollMarks[i + 1] - scrollMarks[i])));
+		if (i === 4) return 4;
+		const t = clamp((scrollY - scrollMarks[i]) / (scrollMarks[i + 1] - scrollMarks[i]));
+		if (i !== 3 || reduce.matches) return i + t;
+		// Of the 228svh approach, travel at the previous speed for 108svh.
+		// Match that slope as the last 120svh ease into the stationary notebook.
+		const distance = t * 228;
+		if (distance <= 108) return 3 + distance / 180;
+		const u = (distance - 108) / 120;
+		return 4 - 0.4 * (1 - u) ** 2 * (1 + u / 3);
 	}
 	function ui(p) {
 		cue.hidden = p > 0.055;
@@ -55,9 +65,18 @@ export function mount() {
 			display = i;
 		}
 		const a = sections[i].firstElementChild;
+		// The footer sets the visible frame. Centre the notebook and its caption
+		// in the space left above it, releasing both on short screens.
+		const h = world.clientHeight;
+		const lift = i === 4 ? Math.min(0, walk.getBoundingClientRect().bottom - h) : 0;
+		const pan = Math.max(lift, lift * 0.5 - (compact.matches ? 0.28 * h : 0));
+		header.style.translate = lift ? "0 " + lift + "px" : "";
+		const pastHeader = -lift >= header.offsetHeight;
+		if (header.inert !== pastHeader) header.inert = pastHeader;
+		world.style.translate = pan === lift ? "" : "0 " + (pan - lift) + "px";
 		const alpha = (reduce.matches ? 1 : 1 - ease((Math.abs(i - p) - 0.28) / 0.22)) * (1 - ease(focus * 2));
 		a.style.opacity = alpha;
-		a.style.transform = "translateY(calc(-50% + " + (reduce.matches ? 0 : (i - p) * 44) + "px))";
+		a.style.transform = "translateY(calc(-50% + " + (pan + (reduce.matches ? 0 : (i - p) * 44)) + "px))";
 		a.inert = alpha < 0.5;
 		return [a.getBoundingClientRect(), alpha];
 	}
@@ -275,7 +294,12 @@ void main(){
 				});
 			}
 			const [rect, alpha] = ui(p);
-			shader.uniforms.copyArea.value.set((rect.left + rect.width / 2) / innerWidth, (rect.top + rect.height / 2) / innerHeight, rect.width / 2 / innerWidth, rect.height / 2 / innerHeight);
+			shader.uniforms.copyArea.value.set(
+				(rect.left + rect.width / 2) / innerWidth,
+				(rect.top - world.getBoundingClientRect().top + rect.height / 2) / innerHeight,
+				rect.width / 2 / innerWidth,
+				rect.height / 2 / innerHeight
+			);
 			shader.uniforms.opacity.value = alpha;
 			shader.uniforms.hero.value = display === 0 ? 1 : 0;
 			// Hold each specimen in frame throughout the portion where it can be selected.
@@ -361,6 +385,8 @@ void main(){
 
 	return () => {
 		controller.abort();
+		header.inert = false;
+		header.style.translate = "";
 		cancelAnimationFrame(raf);
 		observer?.disconnect();
 		mutation?.disconnect();

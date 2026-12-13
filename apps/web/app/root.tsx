@@ -88,9 +88,9 @@ export default function Root() {
 					<main className="wrap">
 						<Outlet />
 					</main>
-					<Footer />
 				</>
 			)}
+			<Footer />
 			<Overlays />
 		</QueryClientProvider>
 	);

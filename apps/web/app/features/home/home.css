@@ -91,8 +91,12 @@ body:has(.walk)::-webkit-scrollbar {
 	#espresso {
 		height: 164svh;
 	}
+	/* More travel for the final approach, then a short hold before the scene unpins. */
+	#people {
+		height: 228svh;
+	}
 	#story {
-		height: 100svh;
+		height: calc(100dvh + 14svh);
 	}
 	article {
 		position: fixed;
@@ -396,6 +400,12 @@ body:has(.walk)::-webkit-scrollbar {
 	}
 
 	#world {
+		position: sticky;
+		bottom: auto;
+		top: 0;
+		height: 100dvh;
+
+		overflow: hidden;
 		background: center/100% 100% no-repeat url(/cafe/preview/dart0.jpg);
 	}
 	@media (orientation: portrait) {
@@ -403,7 +413,11 @@ body:has(.walk)::-webkit-scrollbar {
 			background-image: url(/cafe/preview/mart0.jpg);
 		}
 	}
+	main {
+		margin-top: -100dvh;
+	}
 	#world canvas {
+		position: absolute;
 		display: block;
 	}
 	button[hidden] {
@@ -466,5 +480,42 @@ body.zoom #world {
 	50% {
 		transform: translateY(5px);
 		opacity: 1;
+	}
+}
+
+.walk + footer.wrap {
+	position: relative;
+	z-index: 3;
+	padding-block: clamp(26px, 4vw, 58px);
+}
+body:has(.walk) .homeTop {
+	background: linear-gradient(var(--paper), transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+	.walk #people {
+		height: 180svh;
+	}
+	.walk #story {
+		height: 100dvh;
+	}
+}
+
+@media (max-width: 760px) {
+	.walk + footer.wrap .linkcols {
+		margin-top: 24px;
+		gap: 24px 16px;
+	}
+	.walk + footer.wrap .linkcols > div {
+		gap: 4px;
+		font-size: 14px;
+	}
+	.walk + footer.wrap .linkcols strong {
+		font-size: 16px;
+	}
+	.walk + footer.wrap img {
+		width: 96px;
+	}
+	.walk + footer.wrap small {
+		font-size: 12px;
 	}
 }
