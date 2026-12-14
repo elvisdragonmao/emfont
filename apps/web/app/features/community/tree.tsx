@@ -10,17 +10,25 @@ const groups = [
 	["IBM Plex", "IBMPlexSansJP"],
 	["美咲字體", "BoutiqueBitmap7x7"],
 	["縫合像素", "FusionPixelFont12pxMono"]
-];
+].flatMap(([name, ...ids]) => {
+	const members = ids.flatMap(id => {
+		const face = font(id);
+		return face ? [face] : [];
+	});
+	return members.length ? [{ name, members }] : [];
+});
 export function Tree({ f }: { f?: Font }) {
-	const [q, set] = useViewParams(),
-		[name, ...group] = groups.find(g => (f ? g.includes(f.id) : q.get("family") === g[0])) || groups[0];
-	const root = font(group[0])?.name === name ? font(group[0]) : undefined;
-	const members = root ? group.slice(1) : group;
+	const [q, set] = useViewParams();
+	const group = groups.find(g => (f ? g.members.some(face => face.id === f.id) : q.get("family") === g.name)) ?? groups[0];
+	if (!group) return <p>尚無字型關係資料。</p>;
+	const { name } = group;
+	const root = group.members.find(face => face.name === name);
+	const members = group.members.filter(face => face !== root);
 	return (
 		<div className="stack">
 			{!f && (
 				<div className="line">
-					{groups.map(([n]) => (
+					{groups.map(({ name: n }) => (
 						<button className="pill" aria-pressed={n === name} key={n} onClick={() => set({ family: n }, { viewTransition: false, preventScrollReset: true })}>
 							{n}
 						</button>
@@ -35,17 +43,16 @@ export function Tree({ f }: { f?: Font }) {
 				) : (
 					<strong title="尚未收錄">{name}</strong>
 				)}
-				<div>
-					{members.map(id => {
-						const a = font(id)!;
-						return (
-							<Go key={id} to={"/fonts/" + id} aria-current={id === f?.id ? "page" : undefined}>
+				{members.length > 0 && (
+					<div>
+						{members.map(a => (
+							<Go key={a.id} to={"/fonts/" + a.id} aria-current={a.id === f?.id ? "page" : undefined}>
 								<span style={{ fontFamily: family(a) }}>{a.name}</span>
 								<small>{a.author}</small>
 							</Go>
-						);
-					})}
-				</div>
+						))}
+					</div>
+				)}
 			</div>
 			<div className="spread">
 				<small>按共同來源或系列分組，分支包含間接衍生與地區版本。灰色節點為尚未收錄的字型。</small>

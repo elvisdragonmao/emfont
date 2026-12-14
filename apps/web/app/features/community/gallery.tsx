@@ -1,10 +1,11 @@
-import { family, font, fonts, published, useDemo, type Font } from "@emfont/catalog";
+import { family, font, fonts, productionSite, useDemo, type Font } from "@emfont/catalog";
 import { Go } from "@emfont/ui";
 import { BookmarkSimple } from "@phosphor-icons/react";
 import { GithubLink } from "../github";
-import { notify } from "../state";
+import { notify, saveWork } from "../state";
+import type { Work } from "./client";
 import "./community.css";
-export type Work = ReturnType<typeof published>[number];
+export type { Work } from "./client";
 const layouts: Record<string, [number, string, number?]> = {
 	rain: [0.77, "RAIN    /    NO. 08"],
 	stone: [1.1, "STILL     LIFE"],
@@ -33,7 +34,7 @@ const layouts: Record<string, [number, string, number?]> = {
 };
 export function Print({ x }: { x: Work }) {
 	const f = font(x.font),
-		layout = layouts[x.image];
+		layout = x.image ? layouts[x.image] : undefined;
 	if (!layout) return <img className="w-full" loading="lazy" src={x.photo?.src || "/cafe/preview/" + x.image + ".jpg"} alt={x.title} />;
 	const [ratio, tag, n] = layout;
 	return (
@@ -48,14 +49,6 @@ export function Print({ x }: { x: Work }) {
 		</div>
 	);
 }
-export const conversations: Record<string, { name: string; body: string; avatar?: string }[]> = {
-	tide: [{ name: "小汀", body: "看到「汐」旁邊那顆太陽，想到退潮時的淡水河。" }],
-	oolong: [{ name: "阿青", body: "很喜歡瓶身的直排，芫荽的捺筆剛好有茶葉的形狀。" }],
-	moon: [{ name: "立夏", body: "把字留在暗面，好像也跟著安靜下來了。" }],
-	swing: [{ name: "小汀", body: "如果翻到 B 面，唱片也會換到另一邊嗎？" }],
-	light: [{ name: "冬日", body: "喜歡圓圓的轉角，想拿來試排店裡的營業時間。" }],
-	grid: [{ name: "子安", body: "這種點陣字讓我想到小時候的掌上遊戲機。" }]
-};
 export function Save({ id }: { id: string }) {
 	const { save, bookmarks } = useDemo(),
 		on = bookmarks.includes(id);
@@ -65,6 +58,10 @@ export function Save({ id }: { id: string }) {
 			aria-label={on ? "取消收藏作品" : "收藏作品"}
 			aria-pressed={on}
 			onClick={() => {
+				if (productionSite) {
+					void saveWork(id);
+					return;
+				}
 				save({ bookmarks: on ? bookmarks.filter(k => k !== id) : [id, ...bookmarks] });
 				notify(on ? "已移除作品" : "已收藏作品");
 			}}
@@ -92,6 +89,7 @@ export function Gallery({ items }: { items: Work[] }) {
 						</div>
 						<div className="spread">
 							<Go to={f ? "/fonts/" + f.id : to}>{f?.name || "待辨識"}</Go>
+							{x.author && <span>{x.author}</span>}
 						</div>
 					</article>
 				);

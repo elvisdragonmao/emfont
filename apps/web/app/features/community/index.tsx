@@ -1,13 +1,15 @@
-import { authors, family, font, fonts, published, useDemo } from "@emfont/catalog";
+import { authors, family, font, fonts, productionSite, useDemo } from "@emfont/catalog";
 import { Dropdown, Go, Head } from "@emfont/ui";
 import { Plus } from "@phosphor-icons/react";
 import { useState } from "react";
-import { useLocation, useParams } from "react-router";
+import { useLoaderData, useLocation, useParams, type AppLoadContext, type LoaderFunctionArgs } from "react-router";
 import { SelectFont } from "../fonts/select";
 import { GithubLink } from "../github";
 import Missing from "../not-found";
 import { useViewParams } from "../useViewParams";
-import { Author, bio, conversations, Gallery, Print, Save, type Work } from "./gallery";
+import { useWork, useWorks, type Work } from "./client";
+import { CommentThread } from "./comments";
+import { Author, bio, Gallery, Print, Save } from "./gallery";
 // Editorial fixtures only. Replace with the published project creator ID.
 const designerCredits: Record<string, string[]> = {
 	"but-ko": ["oolong", "river", "rain", "ridge", "dawn"],
@@ -20,10 +22,17 @@ const designerCredits: Record<string, string[]> = {
 	boutique: ["grid"],
 	fusion: ["pulse"]
 };
-export function loader({ params }: { params: { slug?: string } }) {
+type CommunityContext = AppLoadContext & { community?: { getWork(id: string): Promise<Work | null> } };
+
+export async function loader({ params, context }: LoaderFunctionArgs) {
 	if (params.slug && !authors.some(a => a.slug === params.slug)) throw new Response(null, { status: 404 });
-	return null;
+	const getWork = (context as CommunityContext).community?.getWork;
+	if (!productionSite || !params.id || !getWork) return null;
+	const work = await getWork(params.id);
+	if (!work) throw new Response(null, { status: 404 });
+	return work;
 }
+
 export function ErrorBoundary() {
 	return <Missing />;
 }
@@ -31,8 +40,10 @@ export default function Community() {
 	const { slug, id } = useParams(),
 		path = useLocation().pathname,
 		[q, set] = useViewParams(),
-		{ posts, bookmarks } = useDemo(),
-		all = published(posts);
+		{ bookmarks } = useDemo();
+	const initial = useLoaderData<typeof loader>();
+	const { works: all, loading, error } = useWorks(undefined, !path.startsWith("/designer") || !productionSite);
+	const detail = useWork(id, initial ?? undefined);
 	if (path.startsWith("/designer")) {
 		const a = authors.find(x => x.slug === slug);
 		if (!a)
@@ -58,7 +69,7 @@ export default function Community() {
 			);
 		const made = fonts.filter(f => f.slug === slug);
 		// A design credit is independent of the font used by the work.
-		const workIds = designerCredits[a.slug] ?? [];
+		const workIds = productionSite ? [] : (designerCredits[a.slug] ?? []);
 		const portfolio = all.filter(x => workIds.includes(x.id));
 		return (
 			<>
@@ -68,7 +79,7 @@ export default function Community() {
 					</div>
 					<div>
 						<h1 style={{ fontFamily: family(a) }}>{a.author}</h1>
-						<p>{bio[a.slug] || a.note}</p>
+						<p>{productionSite ? a.note : bio[a.slug] || a.note}</p>
 						<div className="line">
 							<GithubLink href={a.repo} />
 							<Go to={path + "/claim"}>認領作者頁 ↗</Go>
@@ -90,7 +101,19 @@ export default function Community() {
 		);
 	}
 	if (id) {
-		const x = all.find(w => w.id === id);
+		if (detail.loading)
+			return (
+				<div className="empty" role="status">
+					載入作品中…
+				</div>
+			);
+		if (detail.error)
+			return (
+				<div className="empty" role="alert">
+					{detail.error.message}
+				</div>
+			);
+		const x = productionSite ? detail.work : all.find(w => w.id === id);
 		return x ? <Post key={id} x={x} all={all} /> : <Missing />;
 	}
 	const filter = q.get("filter") || (q.has("unknown") ? "待辨識" : ""),
@@ -133,8 +156,23 @@ export default function Community() {
 				/>
 			</div>
 			<div key={q.toString()} className="localChange">
-				{items.length ? (
+				{error ? (
+					<div className="empty" role="alert">
+						{error.message}
+					</div>
+				) : loading ? (
+					<div className="empty" role="status">
+						載入作品中…
+					</div>
+				) : items.length ? (
 					<Gallery items={items} />
+				) : !all.length && !filter && !kind && !query ? (
+					<div className="empty">
+						<p>還沒有公開的設計作品。</p>
+						<Go to="/explore/submit" className="pill">
+							投稿作品
+						</Go>
+					</div>
 				) : (
 					<div className="empty">
 						沒有符合條件的作品
@@ -148,10 +186,9 @@ export default function Community() {
 	);
 }
 function Post({ x, all }: { x: Work; all: Work[] }) {
-	const { comments, member, avatar, hash, save } = useDemo(),
-		[msg, write] = useState(""),
-		thread = comments[x.id] || conversations[x.id] || [],
-		f = font(x.font);
+	const [suggestion, suggest] = useState<{ body: string }>();
+	const f = font(x.font);
+	const related = all.filter(a => a.id !== x.id).slice(0, 8);
 	return (
 		<>
 			<Go className="block my-6" to="/explore">
@@ -176,7 +213,8 @@ function Post({ x, all }: { x: Work; all: Work[] }) {
 						<Save id={x.id} />
 					</div>
 					<h1>{x.title}</h1>
-					<p>{x.note}</p>
+					<p className="whitespace-pre-wrap">{x.note}</p>
+					{x.author && <p className="muted">投稿者　{x.author}</p>}
 					{f ? (
 						<div className="stack">
 							<Go style={{ fontFamily: family(f) }} className="text-3xl" to={"/fonts/" + f.id}>
@@ -185,41 +223,25 @@ function Post({ x, all }: { x: Work; all: Work[] }) {
 							<Author f={f} />
 						</div>
 					) : (
-						<SelectFont label="建議字型" placeholder="你認得這套字嗎？" value="" change={id => write("我覺得這套字可能是「" + font(id)!.name + "」。")} />
+						<SelectFont
+							label="建議字型"
+							placeholder="你認得這套字嗎？"
+							value=""
+							change={id => {
+								const face = font(id);
+								if (face) suggest({ body: "我覺得這套字可能是「" + face.name + "」。" });
+							}}
+						/>
 					)}
-					<h3 id="comments">留言 · {thread.length}</h3>
-					<form
-						className="line"
-						onSubmit={e => {
-							e.preventDefault();
-							if (!msg.trim()) return;
-							save({
-								comments: {
-									...comments,
-									[x.id]: [...thread, { name: member || "訪客", body: msg.trim(), avatar: member ? avatar || (hash ? "https://gravatar.com/avatar/" + hash + "?s=64&d=mp" : "") : "" }]
-								}
-							});
-							write("");
-						}}
-					>
-						<input className="flex-1" maxLength={400} placeholder="分享你的想法…" aria-label="留言" value={msg} onChange={e => write(e.target.value)} />
-						<button disabled={!msg.trim()} className="pill ink">
-							送出
-						</button>
-					</form>
-					<div className="thread" key={thread.length}>
-						{[...thread].reverse().map((m, i) => (
-							<div className="comment" key={i}>
-								{m.avatar ? <img className="size-8 rounded-full" src={m.avatar} alt="" /> : <span className="commentAvatar">{m.name[0]}</span>}
-								<b>{m.name}</b>
-								<span>{m.body}</span>
-							</div>
-						))}
-					</div>
+					<CommentThread kind="work" id={x.id} suggestion={suggestion} />
 				</div>
 			</div>
-			<h2 className="mt-16 mb-8">更多靈感</h2>
-			<Gallery items={all.filter(a => a.id !== x.id).slice(0, 8)} />
+			{!!related.length && (
+				<>
+					<h2 className="mt-16 mb-8">更多靈感</h2>
+					<Gallery items={related} />
+				</>
+			)}
 		</>
 	);
 }
