@@ -40,7 +40,10 @@ for (const [path, title] of Object.entries({
 		for (const filter of ["字型類型", "作品類型"]) assert.ok(html.includes('aria-label="' + filter + '"'));
 	}
 	if (path === "/") assert.ok(html.includes('id="architecture"'));
-	if (path === "/status") for (const label of ["CSS 分包", "指定字重", "按需載入", "指定文字切字"]) assert.ok(html.includes(label), label);
+	if (path === "/status") {
+		assert.match(html, /id="selftest"[^>]*><h2>字型自我測試<\/h2>/);
+		for (const label of ["服務連線測試", "源樣黑體測試", "辰宇落雁體測試"]) assert.ok(html.includes('aria-label="' + label + '"'), label);
+	}
 	if (path === "/fonts") {
 		assert.ok((html.match(/<article/g) ?? []).length >= 100);
 		assert.ok(html.includes("取得字型"));
