@@ -51,9 +51,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build:${{ matrix.target }}
-      - name: Smoke-test prototype routes against local bindings
-        if: matrix.target == 'prototype'
-        run: pnpm smoke:ci
+      - name: Smoke-test routes against isolated local bindings
+        run: pnpm smoke:ci ${{ matrix.target }}
 
   runner:
     name: Rust runner tests
