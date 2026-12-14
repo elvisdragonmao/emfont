@@ -2,12 +2,12 @@ import { ArrowUpRight, CaretDown, DownloadSimple } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 
 const dimensions = [
-	[1360, 767],
-	[1358, 925],
-	[1659, 1275],
-	[1044, 1086],
-	[1197, 716],
-	[1725, 356]
+	[1042, 704],
+	[1126, 932],
+	[1438, 1036],
+	[451, 974],
+	[796, 688],
+	[1199, 340]
 ];
 const diagrams = ["服務總覽", "帳號與權限", "字型轉檔", "字型載入", "作品與通知", "工具與維運"];
 export function Architecture() {
@@ -56,7 +56,7 @@ export function Architecture() {
 					<img loading="lazy" width={dimensions[index][0]} height={dimensions[index][1]} src={url} alt={diagrams[index] + "流程圖，開啟原圖"} />
 					<ArrowUpRight aria-hidden="true" />
 				</a>
-				<small>上線規劃，含尚未串接的服務。點圖可放大，Markdown 末尾列有目前實作範圍。</small>
+				<small>正式版試營運架構。點圖可放大，Markdown 列有需另行設定的外部服務。</small>
 			</div>
 		</details>
 	);

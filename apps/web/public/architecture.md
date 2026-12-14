@@ -1,32 +1,27 @@
 # emfont 服務架構與資料流
 
-這份設計以一個 Cloudflare Worker 作為網站與 API 的共同入口。D1 保存可查詢的狀態，R2 保存檔案，虛擬機負責耗時的字型轉換。以下六張圖描述預計上線的流程。
+正式版由 emfont.com 的 Cloudflare Worker 提供網站、API 和字型。D1 保存帳號、目錄與發布狀態，R2 保存原始檔與產物，VM 上的 Rust Runner 預先轉換字型。原型與舊字型服務有各自的部署，繼續使用原網址。
 
 ## 01　服務總覽
 
 ```mermaid
 flowchart TB
-  visitor["讀者與創作者"] -->|瀏覽、投稿| site["React Router 網站"]
-  staff["管理團隊"] -->|審查、設定| admin["React 管理後台"]
-  client["使用字型的外部網站"] -->|CSS、JS、字型| edge["Cloudflare CDN"]
-  site --> edge
-  admin --> edge
-  edge -->|靜態命中| assets["Static Assets · 首頁、文件、文章、後台"]
-  edge -->|動態請求| api["Cloudflare Worker · Hono API + React Router SSR"]
-  api <-->|Drizzle 查詢與交易| db[("D1 · 帳號、目錄、版本、任務")]
-  api <-->|讀寫物件| r2[("R2 · 字檔、圖片、分包與索引")]
-  api <-->|領取任務、心跳、回報| vm["VM Runner · 字型轉換"]
-  vm <-->|指定任務的來源與產物| r2
-  api <-->|帳號與版本同步| gh["GitHub OAuth / Releases"]
-  api -->|驗證信與通知| mail["Mailtrap"]
-  api -->|作品審核與系統錯誤| hook["Discord Webhook"]
-  api -->|整頁預覽| remote["外部公開網頁"]
-  site -->|預設頭像| gravatar["Gravatar"]
+  visitor["讀者與創作者"] -->|瀏覽、投稿| edge["emfont.com · Cloudflare"]
+  staff["管理員"] -->|審查、設定| edge
+  external["使用 emfont 的外部網站"] -->|CSS、SDK、WOFF2| edge
+  edge --> assets["Static Assets · 首頁、文件、文章、後台介面"]
+  edge --> api["Worker · React Router SSR 與 Hono API"]
+  api <-->|帳號、目錄、公開版本與任務| db[("D1")]
+  api <-->|原始檔、圖片與產物| r2[("R2")]
+  vm["VM · Rust Runner"] <-->|HTTP · 領件、下載、上傳、回報| api
+  api <-->|帳號綁定、手動查詢最新 Release| gh["GitHub"]
+  api -->|登入驗證碼| mail["Mailtrap"]
+  api -->|新作品、換圖與系統錯誤| hook["Discord Webhook"]
 ```
 
-公開站保留同網域的 /docs、/blog、/status 和 /admin。首頁、文件與文章在建置時預先產生，字型和作者詳情走 SSR。瀏覽器接手互動與路由切換。API 沿用 /api，字型服務保留 font.emtech.cc 的對外路徑。
+首頁、文件與文章預先產生，動態頁由 React Router 渲染。管理介面由靜態資產提供，資料與操作則由 API 驗證管理員權限。既有 `font.emtech.cc` 仍提供舊字型服務。
 
-## 02　帳號、權限與外部服務
+## 02　帳號與權限
 
 ```mermaid
 sequenceDiagram
@@ -35,30 +30,31 @@ sequenceDiagram
   participant D as D1
   participant M as Mailtrap
   participant G as GitHub
-  participant R as R2
-  U->>W: 輸入 Email 申請登入
-  W->>D: 記錄驗證請求與期限
-  W->>M: 要求寄出登入驗證碼
-  M-->>U: 驗證信
-  U->>W: 提交驗證碼
-  W->>D: 驗證並建立登入狀態，讀取角色
-  W-->>U: 回傳帳號與登入結果
-  opt 綁定 GitHub
+  alt Email 驗證碼
+    U->>W: 申請驗證碼
+    W->>D: 保存驗證資訊與有效期限
+    W->>M: 寄出驗證碼
+    M-->>U: 驗證信
+    U->>W: 提交驗證碼
+  else 已登記的 Passkey
+    U->>W: 取得 WebAuthn 挑戰
+    U->>W: 用裝置簽署並提交回應
+  end
+  W->>D: 驗證並建立工作階段
+  opt 已登入後新增 Passkey
+    U->>W: 以 WebAuthn 註冊憑證
+    W->>D: 保存公開金鑰
+  end
+  opt 綁定 GitHub 供字型投稿
     U->>G: 授權連結帳號
     G-->>W: OAuth 回呼
-    W->>G: 查詢帳號與可選儲存庫
-    W->>D: 記錄綁定與專案來源
-  end
-  opt 自訂頭像
-    U->>W: 選擇一張圖片
-    W->>R: 儲存頭像
-    W->>D: 更新頭像位置
+    W->>D: 保存綁定資訊
   end
 ```
 
-未設定自訂頭像時，瀏覽器向 Gravatar 要求預設頭像。收藏、清單、留言及作者認領由 Worker 依帳號讀寫 D1。會員都能上傳作品與字型。Worker 檢查帳號狀態與角色，只有管理員可使用後台。GitHub 星數使用公開的儲存庫資訊，和個人帳號綁定分開。
+會員能投稿作品、提交字型和申請作者認領。管理員才能進入管理 API。首次以 Email 驗證身份後可新增 Passkey。GitHub 綁定用於選擇本人公開儲存庫，登入仍使用 Email 驗證碼或 Passkey。頭像預設使用 Gravatar，自訂頭像存放於 R2。
 
-## 03　字型上傳、轉換與發版
+## 03　字型投稿、轉換與發版
 
 ```mermaid
 sequenceDiagram
@@ -68,102 +64,79 @@ sequenceDiagram
   participant D as D1
   participant R as R2
   participant V as VM Runner
-  alt 手動更新
-    A->>W: 字型資料、版本號與原始檔
-  else 同步 GitHub Release
-    G->>W: 發版事件或排程檢查
-    W->>G: 核對來源並取得標籤與附件
+  alt 手動上傳
+    A->>W: 字型資料、版本號及 TTF 或 OTF
+  else 已綁定 GitHub
+    A->>W: 選擇本人的公開儲存庫
+    W->>G: 按需查詢最新正式 Release
+    A->>W: 選擇其中一份 TTF 或 OTF 附件並送審
+    W->>G: 重新核對 Release 並取得附件
   end
-  W->>R: 保存版本化原始字檔
-  W->>D: 新建 conversion_jobs，狀態 queued
-  V->>W: 回報可用資源並領取任務
-  W->>D: 原子取得工作，狀態 working
-  W-->>V: 任務 ID、版本與指定物件位置
-  V->>R: 讀取來源字檔
-  V->>V: 驗證、切字、壓縮、建立字元索引
-  V->>W: 心跳與工作進度
-  W->>D: 更新進度、最近回報時間
-  alt 轉換成功
-    V->>R: 寫入版本目錄的 WOFF2、CSS 與索引
-    V->>W: 回傳產物清單與檢查結果
-    W->>R: 核對產物完整性
-    W->>D: 標記 ready，符合發佈條件後切換公開版本
-    W-->>A: 更新版本與字型詳情
-  else 失敗或失去心跳
-    W->>D: 記錄 failed、原因與嘗試次數
-    W-->>A: 保留上一版，顯示重試選項
-  end
+  W->>R: 保存待審原始檔
+  W->>D: 建立待審投稿
+  W->>D: 管理員核准後建立轉換任務
+  V->>W: 驗證身分並領件
+  W->>D: 核發租約並記錄工作狀態
+  V->>W: 以租約下載原始檔與分包規則
+  W->>R: 取得原始檔與規則
+  W-->>V: 傳回轉換所需檔案
+  V->>V: 用 HarfBuzz 分包，預先壓縮 WOFF2
+  V->>W: 續租並上傳分包、CSS 與索引
+  W->>R: 核對後寫入產物
+  W->>D: 完成任務後切換公開版本
 ```
 
-D1 的任務表先作為佇列。每個字型與版本只建一筆任務。Runner 主動領取，Worker 維護租約並判斷是否重新排隊。原始檔與轉檔結果分開保存。只有經過驗證的版本可以更新公開指標，已快取的舊版本仍可使用。
+GitHub 只在使用者選取儲存庫並提交時讀取最新正式 Release，僅接受可單獨下載的 TTF 或 OTF 附件。補件或拒絕的投稿不進入轉換佇列。Runner 的原始檔下載與產物上傳都走 Worker API，由 Worker 存取 R2。轉換失敗會重試或顯示失敗狀態，已發布的上一版可以繼續使用。
 
 ## 04　靜態字型與動態載入
 
 ```mermaid
 flowchart TD
-  B["外部網站或服務狀態測試"] --> C{"載入方式"}
-  C -->|靜態| CSS["GET /css/字型/字重.css"]
-  CSS --> edge["CDN · 樣式與字型快取"]
-  edge -->|回傳 CSS| browser["瀏覽器依 unicode-range 選擇分包"]
-  browser -->|要求 WOFF2| edge
-  edge -->|未命中| worker["字型 Worker 路由"]
-  worker -->|查詢公開版本| db[("D1")]
-  worker -->|取回 CSS、索引或字檔| store[("R2")]
-  C -->|動態| JS["emfont.js 收集頁面用字"]
-  JS -->|POST /g/字型| dyn["Worker · 比對版本、字重和字元索引"]
-  dyn --> db
-  dyn --> store
-  dyn -->|已有分包| urls["回傳字型位置"]
-  dyn -->|要求精確切字且未命中| job["切字任務 · VM Runner"]
-  job -->|快取子集| store
-  job -->|完成後| urls
-  urls -->|FontFace 載入| edge
-  edge -->|字型檔| view["瀏覽器顯示文字"]
+  client["外部網站或服務狀態測試"] --> mode{"載入方式"}
+  mode -->|靜態 CSS| range["瀏覽器按照 unicode-range 選包"]
+  mode -->|動態 SDK| select["POST /g/字型 · Worker 選取現有分包"]
+  select <-->|公開版本與字型索引| data[("D1、R2")]
+  range --> load["瀏覽器載入已發布的 WOFF2"]
+  select -->|傳回 WOFF2 位置| load
+  load --> cache["Cloudflare 快取"]
+  cache -->|未命中時由 Worker 取檔| r2[("R2 · WOFF2")]
 ```
 
-一般瀏覽直接使用已發佈的分包。大量切字委派給 Runner，等待期間可先提供現有分包。快取鍵需區分字型、版本、字重、格式和字集。服務狀態頁量測目前瀏覽器的請求與字型載入時間，和長期監測的可用率分開。
+靜態與動態模式共用預先生成的分包。動態模式按需選包，首批版本未提供逐頁重切功能。Runner 暫時離線時，已發布的 CSS 和字包仍可載入。服務狀態頁能分別重測靜態和動態路徑。
 
 ## 05　作品審查與 Discord 通知
 
 ```mermaid
 flowchart TD
-  upload["發佈作品或更換單張圖片"] --> api["Worker · 驗證圖片與資料"]
-  api -->|保存圖片| r2[("R2 · 圖片")]
-  api -->|記錄圖片、作品與事件| d[("D1 · 作品、字型標記、審查與通知")]
-  d -->|作品立即可見| gallery["探索、字型詳情、我的作品"]
-  d -->|新作品或換圖| event["Worker · 通知工作"]
-  errors["網站、Worker、VM Runner"] -->|系統錯誤摘要| event
-  event -->|HTTPS POST| webhook["Discord · 新作品審核 Webhook"]
-  webhook -->|回應結果| log["D1 · 送達紀錄與重試"]
-  d -->|待審作品與標記座標| review["後台圖片網格"]
-  review -->|Go| checked["只更新已審查狀態"]
-  review -->|退回補件並確認原因| fix["紀錄補件原因，維持公開"]
-  fix -->|通知作者| mail["Mailtrap / 站內通知"]
-  mail -->|作者修正| upload
+  upload["發佈作品或更換單張圖片"] --> api["Worker · 驗證圖片與投稿資料"]
+  api --> store[("R2 · 圖片")]
+  api --> db[("D1 · 作品、標記、審查")]
+  db -->|發佈後可見| gallery["探索、字型詳情、我的作品"]
+  db -->|待審作品與標記位置| admin["管理員審查"]
+  admin -->|確認、要求補件或下架| db
+  api -->|新作品或換圖| event["Worker · 通知佇列"]
+  error["Worker 與 Runner 錯誤摘要"] --> event
+  event -->|已設定 Webhook| discord["Discord · 新作品審核 Webhook"]
 ```
 
-作品公開與審查分開。新作品發佈或換圖成功後，審核通知會送到 Discord。頭像和純文字修改不會觸發。系統錯誤只送出來源、時間與摘要到同一個頻道。通知失敗不阻塞公開。正式版以事件 ID 去重並限制重試次數。作者認領與字型版本沿用各自的審核條件。
+設計作品發佈後可見，由管理員事後確認、要求補件或下架。字型投稿與作者認領走另外的審核流程。通知由 Worker 發送，設定 Discord Webhook 後才會傳送。通知失敗不會阻塞作品發佈。
 
-## 06　工具、系統與維運
+## 06　工具與維運
 
 ```mermaid
 flowchart LR
-  user["整頁預覽"] -->|輸入網址| W["Worker · 網頁分析"]
-  W -->|優先 HTTPS| site["公開 HTML 與 CSS"]
-  site -->|頁面與樣式| parse["解析字型與版面"]
-  parse -->|不執行原站腳本| preview["隔離預覽與替換字型"]
-  docs["文件"] -->|複製| clip["使用者剪貼簿"]
-  docs -->|使用者選擇開啟| ai["ChatGPT、Claude、v0、Scira"]
-  admin["系統管理"] --> api["Worker · 管理 API"]
-  api <-->|使用者、角色、標籤、缺字回報| db[("D1")]
-  api <-->|任務狀態、心跳與失敗原因| runner["VM Runner"]
-  api <-->|檔案與產物檢查| files[("R2")]
-  api -->|結果與統計| admin
-  runner -->|轉檔錯誤| log["Worker · 記錄錯誤並通知 Discord"]
+  user["整頁預覽"] -->|網址| analyze["Worker · 網頁分析"]
+  analyze -->|無協定先 HTTPS，失敗再 HTTP| page["公開 HTML 與外部 CSS"]
+  page --> preview["隔離預覽 · 顯示頁面並試換字型"]
+  admin["系統管理"] <-->|使用者、審查與工作狀態| api["Worker · 管理 API"]
+  api <--> db[("D1")]
+  runner["Rust Runner"] -->|租約、心跳及錯誤| api
+  status["服務狀態"] -->|實測靜態與動態載入| api
 ```
 
-## 目前實作範圍
+整頁預覽在 Worker 讀取公開 HTML 與外部樣式，前端以隔離預覽顯示結果。管理頁從 Worker 讀取 Runner 的工作狀態與心跳。
 
-- 已部署的預覽站使用 Worker、React Router 和 Static Assets。D1、R2 已綁定，/api/ready 會檢查兩者。服務狀態頁直接測試現有 font.emtech.cc，頁尾向 GitHub 讀取星數。
-- 帳號、作品、分類、使用者和審查紀錄存在目前瀏覽器。啟用 Discord Webhook 後，由此瀏覽器送出新作品審核、前後台頁面錯誤與字型載入測試失敗通知。正式版將由 Worker 保管網址及傳送通知，並接收 Worker 與 VM 的錯誤。系統頁的 Runner 和工作進度是模擬資料。
-- 正式登入、Mailtrap、GitHub 同步、跨裝置資料、VM 派工、Worker 網頁分析和通知重試尚待串接。上述流程是實作規劃，沒有建立新的外部服務。
+## 正式版試營運
+
+- 首批提供源樣黑體 400 與辰宇落雁體 100。其餘字型待首批流程驗收後分批上架。
+- Email 驗證碼、GitHub 綁定與 Discord 通知已接入 Worker 程式，正式站須分別設定 Mailtrap、GitHub OAuth 和 Discord 憑證後才能使用。
