@@ -1,4 +1,4 @@
-import { css, font, fonts } from "@emfont/catalog";
+import { css, font, fonts, regularWeight } from "@emfont/catalog";
 import { CopyButton, Go, Head, Row } from "@emfont/ui";
 import { useLoaderData, useLocation, useParams } from "react-router";
 import Missing from "../not-found";
@@ -27,8 +27,8 @@ export default function Guide() {
 		{ slug } = useParams(),
 		[q] = useViewParams(),
 		docs = pathname.startsWith("/docs");
-	const f = font(q.get("font")) ?? font("jfOpenHuninn")!,
-		w = f.available.find(v => v === Number(q.get("weight"))) ?? (f.available.includes(400) ? 400 : f.min);
+	const f = font(q.get("font")) ?? font("GenYoGothicTW") ?? fonts[0],
+		w = f.available.find(v => v === Number(q.get("weight"))) ?? regularWeight(f);
 	if (pathname === "/about")
 		return (
 			<>
@@ -86,14 +86,16 @@ function Documentation({ slug, f, w }: { slug?: string; f: (typeof fonts)[number
 	] as const;
 	const headings: Record<string, string[]> = {
 		start: ["套用網頁字型", "確認載入"],
-		loading: ["字型子集", "分包與快取"],
+		loading: ["預先分包", "下載與快取"],
 		react: ["設定樣式", "套用元件"],
-		api: ["樣式網址", "服務範圍"],
+		api: ["CSS 樣式網址", "公開資料與下載"],
 		privacy: ["試排與分享", "帳號資料"]
 	};
 	const [a, b] = headings[slug || ""] || [];
 	const reactExample = 'import "./style.css"\n\nexport function Title() {\n  return <h1 className="title">字裡行間</h1>\n}';
 	const extra = slug === "privacy" ? privacySections : [];
+	const apiExample = `curl --fail https://emfont.com/api/fonts/${f.id}
+curl --fail --location --remote-name --remote-header-name https://emfont.com/download/${f.id}`;
 	const markdown = slug
 		? [
 				"# " + title,
@@ -104,6 +106,7 @@ function Documentation({ slug, f, w }: { slug?: string; f: (typeof fonts)[number
 				"## " + b,
 				slug === "react" && "~~~tsx\n" + reactExample + "\n~~~",
 				p2,
+				slug === "api" && "~~~sh\n" + apiExample + "\n~~~",
 				...extra.map(([, title, body]) => "## " + title + "\n\n" + body)
 			]
 				.filter(Boolean)
@@ -186,6 +189,12 @@ function Documentation({ slug, f, w }: { slug?: string; f: (typeof fonts)[number
 						<h2 id="next">{b}</h2>
 						{slug === "react" && <pre>{reactExample}</pre>}
 						<p>{p2}</p>
+						{slug === "api" && (
+							<>
+								<CopyButton label="複製指令" value={apiExample} />
+								<pre>{apiExample}</pre>
+							</>
+						)}
 						{extra.map(([id, title, body]) => (
 							<section key={id} className="stack">
 								<h2 id={id}>{title}</h2>

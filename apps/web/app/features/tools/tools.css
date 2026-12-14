@@ -9,6 +9,30 @@
 	min-width: 80px;
 	background: var(--surface);
 }
+.previewControls {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	gap: 12px 24px;
+}
+.previewSource {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.previewSelection {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	white-space: nowrap;
+}
+@media (max-width: 650px) {
+	.previewControls {
+		flex-direction: column;
+	}
+	.previewSelection {
+		flex-wrap: wrap;
+	}
+}
 .compareDesk {
 	display: grid;
 	grid-template-columns: minmax(318px, 30%) minmax(0, 1fr);

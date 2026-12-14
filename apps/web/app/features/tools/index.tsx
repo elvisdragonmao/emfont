@@ -19,17 +19,7 @@ export default function Tools() {
 	return (
 		<>
 			<Head title={info?.[1] || "字型工具"} />
-			{!info ? (
-				tools.map(([slug, title, note], i) => (
-					<Row key={slug} to={"/tools/" + slug} title={title} meta={note}>
-						<small>0{i + 1}</small>
-					</Row>
-				))
-			) : tool === "compare" ? (
-				<Compare />
-			) : (
-				<Analyze />
-			)}
+			{!info ? tools.map(([slug, title, note]) => <Row key={slug} to={"/tools/" + slug} title={title} meta={note} />) : tool === "compare" ? <Compare /> : <Analyze />}
 		</>
 	);
 }

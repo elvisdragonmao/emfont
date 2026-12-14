@@ -1,142 +1,209 @@
-import { font } from "@emfont/catalog";
+import { font, fontStylesheet, regularWeight } from "@emfont/catalog";
 import { useEffect, useRef, useState } from "react";
 import { SelectFont } from "../fonts/select";
-// Move page and stylesheet fetching behind the same Cloudflare Worker when the API lands.
-export async function readPage(input: string) {
-	const raw = input.trim().replace(/^\/\//, "");
-	if (!raw) throw Error();
-	const explicit = /^[a-z][a-z0-9+.-]*:\/\//i.test(raw);
-	const candidates = explicit ? [raw] : ["https://" + raw, "http://" + raw];
-	for (const candidate of candidates) {
-		const url = new URL(candidate);
-		if (url.username || url.password || !["http:", "https:"].includes(url.protocol)) throw Error();
-		try {
-			return await read(url.href);
-		} catch {
-			if (candidate === candidates.at(-1)) throw Error();
-		}
+
+type Preview = {
+	url: string;
+	html: string;
+	styles: { text: string; media: string }[];
+	partial: boolean;
+};
+
+function stripFontFaces(rules: CSSRuleList, remove: (index: number) => void) {
+	for (let i = rules.length - 1; i >= 0; i--) {
+		const rule = rules[i];
+		if (rule instanceof CSSFontFaceRule) remove(i);
+		else if (rule instanceof CSSGroupingRule) stripFontFaces(rule.cssRules, index => rule.deleteRule(index));
 	}
-	throw Error();
 }
-async function read(url: string) {
-	const u = new URL(url);
-	if (!["http:", "https:"].includes(u.protocol)) throw Error();
-	const res = await fetch(u, { credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(9000) });
-	if (!res.ok) throw Error();
-	return res;
+
+function previewDocument(result: Preview) {
+	const element = document.createElement("template");
+	const policy = document.createElement("meta");
+	policy.httpEquiv = "Content-Security-Policy";
+	policy.content = ["default-src 'none'", "style-src 'unsafe-inline'", "font-src " + location.origin + "/fonts/", "base-uri 'none'", "form-action 'none'"].join("; ");
+	element.content.append(policy);
+	for (const { text, media } of result.styles) {
+		const sheet = new CSSStyleSheet();
+		sheet.replaceSync(text);
+		stripFontFaces(sheet.cssRules, index => sheet.deleteRule(index));
+		const style = document.createElement("style");
+		style.media = media;
+		style.textContent = Array.from(sheet.cssRules, rule => rule.cssText)
+			.join("\n")
+			.replace(/<\/style/gi, "\\3c /style");
+		element.content.append(style);
+	}
+	const style = document.createElement("style");
+	style.textContent = "*{animation:none!important;transition:none!important}body{pointer-events:none;overflow-wrap:anywhere}img{visibility:hidden}";
+	element.content.append(style);
+	return "<!doctype html><meta charset=utf-8>" + element.innerHTML + result.html;
 }
-// Only reproduce text and layout in a scriptless frame. Never attach imported nodes to the parent.
-async function page(html: string, base?: string) {
-	const template = document.createElement("template");
-	template.innerHTML = html;
-	const body = template.content;
-	const styles = Array.from(body.querySelectorAll('style,link[rel="stylesheet"]'));
-	const sheets = await Promise.allSettled(
-		styles.slice(0, 20).map(async node => {
-			if (node.tagName === "STYLE") return node.textContent || "";
-			if (!base) throw Error();
-			const res = await read(new URL(node.getAttribute("href") || "", base).href);
-			if (!res.headers.get("content-type")?.includes("text/css")) throw Error();
-			return res.text();
-		})
-	);
-	body.querySelectorAll("[hidden],[inert],script,noscript,iframe,svg,object,embed,canvas,meta,base,link,style,title,template,video,audio,source,input,button,textarea,select").forEach(x => x.remove());
-	body.querySelectorAll("*").forEach(el => {
-		for (const a of Array.from(el.attributes)) if (!["class", "id", "style", "lang", "dir", "role", "alt"].includes(a.name)) el.removeAttribute(a.name);
-	});
-	const css = sheets
-		.map(s => (s.status === "fulfilled" ? s.value : ""))
-		.join("\n")
-		.replace(/<\/style/gi, "")
-		.replace(/@font-face\s*\{[^}]*\}/gi, "");
-	return {
-		html: `<!DOCTYPE html><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'"><style>${css}\n*{animation:none!important;transition:none!important}body{pointer-events:none;overflow-wrap:anywhere}img{visibility:hidden}</style><body>${template.innerHTML}</body>`,
-		partial: styles.length > 20 || sheets.some(s => s.status === "rejected")
-	};
+
+function usedFamilies(doc: Document) {
+	const view = doc.defaultView;
+	if (!view) return [];
+	const found = new Set<string>();
+	for (const el of [doc.body, ...doc.body.querySelectorAll("*")]) {
+		if (!Array.from(el.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.textContent?.trim())) continue;
+		const style = view.getComputedStyle(el);
+		if (style.visibility !== "visible" || !el.getClientRects().length) continue;
+		found.add(style.fontFamily);
+		if (found.size === 30) break;
+	}
+	return [...found];
 }
+
 export function Analyze() {
-	const [url, write] = useState(""),
-		[picked, pick] = useState(""),
-		[label, set] = useState(""),
-		[html, show] = useState(""),
-		[names, list] = useState<string[]>([]),
-		[message, tell] = useState(""),
-		[busy, wait] = useState(false);
+	const [url, write] = useState("");
+	const [picked, pick] = useState("");
+	const [result, show] = useState<{ url: string; html: string } | null>(null);
+	const [names, list] = useState<string[]>([]);
+	const [message, tell] = useState("");
+	const [fontMessage, tellFont] = useState("");
+	const [busy, wait] = useState(false);
 	const frame = useRef<HTMLIFrameElement>(null);
-	function inspect() {
-		const doc = frame.current?.contentDocument;
-		if (doc?.body)
-			list([
-				...new Set(
-					Array.from(doc.body.querySelectorAll("*"))
-						.concat(doc.body)
-						.filter(el => Array.from(el.childNodes).some(n => n.nodeType === 3 && n.textContent?.trim()))
-						.map(el => doc.defaultView!.getComputedStyle(el).fontFamily)
-				)
-			]);
-	}
-	useEffect(inspect, []);
+	const analysis = useRef<AbortController>(null);
+	const previewFont = useRef<AbortController>(null);
+	useEffect(
+		() => () => {
+			analysis.current?.abort();
+			previewFont.current?.abort();
+		},
+		[]
+	);
+
 	async function load() {
+		analysis.current?.abort();
+		previewFont.current?.abort();
+		const controller = new AbortController();
+		analysis.current = controller;
 		wait(true);
 		tell("");
+		tellFont("");
+		show(null);
+		pick("");
+		list([]);
 		try {
-			const res = await readPage(url);
-			if (!res.headers.get("content-type")?.includes("text/html")) throw Error();
-			const content = await res.text(),
-				result = await page(content, res?.url);
-			change("");
-			show(result.html);
-			set(res.url);
-			if (result.partial) tell("部分外部樣式無法讀取，僅顯示可用的排版。");
+			const response = await fetch("/api/tools/analyze", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ url }),
+				signal: controller.signal
+			});
+			if (!response.ok) {
+				const failure = await response.json().catch(() => null);
+				tell(typeof failure?.message === "string" && response.status < 500 ? failure.message : "目前無法分析網頁，請稍後再試。");
+				return;
+			}
+			const data: Preview = await response.json();
+			show({ url: data.url, html: previewDocument(data) });
+			if (data.partial) tell("部分樣式超出分析範圍或無法讀取，已顯示可用的排版。");
 		} catch {
-			tell("無法讀取此頁。請確認網址與跨站讀取權限。");
+			if (!controller.signal.aborted) tell("目前無法分析網頁，請稍後再試。");
 		} finally {
-			wait(false);
+			if (analysis.current === controller && !controller.signal.aborted) wait(false);
 		}
 	}
-	function change(id: string) {
+
+	async function change(id: string) {
+		previewFont.current?.abort();
 		pick(id);
-		const doc = frame.current?.contentDocument,
-			f = font(id);
-		if (!doc) return;
-		doc.querySelector("[data-type-override]")?.remove();
-		if (!f) return;
-		const style = doc.createElement("style");
-		style.dataset.typeOverride = "true";
-		style.textContent =
-			'@font-face{font-family:Specimen;src:url("' + location.origin + "/type/" + f.id + '.woff2") format("woff2");font-display:swap}body,body *{font-family:Specimen,serif!important}';
-		doc.head.append(style);
+		tellFont("");
+		const doc = frame.current?.contentDocument;
+		doc?.querySelector("[data-type-override]")?.remove();
+		const selected = font(id);
+		if (!doc || !selected) return;
+		const controller = new AbortController();
+		previewFont.current = controller;
+		try {
+			const weight = regularWeight(selected);
+			const stylesheetUrl = new URL(fontStylesheet(selected, weight), location.origin);
+			const response = await fetch(stylesheetUrl, { signal: controller.signal });
+			if (!response.ok) throw new Error();
+			const sheet = new CSSStyleSheet();
+			sheet.replaceSync(await response.text());
+			const rules = Array.from(sheet.cssRules).flatMap(rule => {
+				if (!(rule instanceof CSSFontFaceRule)) return [];
+				const value = rule.style.getPropertyValue("src").match(/url\(\s*(?:"([^"]+)"|'([^']+)'|([^\s)]+))\s*\)/i);
+				if (!value) return [];
+				const source = new URL(value[1] ?? value[2] ?? value[3], stylesheetUrl);
+				if (source.origin !== location.origin || !/^\/fonts\/[a-f0-9]{64}\.woff2$/.test(source.pathname)) return [];
+				rule.style.setProperty("src", "url(" + JSON.stringify(source.href) + ') format("woff2")');
+				rule.style.setProperty("font-family", "EmfontPreview");
+				return [rule.cssText];
+			});
+			if (!rules.length) throw new Error();
+			controller.signal.throwIfAborted();
+			const style = doc.createElement("style");
+			style.dataset.typeOverride = "true";
+			style.textContent = rules.join("\n") + "\nbody,body *{font-family:EmfontPreview,serif!important;font-weight:" + weight + "!important}";
+			doc.head.append(style);
+			const sample = doc.body.innerText.trim().slice(0, 64);
+			if (sample) await doc.fonts.load(weight + " 24px EmfontPreview", sample);
+		} catch {
+			if (!controller.signal.aborted) {
+				doc.querySelector("[data-type-override]")?.remove();
+				pick("");
+				tellFont("這款字型暫時無法載入，請稍後再試。");
+			}
+		}
 	}
+
 	return (
 		<div className="stack">
 			<form
-				className={"urlForm stack" + (html ? " analyzed" : "")}
-				onSubmit={e => {
-					e.preventDefault();
-					load();
+				className={"urlForm stack" + (result ? " analyzed" : "")}
+				onSubmit={event => {
+					event.preventDefault();
+					void load();
 				}}
 			>
 				<div className="line">
-					<input className="flex-1" aria-label="網頁網址" placeholder="example.com" type="text" inputMode="url" autoComplete="url" required value={url} onChange={e => write(e.target.value)} />
+					<input
+						className="flex-1"
+						aria-label="網頁網址"
+						placeholder="example.com"
+						type="text"
+						inputMode="url"
+						autoComplete="url"
+						maxLength={2048}
+						required
+						value={url}
+						onChange={event => write(event.target.value)}
+					/>
 					<button className="pill ink" disabled={busy}>
 						{busy ? "讀取中…" : "分析"}
 					</button>
 				</div>
-				{message && <p role="status">{message}</p>}
+				<p role="status" aria-live="polite">
+					{message || "輸入公開網址，預覽靜態文字與版面。此預覽只載入 emfont 字型。"}
+				</p>
 			</form>
-			{html && (
+			{result && (
 				<>
-					<div className="spread">
-						<div className="flex-1 min-w-0 break-all">
-							<small>{label}</small>
-							<p>{names.join("　／　") || "沒有找到文字"}</p>
+					<div className="previewControls">
+						<div className="previewSource">
+							<small>{result.url}</small>
+							<p>{names.length ? "CSS 字型設定　" + names.join("　／　") : "沒有找到可分析的文字"}</p>
 						</div>
-						<label>
-							整頁換字　
-							<SelectFont label="預覽字型" value={picked} empty="原始設定" change={change} />
-						</label>
+						<div className="previewSelection">
+							<span>整頁換字</span>
+							<SelectFont label="整頁換字" value={picked} empty="原始設定" change={change} />
+						</div>
 					</div>
-					<iframe ref={frame} title="排版預覽" sandbox="allow-same-origin" className="w-full rounded-2xl bg-white h-[68vh]" srcDoc={html} onLoad={inspect} />
+					{fontMessage && <p role="status">{fontMessage}</p>}
+					<iframe
+						ref={frame}
+						title="排版預覽"
+						sandbox="allow-same-origin"
+						className="w-full rounded-2xl bg-white h-[68vh]"
+						srcDoc={result.html}
+						onLoad={() => {
+							const doc = frame.current?.contentDocument;
+							if (doc?.body) list(usedFamilies(doc));
+						}}
+					/>
 				</>
 			)}
 		</div>
