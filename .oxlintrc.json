@@ -6,14 +6,6 @@
 		{
 			"files": ["apps/web/app/features/home/guests.js", "apps/web/app/features/home/shop.js", "apps/web/app/features/home/street.js"],
 			"rules": { "eslint/no-unused-vars": ["error", { "args": "none" }] }
-		},
-		{
-			"files": ["apps/web/app/features/guide/content.ts"],
-			"rules": { "unicorn/no-useless-spread": "warn" }
-		},
-		{
-			"files": ["packages/ui/src/dropdown.tsx"],
-			"rules": { "eslint/no-unused-expressions": "warn" }
 		}
 	]
 }

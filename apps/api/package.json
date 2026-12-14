@@ -5,6 +5,7 @@
 	"scripts": {
 		"deploy": "wrangler deploy",
 		"preview": "wrangler dev --port 8787",
+		"test": "node --test",
 		"typecheck": "tsc"
 	},
 	"dependencies": {

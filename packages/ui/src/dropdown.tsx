@@ -147,7 +147,8 @@ export function Dropdown({ label, value, options, onChange, placeholder = label,
 					className="dropdownTrigger"
 					onClick={e => {
 						e.currentTarget.focus({ preventScroll: true });
-						open ? close() : start();
+						if (open) close();
+						else start();
 					}}
 				>
 					<span>{selected?.label ?? placeholder}</span>

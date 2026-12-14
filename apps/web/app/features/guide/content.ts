@@ -92,7 +92,9 @@ export const links = [
 ];
 export const titles: Record<string, string> = Object.fromEntries([
 	...links,
-	...[...tools.map(a => ["/tools/" + a[0], a[1]]), ...stories.map(a => ["/blog/" + a.slug, a.title]), ...guides.map(a => ["/docs/" + a[0], a[1]])],
+	...tools.map(a => ["/tools/" + a[0], a[1]]),
+	...stories.map(a => ["/blog/" + a.slug, a.title]),
+	...guides.map(a => ["/docs/" + a[0], a[1]]),
 	["/", "讓好字型，走進更多人的故事。"],
 	["/fonts", "瀏覽字型"],
 	["/explore", "設計作品"],
