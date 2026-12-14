@@ -46,7 +46,7 @@ export function Actions({ f }: { f: Font }) {
 				<Heart weight={saved ? "fill" : "regular"} />
 			</button>
 			<button aria-label={(selected ? "移出比較" : "加入比較") + f.name} aria-pressed={selected} title="比較" onClick={() => compare(f.id)}>
-				{selected ? <Check /> : <Plus />}
+				{selected ? <Check weight="bold" /> : <Plus />}
 			</button>
 		</div>
 	);
