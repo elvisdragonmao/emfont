@@ -1,4 +1,4 @@
-import { dispatchUpload, endpoint, reviewState, roles, useDemo, type Member } from "@emfont/catalog";
+import { dispatchNotification, endpoint, reviewState, roles, useDemo, type Member } from "@emfont/catalog";
 import { Dropdown, Field, Go } from "@emfont/ui";
 import { Cpu, Images, Queue, Users } from "@phosphor-icons/react";
 import { useState } from "react";
@@ -135,13 +135,13 @@ export function System() {
 }
 function Webhook() {
 	const { webhook, save, deliveries } = useDemo();
-	const [value, change] = useState(webhook),
+	const [value, change] = useState(""),
 		[status, report] = useState(""),
 		[busy, wait] = useState(false);
 	return (
 		<section className="box stack" id="webhook">
 			<div className="spread">
-				<h2>圖片上傳 Webhook</h2>
+				<h2>新作品審核 Webhook</h2>
 				<span className={"flag " + (webhook ? "on" : "")}>{webhook ? "已啟用" : "未設定"}</span>
 			</div>
 			<form
@@ -149,16 +149,17 @@ function Webhook() {
 				onSubmit={e => {
 					e.preventDefault();
 					const url = endpoint(value.trim());
-					if (!url) return report("請輸入有效的 HTTPS 網址。");
+					if (!url) return report("請貼上 Discord 頻道的 Webhook 網址。");
 					save({ webhook: url, deliveries: [] });
-					change(url);
+					change("");
 					report("已儲存並啟用");
 				}}
 			>
-				<Field label="接收網址">
+				<Field label="Discord Webhook 網址">
 					<input
-						type="url"
-						placeholder="https://example.com/webhook"
+						type="password"
+						autoComplete="off"
+						placeholder={webhook ? "已設定，貼上新網址即可更換" : "https://discord.com/api/webhooks/…"}
 						value={value}
 						required
 						onChange={e => {
@@ -167,7 +168,7 @@ function Webhook() {
 						}}
 					/>
 				</Field>
-				<small>接收網址儲存在此瀏覽器。發佈或更換作品圖片、上傳頭像時會送出 JSON。包含事件、時間和作品連結，不含圖片檔或電子郵件。接收端須允許跨來源 POST。</small>
+				<small>新作品發佈、更換作品圖片或發生系統錯誤時，會通知同一個 Discord 頻道。網址只儲存在這個瀏覽器，請使用測試頻道。</small>
 				<div className="line">
 					<button className="pill ink" disabled={!value.trim() || value === webhook || busy}>
 						儲存並啟用
@@ -177,12 +178,12 @@ function Webhook() {
 							<button
 								type="button"
 								className="pill"
-								disabled={busy || value !== webhook}
+								disabled={busy || !!value.trim()}
 								onClick={async () => {
 									wait(true);
 									report("");
 									try {
-										await dispatchUpload({ kind: "test" });
+										report((await dispatchNotification({ kind: "test" })) ?? "");
 									} finally {
 										wait(false);
 									}

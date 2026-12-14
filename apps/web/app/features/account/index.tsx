@@ -1,4 +1,4 @@
-import { authors, dispatchUpload, font, published, useDemo, type Submission } from "@emfont/catalog";
+import { authors, dispatchNotification, font, published, useDemo, type Submission } from "@emfont/catalog";
 import { CopyButton, Field, FileButton, Go, Head } from "@emfont/ui";
 import { ImageSquare } from "@phosphor-icons/react";
 import { useState } from "react";
@@ -228,7 +228,8 @@ function Submit({ type, slug }: { type: "案例" | "認領"; slug?: string }) {
 		};
 		try {
 			submit(item);
-			if (work && image && prior?.images?.[0]?.src !== image.src) void dispatchUpload({ kind: "work", title: item.title, id: item.id, font: target, url: location.origin + "/explore/" + item.id });
+			if (work && image && prior?.images?.[0]?.src !== image.src)
+				void dispatchNotification({ kind: "work", title: item.title, font: font(target)?.name ?? target, url: location.origin + "/explore/" + item.id });
 			go(work ? "/dashboard/works" : "/dashboard", { viewTransition: true });
 			notify(work ? "作品已發佈" : "已送審");
 		} catch {
@@ -347,7 +348,6 @@ function Avatar() {
 						canvas.getContext("2d")!.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 224, 224);
 						img.close();
 						save({ avatar: canvas.toDataURL("image/webp", 0.8) });
-						void dispatchUpload({ kind: "avatar" });
 					} catch {
 						notify("請使用 5 MB 內的 PNG、JPEG 或 WebP 圖片");
 					}

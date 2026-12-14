@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { FontInfo } from "./metadata";
 import metrics from "./metrics.json";
-import { deliver, type UploadEvent } from "./webhook";
+import { deliver, type Notification } from "./webhook";
 export * from "./metadata";
 export { endpoint } from "./webhook";
 function face(id: keyof typeof metrics, name: string, kind: string, author: string, slug: string, repo: string, note: string, min = 400, max = 400) {
@@ -218,7 +218,7 @@ export const published = (posts: Submission[]) => [
 	...works.map(p => ({ ...p, photo: undefined }))
 ];
 
-export async function dispatchUpload(event: UploadEvent) {
+export async function dispatchNotification(event: Notification) {
 	const { webhook } = useDemo.getState();
 	if (!webhook) return;
 	let result: string;
@@ -229,6 +229,36 @@ export async function dispatchUpload(event: UploadEvent) {
 	}
 	const current = useDemo.getState();
 	if (current.webhook !== webhook) return;
-	const entry = { time: new Date().toISOString(), kind: { test: "測試", avatar: "頭像", work: "作品" }[event.kind], result };
-	current.save({ deliveries: [entry, ...current.deliveries].slice(0, 8) });
+	const entry = { time: new Date().toISOString(), kind: { test: "測試", error: "系統錯誤", work: "新作品審核" }[event.kind], result };
+	try {
+		current.save({ deliveries: [entry, ...current.deliveries].slice(0, 8) });
+	} catch {
+		// Local storage may be full. Logging failures must never trigger another alert.
+	}
+	return result;
+}
+
+// Only send predefined summaries. Raw exceptions can contain personal data or URLs.
+const recentErrors = new Map<string, number>();
+export function reportSystemError(source: string, summary: string) {
+	if (!useDemo.getState().webhook) return;
+	const key = source + " " + summary;
+	const now = Date.now();
+	if (now - (recentErrors.get(key) ?? 0) < 60000) return;
+	recentErrors.set(key, now);
+	void dispatchNotification({ kind: "error", source, summary });
+}
+export function watchErrors(source: string) {
+	const runtime = (e: ErrorEvent) => {
+		if (e.error) reportSystemError(source, "頁面執行失敗");
+	};
+	const promise = (e: PromiseRejectionEvent) => {
+		if (e.reason?.name !== "AbortError") reportSystemError(source, "非同步工作失敗");
+	};
+	window.addEventListener("error", runtime);
+	window.addEventListener("unhandledrejection", promise);
+	return () => {
+		window.removeEventListener("error", runtime);
+		window.removeEventListener("unhandledrejection", promise);
+	};
 }

@@ -1,3 +1,4 @@
+import { reportSystemError } from "@emfont/catalog";
 import { Head } from "@emfont/ui";
 import { ArrowClockwise, CheckCircle, WarningCircle } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
@@ -78,7 +79,10 @@ export function Status() {
 			update({ state: "通過", family, ms: Math.round(performance.now() - start) });
 		} catch {
 			if (running.current.get(n)?.controller === controller) {
-				update({ state: controller.signal.reason === "timeout" ? "逾時" : "失敗" });
+				const state = controller.signal.reason === "timeout" ? "逾時" : "失敗";
+				update({ state });
+				const test = tests[n];
+				reportSystemError("字型載入測試", test.label + " · " + test.name + " " + test.weight + " · " + state);
 				clear(n);
 			}
 		} finally {

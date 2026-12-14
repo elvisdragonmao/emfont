@@ -1,4 +1,4 @@
-import { isAdmin, reviewState, useDemo } from "@emfont/catalog";
+import { isAdmin, reportSystemError, reviewState, useDemo, watchErrors } from "@emfont/catalog";
 import { Go } from "@emfont/ui";
 import { ArrowUpRight, Pulse, SquaresFour, TextAa, Users } from "@phosphor-icons/react";
 import { createRoot } from "react-dom/client";
@@ -60,8 +60,9 @@ function Admin() {
 	);
 }
 useDemo.persist.rehydrate();
+watchErrors("管理後台");
 window.addEventListener("storage", e => {
 	if (e.key === "emfont-demo-v1") useDemo.persist.rehydrate();
 });
 const router = createBrowserRouter([{ path: "*", Component: Admin }], { basename: "/admin" });
-createRoot(document.getElementById("root")!).render(<RouterProvider router={router} />);
+createRoot(document.getElementById("root")!).render(<RouterProvider router={router} onError={() => reportSystemError("管理後台", "頁面載入或顯示失敗")} />);

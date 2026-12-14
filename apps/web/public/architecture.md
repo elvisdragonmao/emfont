@@ -19,7 +19,7 @@ flowchart TB
   vm <-->|指定任務的來源與產物| r2
   api <-->|帳號與版本同步| gh["GitHub OAuth / Releases"]
   api -->|驗證信與通知| mail["Mailtrap"]
-  api -->|圖片事件| hook["管理員設定的 Webhook"]
+  api -->|作品審核與系統錯誤| hook["Discord Webhook"]
   api -->|整頁預覽| remote["外部公開網頁"]
   site -->|預設頭像| gravatar["Gravatar"]
 ```
@@ -52,11 +52,11 @@ sequenceDiagram
   opt 自訂頭像
     U->>W: 選擇一張圖片
     W->>R: 儲存頭像
-    W->>D: 更新頭像位置與圖片事件
+    W->>D: 更新頭像位置
   end
 ```
 
-未設定自訂頭像時，瀏覽器向 Gravatar 要求預設頭像。收藏、清單、留言及作者認領由 Worker 依帳號讀寫 D1。後台角色與停用狀態也由 Worker 判斷。GitHub 星數使用公開的儲存庫資訊，和個人帳號綁定分開。
+未設定自訂頭像時，瀏覽器向 Gravatar 要求預設頭像。收藏、清單、留言及作者認領由 Worker 依帳號讀寫 D1。會員都能上傳作品與字型。Worker 檢查帳號狀態與角色，只有管理員可使用後台。GitHub 星數使用公開的儲存庫資訊，和個人帳號綁定分開。
 
 ## 03　字型上傳、轉換與發版
 
@@ -123,17 +123,17 @@ flowchart TD
 
 一般瀏覽直接使用已發佈的分包。大量切字委派給 Runner，等待期間可先提供現有分包。快取鍵需區分字型、版本、字重、格式和字集。服務狀態頁量測目前瀏覽器的請求與字型載入時間，和長期監測的可用率分開。
 
-## 05　作品公開、審查與圖片通知
+## 05　作品審查與 Discord 通知
 
 ```mermaid
 flowchart TD
   upload["發佈作品或更換單張圖片"] --> api["Worker · 驗證圖片與資料"]
-  avatar["更新頭像"] --> api
   api -->|保存圖片| r2[("R2 · 圖片")]
   api -->|記錄圖片、作品與事件| d[("D1 · 作品、字型標記、審查與通知")]
   d -->|作品立即可見| gallery["探索、字型詳情、我的作品"]
-  d -->|圖片事件| event["Worker · 通知工作"]
-  event -->|HTTPS POST| webhook["Webhook 接收端"]
+  d -->|新作品或換圖| event["Worker · 通知工作"]
+  errors["網站、Worker、VM Runner"] -->|系統錯誤摘要| event
+  event -->|HTTPS POST| webhook["Discord · 新作品審核 Webhook"]
   webhook -->|回應結果| log["D1 · 送達紀錄與重試"]
   d -->|待審作品與標記座標| review["後台圖片網格"]
   review -->|Go| checked["只更新已審查狀態"]
@@ -142,7 +142,7 @@ flowchart TD
   mail -->|作者修正| upload
 ```
 
-作品公開與審查分開。圖片上傳成功後才發出通知，只有文字變更時不發送圖片事件。通知失敗不阻塞公開。正式版以事件 ID 去重並限制重試次數。作者認領與字型版本沿用各自的審核條件。
+作品公開與審查分開。新作品發佈或換圖成功後，審核通知會送到 Discord。頭像和純文字修改不會觸發。系統錯誤只送出來源、時間與摘要到同一個頻道。通知失敗不阻塞公開。正式版以事件 ID 去重並限制重試次數。作者認領與字型版本沿用各自的審核條件。
 
 ## 06　工具、系統與維運
 
@@ -159,11 +159,11 @@ flowchart LR
   api <-->|任務狀態、心跳與失敗原因| runner["VM Runner"]
   api <-->|檔案與產物檢查| files[("R2")]
   api -->|結果與統計| admin
-  runner -->|轉檔錯誤| log["工作紀錄與告警"]
+  runner -->|轉檔錯誤| log["Worker · 記錄錯誤並通知 Discord"]
 ```
 
 ## 目前實作範圍
 
 - 已部署的預覽站使用 Worker、React Router 和 Static Assets。D1、R2 已綁定，/api/ready 會檢查兩者。服務狀態頁直接測試現有 font.emtech.cc，頁尾向 GitHub 讀取星數。
-- 帳號、作品、分類、使用者和審查紀錄存在目前瀏覽器。啟用 Webhook 後，由瀏覽器直接送出 JSON，接收端需要允許跨來源請求。系統頁的 Runner 和工作進度是模擬資料。
+- 帳號、作品、分類、使用者和審查紀錄存在目前瀏覽器。啟用 Discord Webhook 後，由此瀏覽器送出新作品審核、前後台頁面錯誤與字型載入測試失敗通知。正式版將由 Worker 保管網址及傳送通知，並接收 Worker 與 VM 的錯誤。系統頁的 Runner 和工作進度是模擬資料。
 - 正式登入、Mailtrap、GitHub 同步、跨裝置資料、VM 派工、Worker 網頁分析和通知重試尚待串接。上述流程是實作規劃，沒有建立新的外部服務。

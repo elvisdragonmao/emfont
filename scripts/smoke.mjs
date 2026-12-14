@@ -24,6 +24,7 @@ for (const [path, title] of Object.entries({
 	"/blog/first": "從一個",
 	"/designer/but-ko": "But Ko",
 	"/tree": "字型關係樹",
+	"/explore": "設計作品",
 	"/explore/tide": "潮汐之間",
 	"/tools/analyze": "整頁預覽",
 	"/tools/compare": "字型比較",
@@ -34,6 +35,11 @@ for (const [path, title] of Object.entries({
 	assert.ok(html.includes("<title>" + title), path);
 	assert.ok(html.includes('rel="canonical"'), path);
 	assert.doesNotMatch(html, /靜態原型|本機示範|體驗帳號/);
+	assert.doesNotMatch(html, /<select\b|<a [^>]*href="\/admin\/?"/, path);
+	if (path === "/explore") {
+		assert.doesNotMatch(html, /href="[^"]+#comments"/);
+		for (const filter of ["字型類型", "作品類型"]) assert.ok(html.includes('aria-label="' + filter + '"'));
+	}
 	if (path === "/") assert.ok(html.includes('id="architecture"'));
 	if (path === "/status") for (const label of ["CSS 分包", "指定字重", "按需載入", "指定文字切字"]) assert.ok(html.includes(label), label);
 	if (path === "/fonts") {
@@ -76,6 +82,7 @@ assert.equal((await (await check("/api/health")).json()).mode, "prototype");
 assert.equal((await (await check("/api/ready")).json()).ready, true);
 
 const architecture = await (await check("/architecture.md")).text();
+assert.ok(architecture.includes("新作品審核 Webhook") && architecture.includes("Discord"));
 assert.equal((architecture.match(/```mermaid/g) ?? []).length, 6);
 for (let i = 1; i <= 6; i++) assert.match((await check("/architecture/" + i + ".svg")).headers.get("content-type"), /^image\/svg/);
 console.log("Passed", count, "HTTP checks on", base.origin);

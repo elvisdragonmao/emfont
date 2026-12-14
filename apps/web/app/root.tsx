@@ -1,4 +1,4 @@
-import { authors, font, useDemo, works } from "@emfont/catalog";
+import { authors, font, useDemo, watchErrors, works } from "@emfont/catalog";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { isRouteErrorResponse, Links, Outlet, Scripts, ScrollRestoration, useLocation, useRouteError } from "react-router";
@@ -54,6 +54,7 @@ export default function Root() {
 	useEffect(() => {
 		useDemo.persist.rehydrate();
 		trial.persist?.rehydrate();
+		const unwatch = watchErrors("公開站");
 		const key = (e: KeyboardEvent) => {
 			if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
 				e.preventDefault();
@@ -66,6 +67,7 @@ export default function Root() {
 		window.addEventListener("storage", sync);
 		window.addEventListener("keydown", key);
 		return () => {
+			unwatch();
 			window.removeEventListener("storage", sync);
 			window.removeEventListener("keydown", key);
 		};

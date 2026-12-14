@@ -2,12 +2,12 @@ import { ArrowUpRight, CaretDown, DownloadSimple } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 
 const dimensions = [
-	[1400, 767],
+	[1360, 767],
 	[1358, 925],
 	[1659, 1275],
 	[1044, 1086],
-	[1040, 699],
-	[1661, 356]
+	[1197, 716],
+	[1725, 356]
 ];
 const diagrams = ["服務總覽", "帳號與權限", "字型轉檔", "字型載入", "作品與通知", "工具與維運"];
 export function Architecture() {
