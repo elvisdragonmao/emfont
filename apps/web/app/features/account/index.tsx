@@ -1,4 +1,4 @@
-import { authors, font, fonts, published, useDemo, type Submission } from "@emfont/catalog";
+import { authors, dispatchUpload, font, fonts, published, useDemo, type Submission } from "@emfont/catalog";
 import { CopyButton, Field, FileButton, Go, Head } from "@emfont/ui";
 import { ImageSquare } from "@phosphor-icons/react";
 import { useState } from "react";
@@ -75,7 +75,7 @@ function Favorites() {
 	);
 }
 function Settings() {
-	const { member, save, reset } = useDemo(),
+	const { member, save, reset, hash, members } = useDemo(),
 		[name, edit] = useState(member);
 	return (
 		<div className="settingsPage">
@@ -89,7 +89,7 @@ function Settings() {
 					onSubmit={e => {
 						e.preventDefault();
 						if (!name.trim()) return;
-						save({ member: name.trim(), displayName: name.trim() });
+						save({ member: name.trim(), displayName: name.trim(), members: members.map(m => (m.id === (hash || "guest") ? { ...m, name: name.trim() } : m)) });
 						edit(name.trim());
 						notify("個人檔案已更新");
 					}}
@@ -214,11 +214,22 @@ function Submit({ type, slug }: { type: "案例" | "認領"; slug?: string }) {
 			scrollTo(0, 0);
 			return;
 		}
-		const item: Submission = { id: prior?.id || crypto.randomUUID(), owner: hash || "guest", type, title: title.trim(), target, note: note.trim(), state: "待審", images: image ? [image] : undefined };
+		const item: Submission = {
+			id: prior?.id || crypto.randomUUID(),
+			owner: hash || "guest",
+			type,
+			title: title.trim(),
+			target,
+			note: note.trim(),
+			state: work ? "已公開" : "待審",
+			review: work ? "待審" : undefined,
+			images: image ? [image] : undefined
+		};
 		try {
 			submit(item);
+			if (work && image && prior?.images?.[0]?.src !== image.src) void dispatchUpload({ kind: "work", title: item.title, id: item.id, font: target, url: location.origin + "/explore/" + item.id });
 			go(work ? "/dashboard/works" : "/dashboard", { viewTransition: true });
-			notify("已送審");
+			notify(work ? "作品已發佈" : "已送審");
 		} catch {
 			report("本機空間不足，請縮小圖片。");
 		}
@@ -316,7 +327,7 @@ function Submit({ type, slug }: { type: "案例" | "認領"; slug?: string }) {
 					<div className="line justify-end">
 						{preview && <button onClick={() => show(false)}>返回修改</button>}
 						<button className="pill ink" disabled={loading} onClick={send}>
-							{preview ? "送出審核" : "預覽"}
+							{preview ? (work ? "發佈作品" : "送出審核") : "預覽"}
 						</button>
 					</div>
 				</div>
@@ -342,6 +353,7 @@ function Avatar() {
 						canvas.getContext("2d")!.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 224, 224);
 						img.close();
 						save({ avatar: canvas.toDataURL("image/webp", 0.8) });
+						void dispatchUpload({ kind: "avatar" });
 					} catch {
 						notify("請使用 5 MB 內的 PNG、JPEG 或 WebP 圖片");
 					}

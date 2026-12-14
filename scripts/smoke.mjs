@@ -13,6 +13,7 @@ async function check(path, status = 200) {
 for (const [path, title] of Object.entries({
 	"/": "讓好字型",
 	"/fonts": "瀏覽字型",
+	"/status": "服務狀態",
 	"/docs/start": "快速開始",
 	"/docs/privacy": "資料與隱私",
 	"/dashboard/favorites": "我的收藏",
@@ -33,6 +34,7 @@ for (const [path, title] of Object.entries({
 	assert.ok(html.includes("<title>" + title), path);
 	assert.ok(html.includes('rel="canonical"'), path);
 	assert.doesNotMatch(html, /靜態原型|本機示範|體驗帳號/);
+	if (path === "/status") for (const label of ["CSS 分包", "指定字重", "按需載入", "指定文字切字"]) assert.ok(html.includes(label), label);
 	if (path === "/fonts") {
 		assert.ok((html.match(/<article/g) ?? []).length >= 100);
 		assert.ok(html.includes("取得字型"));
@@ -61,7 +63,7 @@ for (const [id, metric] of Object.entries(metrics)) {
 	assert.ok(metric.serviceWeights.length > 0, id);
 }
 for (const path of ["/ai/openai.svg", "/ai/v0.svg", "/ai/claude.svg", "/ai/scira.png"]) assert.match((await check(path)).headers.get("content-type"), /^image\//);
-for (const path of ["/admin", "/admin/fonts", "/admin/fonts/edit", "/admin/console"]) {
+for (const path of ["/admin", "/admin/fonts", "/admin/fonts/edit", "/admin/console", "/admin/users"]) {
 	assert.match(await (await check(path)).text(), /src="\/admin\/assets\//);
 }
 for (const id of ["island", "alley"]) {

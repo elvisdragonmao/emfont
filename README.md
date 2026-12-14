@@ -31,9 +31,17 @@ pnpm --filter @emfont/api preview
 - 從首頁直接進入字型目錄，或捲到咖啡館，點海報、菜單、公告和廁所指標。按 Esc 返回。咖啡機會連到字型載入文件。
 - 用 ⌘K 或 Ctrl+K 搜尋「芫荽」。第一項會把這兩個字放到所有字型試排。選擇字型結果則進入該套字的字樣冊。比較頁可搜尋加入字型、分別調整字重並疊印整句。分享時預設排除試排原文。
 - 收藏時可訪客登入或輸入 Email 取得 Gravatar 頭像。從「我的收藏」切換字型與設計作品，試開放和關閉分享。清單僅在目前瀏覽器的同一來源可見。
-- 在 `/explore/submit` 選擇一張作品圖片，點選標記位置、選字型或待辨識，預覽後送審。到 `/admin` 展開投稿，可要求補件或發布。已發布的作品會出現在這個瀏覽器的案例牆、字型頁和作者頁。
+- 在 `/explore/submit` 選擇一張作品圖片，點選標記位置、選字型或待辨識，預覽後直接發佈。作品會立即出現在此瀏覽器的探索和相關字型頁。後台審查進度獨立記錄，要求補件時也不會隱藏作品。
 - 在 /dashboard 新增與編輯字型專案，點選「查看」直接開啟 /fonts/:id。可記錄 GitHub Release 來源或手動指定字檔名稱。/dashboard/works 只列出投稿，書籤在探索頁的已收藏篩選。
 - 在帳號設定重設本機資料。試排設定存在 sessionStorage，帳號、收藏、圖片、補件、版本與管理操作存在 localStorage。帳號共用一份本機資料，沒有真實身分驗證、角色隔離、跨裝置分享或對外發信。
+
+## 團隊後台
+
+- `/admin` 在作品圖上查看字型標記。Go 會記錄已審查，退回補件則要先填寫原因。
+- `/admin/fonts` 提供搜尋、表格與個別設定。資料儲存在本機，直接影響瀏覽字型的篩選與詳情。
+- `/admin/users` 管理範例角色與停用狀態。這裡的角色只供操作展示，不能取代伺服器授權。
+- `/admin/console` 查看使用者及稿件統計、缺字回報和模擬轉檔工作。圖片 Webhook 預設關閉，啟用後在相同瀏覽器直接發出 HTTPS JSON POST，接收端需支援 CORS。設定保存在 localStorage，請勿使用正式環境的私密網址。
+- 事件包含 `event`、`time`、`kind`。測試為 `webhook.test`，新圖片為 `image.uploaded`。作品事件另外包含 `id`、`title`、`font` 和 `url`。不附圖檔，通知失敗不影響發佈。
 
 ## 架構
 
@@ -61,7 +69,7 @@ pnpm --filter @emfont/api preview
 
 - 目前包含 17 套字型的本機展示檔。為方便測試長列表，目錄重複顯示十輪。字型檔的授權與來源見各字型詳情及 `apps/web/public/type/*-OFL.txt`。程式授權見 LICENSE。
 - 預設樣張先使用小型子集，其他試排字元可觸發對應完整展示檔下載。缺字依這批 WOFF2 的 Unicode cmap 檢查，沒有判斷組字、連字或變體序列。CSS 選單只列出展示字檔與現有服務共同提供的字重，複製的樣式連至既有 font.emtech.cc。
-- apps/web/app/features/fonts/dates.json 記錄各個 WOFF2 字檔的 head.modified 日期。首頁的 30 MB 與 0.27 MB 是敘事示意。
+- packages/catalog/src/dates.json 記錄各個 WOFF2 字檔的 head.modified 日期。首頁的 30 MB 與 0.27 MB 是敘事示意。
 
 ### 整頁預覽的後端串接
 

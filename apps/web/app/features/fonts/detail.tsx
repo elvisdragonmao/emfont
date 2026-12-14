@@ -1,4 +1,4 @@
-import { family, font, published, useDemo, weights, type Font, type Project } from "@emfont/catalog";
+import { family, font, fontInfo, published, useDemo, weights, type Font, type Project } from "@emfont/catalog";
 import { CopyButton, Go } from "@emfont/ui";
 import { ArrowDown, Circle, X } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
@@ -10,7 +10,7 @@ import Missing from "../not-found";
 import { notify, trial } from "../state";
 import { Actions, Sample, Share, TrialBar, Weight, hex, missing, useMap } from "./common";
 import { Coverage } from "./coverage";
-import dates from "./dates.json";
+
 import { Install } from "./install";
 import "./type.css";
 export function loader({ params }: { params: { id?: string } }) {
@@ -78,13 +78,14 @@ function Book({ f, project }: { f?: Font; project?: Project }) {
 		[tracking, setTracking] = useState(String(spacing.tracking.initial));
 	const { text, size, set, compare } = trial(),
 		[w, weigh] = useState(!f || f.available.includes(400) ? 400 : f.min),
-		{ member, posts, edits, reports, save } = useDemo(),
+		{ member, posts, edits, metadata, reports, save } = useDemo(),
 		{ data, isError, refetch } = useMap(f),
 		lost = missing(data, text);
 	const [limit, more] = useState(4),
 		all = published(posts),
 		examples = all.filter(p => p.font === item.id),
 		versions = posts.filter(p => p.type === "版本" && p.target === item.id && p.state === "已公開");
+	const info = f ? fontInfo(f, metadata[f.id], edits[f.id]) : undefined;
 	const license = "/type/" + item.id + "-OFL.txt";
 	return (
 		<div className="bookPage">
@@ -113,12 +114,12 @@ function Book({ f, project }: { f?: Font; project?: Project }) {
 					<h1 style={{ fontFamily: typeface }}>{project?.name ?? item.name}</h1>
 					{f ? (
 						<small>
-							{f.id}　／　{f.kind}　／　{f.available.length} 種字重
+							{f.id}　／　{info?.kind.join("、")}　／　{f.available.length} 種字重
 						</small>
 					) : (
 						<small>版本　{item.version}</small>
 					)}
-					<p>{project?.description || (f && (edits[f.id] || f.note))}</p>
+					<p>{project?.description || info?.note}</p>
 					{f && (
 						<div className="line">
 							<Go className="pill" to={"/fonts/" + f.id + "/glyphs"}>
@@ -259,13 +260,13 @@ function Book({ f, project }: { f?: Font; project?: Project }) {
 				<ul className="facts">
 					<li>
 						<span>版本</span>
-						<b>{project?.version ?? "v" + item.version}</b>
+						<b>{project?.version ?? "v" + (info?.version ?? item.version)}</b>
 					</li>
 					{f && (
 						<>
 							<li>
 								<span>字檔最後更新</span>
-								<time>{dates[f.id]}</time>
+								<time>{info?.updated}</time>
 							</li>
 							<li>
 								<span>字重</span>
@@ -280,7 +281,7 @@ function Book({ f, project }: { f?: Font; project?: Project }) {
 							</li>
 							<li>
 								<span>專案來源</span>
-								<GithubLink href={f.repo} />
+								<GithubLink href={info?.repo ?? f.repo} />
 							</li>
 						</>
 					)}

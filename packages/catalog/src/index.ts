@@ -1,6 +1,10 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import type { FontInfo } from "./metadata";
 import metrics from "./metrics.json";
+import { deliver, type UploadEvent } from "./webhook";
+export * from "./metadata";
+export { endpoint } from "./webhook";
 function face(id: keyof typeof metrics, name: string, kind: string, author: string, slug: string, repo: string, note: string, min = 400, max = 400) {
 	// Only offer weights present in both the specimen file and the CSS service.
 	const { serviceWeights, ...info } = metrics[id];
@@ -76,10 +80,50 @@ export type Submission = {
 	note: string;
 	state: "待審" | "補件" | "已公開" | "失敗";
 	reply?: string;
+	review?: "待審" | "已審查" | "補件";
 	images?: [{ src: string; x: number; y: number }];
 };
+export function reviewState(p: Submission) {
+	if (p.type === "案例" && p.review) return p.review;
+	return p.state === "已公開" ? "已審查" : p.state;
+}
+export type Member = { id: string; name: string; role: "會員" | "設計師" | "管理員"; active: boolean };
 export const seed: Submission[] = [
-	{ id: "sample", type: "案例", title: "店內指標", target: "jfOpenHuninn", state: "待審", note: "字裡行間咖啡館", images: [{ src: "/cafe/preview/ddetail3.jpg", x: 50, y: 40 }] },
+	{
+		id: "avenue",
+		owner: "yu",
+		type: "案例",
+		title: "午後的街道",
+		target: "NotoSansTC",
+		state: "已公開",
+		review: "待審",
+		note: "把黑體排進騎樓，從對街看招牌的距離。",
+		images: [{ src: "/cafe/preview/dart0.jpg", x: 71, y: 46 }]
+	},
+	{
+		id: "chalkboard",
+		owner: "lin",
+		type: "案例",
+		title: "今天喝什麼",
+		target: "Iansui",
+		state: "已公開",
+		review: "待審",
+		note: "用手寫字排出櫃檯後方的每日菜單。",
+		images: [{ src: "/cafe/preview/dart1.jpg", x: 58, y: 36 }]
+	},
+	{
+		id: "brew",
+		owner: "ning",
+		type: "案例",
+		title: "一杯的刻度",
+		target: "NotoSerifTC",
+		state: "已公開",
+		review: "已審查",
+		note: "讓機器旁的一行宋體，記下今天的配方。",
+		images: [{ src: "/cafe/preview/dart2.jpg", x: 66, y: 64 }]
+	},
+
+	{ id: "sample", type: "案例", title: "店內指標", target: "jfOpenHuninn", state: "已公開", review: "待審", note: "字裡行間咖啡館", images: [{ src: "/cafe/preview/ddetail3.jpg", x: 50, y: 40 }] },
 	{ id: "return", type: "認領", target: "but-ko", title: "But Ko", state: "補件", note: "", reply: "請附上專案維護者連結。" }
 ];
 export type Project = {
@@ -94,6 +138,11 @@ export type Project = {
 	owner?: string;
 };
 type Model = {
+	members: Member[];
+	metadata: Record<string, FontInfo>;
+	webhook: string;
+	deliveries: { time: string; kind: string; result: string }[];
+
 	connections: Record<string, string>;
 	projects: Project[];
 	hash: string;
@@ -111,6 +160,17 @@ type Model = {
 	reports: string[];
 };
 const blank: Model = {
+	metadata: {},
+	webhook: "",
+	deliveries: [],
+	members: [
+		{ id: "yu", name: "周禾宇", role: "設計師", active: true },
+		{ id: "lin", name: "林沐", role: "會員", active: true },
+		{ id: "ning", name: "安寧", role: "管理員", active: true },
+		{ id: "sen", name: "森一", role: "會員", active: true },
+		{ id: "koi", name: "小鯉", role: "會員", active: false }
+	],
+
 	connections: {},
 	hash: "",
 	displayName: "",
@@ -138,7 +198,22 @@ export const useDemo = create<Model & { save: (data: Partial<Model>) => void; su
 );
 export const published = (posts: Submission[]) => [
 	...posts
-		.filter(p => p.type === "案例" && p.state === "已公開")
+		.filter(p => p.type === "案例" && !!p.images?.[0])
 		.map(p => ({ id: p.id, title: p.title, kind: p.target ? "讀者投稿" : "待辨識", font: p.target, note: p.note, image: "", photo: p.images?.[0] })),
 	...works.map(p => ({ ...p, photo: undefined }))
 ];
+
+export async function dispatchUpload(event: UploadEvent) {
+	const { webhook } = useDemo.getState();
+	if (!webhook) return;
+	let result: string;
+	try {
+		result = "已送達 · " + (await deliver(webhook, event));
+	} catch (error) {
+		result = error instanceof Error && error.message.startsWith("HTTP") ? error.message : "未確認送達";
+	}
+	const current = useDemo.getState();
+	if (current.webhook !== webhook) return;
+	const entry = { time: new Date().toISOString(), kind: { test: "測試", avatar: "頭像", work: "作品" }[event.kind], result };
+	current.save({ deliveries: [entry, ...current.deliveries].slice(0, 8) });
+}

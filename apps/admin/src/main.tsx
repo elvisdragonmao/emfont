@@ -1,164 +1,49 @@
-import { font, fonts, useDemo, type Submission } from "@emfont/catalog";
-import { Go, Head, Row } from "@emfont/ui";
-import { useState } from "react";
+import { reviewState, useDemo } from "@emfont/catalog";
+import { Go } from "@emfont/ui";
+import { ArrowUpRight, Pulse, SquaresFour, TextAa, Users } from "@phosphor-icons/react";
 import { createRoot } from "react-dom/client";
-import { createBrowserRouter, RouterProvider, useLocation, useSearchParams } from "react-router";
+import { createBrowserRouter, RouterProvider, useLocation } from "react-router";
+import { Edit, Families } from "./families";
+import { Review } from "./review";
 import "./style.css";
-const paths = [
-	["/", "團隊審核"],
-	["/fonts", "收錄字型"],
-	["/console", "系統管理"]
+import { Members, System } from "./system";
+const pages = [
+	{ to: "/", title: "內容審查", Icon: SquaresFour, View: Review },
+	{ to: "/fonts", title: "收錄字型", Icon: TextAa, View: Families },
+	{ to: "/users", title: "使用者管理", Icon: Users, View: Members },
+	{ to: "/console", title: "系統管理", Icon: Pulse, View: System }
 ];
 function Admin() {
-	const path = useLocation().pathname;
+	const path = useLocation().pathname.replace(/\/$/, "") || "/";
+	const count = useDemo(s => s.posts.filter(p => reviewState(p) === "待審").length);
+	const active = pages.find(p => p.to === path || path.startsWith(p.to + "/")) ?? pages[0];
+	const View = path === "/fonts/edit" ? Edit : active.View;
 	return (
-		<main className="wrap">
-			<div className="spread py-10">
-				<a href="/" className="line">
-					<img width="108" src="/cafe/logo.svg" alt="emfont" />
-					回到公開站 ↗
+		<main className="adminDesk">
+			<header>
+				<a href="/" className="logo">
+					<img src="/cafe/logo.svg" alt="emfont" width="106" /> <span>管理後台</span>
 				</a>
-				<small>團隊工作檯</small>
-			</div>
+				<a href="/" className="back">
+					回到公開站 <ArrowUpRight />
+				</a>
+			</header>
 			<div className="workspace">
-				<nav className="stack">
-					{paths.map(([to, title]) => (
-						<Go key={to} to={to} className={"pill " + (path === to ? "ink" : "")}>
+				<nav>
+					{pages.map(({ to, title, Icon }) => (
+						<Go key={to} to={to} aria-current={to === active.to ? "page" : undefined}>
+							<Icon size={19} />
 							{title}
+							{to === "/" && <small>{count}</small>}
 						</Go>
 					))}
 				</nav>
-				<div className="stack">
-					<Head title={paths.find(([to]) => to === path)?.[1] || "編輯收錄資料"} />
-					{path === "/fonts" ? <Families /> : path === "/fonts/edit" ? <Edit /> : path === "/console" ? <System /> : <Review />}
+				<div key={path} className="panel localChange">
+					<h1>{View === Edit ? "編輯字型" : active.title}</h1>
+					<View />
 				</div>
 			</div>
 		</main>
-	);
-}
-function Families() {
-	const { posts } = useDemo();
-	return (
-		<div>
-			{fonts.map(f => (
-				<Row key={f.id} title={f.name} meta={posts.find(p => p.type === "版本" && p.state === "已公開" && p.target === f.id)?.title || f.version} to={"/fonts/edit?id=" + f.id} />
-			))}
-		</div>
-	);
-}
-function Edit() {
-	const [q] = useSearchParams(),
-		f = font(q.get("id")) ?? fonts[0],
-		{ edits, save } = useDemo(),
-		[note, set] = useState(edits[f.id] || f.note),
-		[done, finish] = useState(false);
-	return (
-		<>
-			<h2>{f.name}</h2>
-			<textarea
-				aria-label="介紹"
-				value={note}
-				onChange={e => {
-					set(e.target.value);
-					finish(false);
-				}}
-			/>
-			<button
-				className="pill ink"
-				disabled={!note.trim()}
-				onClick={() => {
-					save({ edits: { ...edits, [f.id]: note } });
-					finish(true);
-				}}
-			>
-				{done ? "已儲存至本機" : "儲存介紹"}
-			</button>
-			<a href={"/fonts/" + f.id}>查看字型詳情 ↗</a>
-		</>
-	);
-}
-function System() {
-	const { posts, reports, reset } = useDemo();
-	return (
-		<>
-			<p>變更僅儲存在這台裝置。</p>
-			<p>
-				本機紀錄　{posts.length} 筆投稿　／　{reports.length} 筆缺字
-			</p>
-			<button
-				className="pill"
-				onClick={() => {
-					if (confirm("確定重設本機資料？")) reset();
-				}}
-			>
-				重設本機資料
-			</button>
-		</>
-	);
-}
-function Review() {
-	const { posts } = useDemo(),
-		[filter, set] = useState("待審"),
-		results = posts.filter(p => p.state === filter);
-	return (
-		<>
-			<div className="line">
-				{["待審", "補件", "失敗", "已公開"].map(name => (
-					<button key={name} className="pill" aria-pressed={filter === name} onClick={() => set(name)}>
-						{name} {posts.filter(p => p.state === name).length}
-					</button>
-				))}
-			</div>
-			{!results.length && <p>這個佇列目前是空的。</p>}
-			{results.map(p => (
-				<ReviewItem key={p.id} item={p} />
-			))}
-		</>
-	);
-}
-function ReviewItem({ item: p }: { item: Submission }) {
-	const { submit } = useDemo(),
-		[reason, set] = useState(p.reply || "");
-	function move(state: Submission["state"]) {
-		submit({ ...p, state, reply: state === "補件" ? reason : state === "失敗" ? "轉檔失敗，原版本未變更。" : "" });
-	}
-	return (
-		<details className="border-t border-stone-300 py-5">
-			<summary>
-				{p.type}　／　{p.title}　{font(p.target)?.name}
-			</summary>
-			<div className="stack py-8">
-				<p>{p.note}</p>
-				{p.images?.[0] && (
-					<figure>
-						<img src={p.images[0].src} alt={p.title} />
-						<figcaption>
-							{font(p.target)?.name || "待辨識"}　({p.images[0].x.toFixed(0)}%, {p.images[0].y.toFixed(0)}%)
-						</figcaption>
-					</figure>
-				)}
-				{p.state === "待審" ? (
-					<>
-						<input placeholder="補件原因" value={reason} onChange={e => set(e.target.value)} />
-						<div className="line">
-							<button disabled={!reason.trim()} className="pill" onClick={() => move("補件")}>
-								退回補件
-							</button>
-							{p.type === "版本" && <button onClick={() => move("失敗")}>處理失敗</button>}
-							<button className="pill ink" onClick={() => move("已公開")}>
-								通過並發布
-							</button>
-						</div>
-					</>
-				) : p.state === "失敗" ? (
-					<button onClick={() => move("待審")}>重試處理</button>
-				) : p.state === "已公開" ? (
-					<a href={p.type === "版本" ? "/fonts/" + p.target + "#versions" : p.type === "案例" ? "/explore/" + p.id : "/dashboard"}>查看結果 ↗</a>
-				) : (
-					<p>{p.reply}</p>
-				)}
-			</div>
-		</details>
 	);
 }
 useDemo.persist.rehydrate();

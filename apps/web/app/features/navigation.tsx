@@ -361,7 +361,18 @@ export function Login({ done }: { done: () => void }) {
 			const current = useDemo.getState();
 			const same = hash === current.hash;
 			const member = (same && current.displayName) || email.trim().split("@")[0].slice(0, 24) || "訪客";
-			current.save({ hash, member, displayName: member, avatar: same ? current.avatar : "" });
+			const existing = current.members.find(m => m.id === (hash || "guest"));
+			if (existing && !existing.active) {
+				notify("帳號已停用");
+				return;
+			}
+			current.save({
+				hash,
+				member,
+				displayName: member,
+				avatar: same ? current.avatar : "",
+				members: existing ? current.members : [...current.members, { id: hash || "guest", name: member, role: "會員", active: true }]
+			});
 			const { pending } = panel.getState();
 			if (pending) saveFont(pending);
 			openPanel();

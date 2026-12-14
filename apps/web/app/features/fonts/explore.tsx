@@ -1,31 +1,14 @@
-import { fonts, type Font } from "@emfont/catalog";
+import { filters, fontInfo, fonts, useDemo } from "@emfont/catalog";
 import { Dialog, Go } from "@emfont/ui";
 import { MagnifyingGlass, Rows, SlidersHorizontal, SquaresFour } from "@phosphor-icons/react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { trial } from "../state";
 import { useViewParams } from "../useViewParams";
 import { Actions, Sample, Share, TrialBar } from "./common";
-import languages from "./languages.json";
+
 import "./type.css";
-const filters = [
-	["分類", "category", "sans-serif", "serif", "cursive", "fantasy", "monospace"],
-	["標籤", "kind", "黑體", "像素", "楷體", "明體", "調和字", "手寫", "圓體", "宋體", "等寬", "復古", "印刷", "icon"],
-	["寄物室", "feature", "可變字型", "彩色字體"],
-	["語言", "lang", "繁中", "簡中", "日文", "韓文", "西文"]
-];
-function fields(f: Font): Record<string, string[]> {
-	const mono = f.id.includes("Mono"),
-		k = f.kind,
-		serif = ["宋體", "明體"].includes(k),
-		hand = ["手寫", "楷體"].includes(k);
-	return {
-		category: [serif ? "serif" : hand ? "cursive" : k === "像素" ? "fantasy" : "sans-serif", mono ? "monospace" : ""],
-		kind: [k, mono ? "等寬" : "", serif ? "印刷" : "", k === "像素" || k === "明體" ? "復古" : "", f.id === "ChironGoRoundTC" ? "調和字" : ""],
-		feature: [f.variable ? "可變字型" : "", f.color ? "彩色字體" : ""],
-		lang: languages[f.id]
-	};
-}
 export default function Explore() {
+	const metadata = useDemo(s => s.metadata);
 	const [params, update] = useViewParams(),
 		q = new URLSearchParams(params),
 		{ text, size } = trial(),
@@ -68,13 +51,13 @@ export default function Explore() {
 			(f.name + f.id + f.author).toLowerCase().includes(name.trim().toLowerCase()) &&
 			filters.every(([, key]) => {
 				const tags = q.getAll(key);
-				return !tags.length || tags.some(t => fields(f)[key].includes(t));
+				return !tags.length || tags.some(t => fontInfo(f, metadata[f.id])[key].includes(t));
 			})
 	);
 	if (sort === "name") selection.sort((a, b) => a.name.localeCompare(b.name, "zh-TW"));
 	if (sort === "count") selection.sort((a, b) => b.count - a.count);
 	const features = q.getAll("feature");
-	const noColorFonts = features.length === 1 && features[0] === "彩色字體" && !fonts.some(f => f.color);
+	const noColorFonts = features.length === 1 && features[0] === "彩色字體" && !fonts.some(f => fontInfo(f, metadata[f.id]).feature.includes("彩色字體"));
 	const rows = Array.from({ length: 10 }, () => selection).flat();
 	const sidebar = (
 		<div className="sideControl">

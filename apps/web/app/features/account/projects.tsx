@@ -233,7 +233,7 @@ export function MyWorks() {
 							<img src={p.images?.[0]?.src} alt={p.title} />
 							<span className="spread mt-4">
 								<strong>{p.title}</strong>
-								<small>{p.state}</small>
+								<small>{p.reply ? "待補件" : "已公開"}</small>
 							</span>
 						</button>
 						<div className="spread mt-2">
@@ -256,7 +256,7 @@ export function MyWorks() {
 								<figcaption>{font(active.target)?.name || "待辨識"}</figcaption>
 							</figure>
 						)}
-						{active.state === "已公開" && <Go to={"/explore/" + active.id}>查看公開作品 ↗</Go>}
+						<Go to={"/explore/" + active.id}>查看公開作品 ↗</Go>
 						<Go className="pill" to={"/explore/submit?edit=" + active.id}>
 							編輯作品
 						</Go>
