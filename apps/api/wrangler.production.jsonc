@@ -1,0 +1,41 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "emfont-production",
+	"account_id": "247e3a0e0c4b1d5d8ca405dfc0ffd2d0",
+	"main": "src/production.ts",
+	"compatibility_date": "2026-09-01",
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	"workers_dev": true,
+	"preview_urls": false,
+	"assets": {
+		"directory": "../web/build/client",
+		"html_handling": "drop-trailing-slash",
+		"binding": "ASSETS"
+	},
+	"vars": {
+		"SITE_URL": "https://emfont.com"
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "emfont-production",
+			"database_id": "17a8c81e-aba0-4d29-9312-3ca73a79234d",
+			"migrations_dir": "../../packages/db/migrations"
+		}
+	],
+	"r2_buckets": [
+		{
+			"binding": "FILES",
+			"bucket_name": "emfont-production-assets"
+		}
+	],
+	"triggers": {
+		"crons": ["*/5 * * * *"]
+	},
+	"routes": [
+		{
+			"pattern": "emfont.com/*",
+			"zone_name": "emfont.com"
+		}
+	]
+}

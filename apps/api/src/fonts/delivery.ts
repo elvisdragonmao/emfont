@@ -57,7 +57,7 @@ export function registerDelivery(app: Hono<Env>) {
 		const job = await published(c, family, weight);
 		return job ? response(c, job.outputKey + "/font.css", "text/css; charset=utf-8", !!c.req.query("version")) : c.notFound();
 	};
-	app.get("/css/:file", c => (c.req.param("file").endsWith(".css") ? css(c, c.req.param("file").slice(0, -4)) : c.notFound()));
+	app.get("/css/:file", c => css(c, c.req.param("file").replace(/\.css$/, "")));
 	app.get("/css/:family/:file", c => css(c, c.req.param("family"), c.req.param("file").replace(/\.css$/, "")));
 	app.get("/download/:family", async c => {
 		const job = await published(c, c.req.param("family"));

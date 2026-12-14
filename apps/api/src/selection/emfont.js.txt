@@ -5,6 +5,7 @@ function installEmfont(baseURL) {
 
 	class Emfont {
 		fonts = Object.create(null);
+		resolved = new Map();
 		faces = new Map();
 		styles = new Map();
 
@@ -23,7 +24,7 @@ function installEmfont(baseURL) {
 			const groups = new Map();
 
 			const add = (element, text) => {
-				if (!text) return;
+				if (!text || element.isContentEditable || element.closest("[data-emfont-ignore]")) return;
 				let variant;
 				for (let parent = element; parent && !variant; parent = parent.parentElement) {
 					for (const label of parent.classList) {
@@ -47,7 +48,7 @@ function installEmfont(baseURL) {
 				const useMin = !!config.forceMin || withoutMin !== variant;
 				const weight = this.weight(explicit || config.weight || style.fontWeight);
 				const declaredWeight = explicit || config.weight ? weight : null;
-				const name = explicit ? variant : variant + "-" + weight;
+				const name = explicit || !config.weight ? variant : variant + "-" + weight;
 				if (!groups.has(name)) groups.set(name, { name, variant, family, weight, declaredWeight, useMin, words: new Set([" "]) });
 				const group = groups.get(name);
 				for (const character of text) group.words.add(character);
@@ -73,7 +74,7 @@ function installEmfont(baseURL) {
 		}
 
 		addInput(input, add) {
-			if (input.type !== "hidden" && input.type !== "password") add(input, [input.placeholder, input.value].filter(Boolean).join(" "));
+			if (input.type !== "hidden" && input.type !== "password") add(input, input.placeholder);
 		}
 
 		weight(value) {
@@ -86,7 +87,8 @@ function installEmfont(baseURL) {
 			const loaded = new Set(this.fonts[name] || "");
 			const pending = [...words].filter(character => !config.cache || !loaded.has(character)).sort();
 			if (!pending.length) {
-				if (config.autoApply) this.apply(variant, family, declaredWeight, config);
+				const face = this.resolved.get(name);
+				if (config.autoApply && face) this.apply(variant, face.family, face.weight, config);
 				return { name, status: "skipped", reason: "Already loaded" };
 			}
 			try {
@@ -99,8 +101,10 @@ function installEmfont(baseURL) {
 				if (!reply.ok || data.status !== "success") throw new Error(data.message || "Font request failed");
 				const packs = data.packs || data.location.map(url => ({ url }));
 				const display = displayValues.has(config.fontDisplay) ? config.fontDisplay : "swap";
-				await Promise.all(packs.map(pack => this.loadFace(data.name, weight, display, pack)));
-				if (config.autoApply) this.apply(variant, data.name, declaredWeight, config);
+				const face = { family: data.cssFamily || data.name, weight: String(data.weight || declaredWeight || weight) };
+				await Promise.all(packs.map(pack => this.loadFace(face.family, face.weight, display, pack)));
+				this.resolved.set(name, face);
+				if (config.autoApply) this.apply(variant, face.family, face.weight, config);
 				this.fonts[name] = [...new Set([...(this.fonts[name] || ""), ...pending])].join("");
 				return { name, status: "fulfilled" };
 			} catch (error) {

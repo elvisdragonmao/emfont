@@ -2,7 +2,7 @@ import type { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import type { Bindings } from "../bindings";
-import { published } from "../fonts/delivery";
+import { cssFamily, published } from "../fonts/delivery";
 import { familyID } from "../fonts/validation";
 import sdk from "./emfont.js.txt";
 import { selectPacks, type Manifest, type Pack } from "./packs";
@@ -61,7 +61,18 @@ export function registerSelection(app: Hono<{ Bindings: Bindings }>) {
 		if (!build) return c.json(failure(503, "Font index is temporarily unavailable"), 503);
 		const selected = selectPacks(build.index, build.packs, words);
 		const packs = selected.packs.map(pack => ({ id: pack.id, url: new URL(`/fonts/${pack.hash}.woff2`, c.req.url).href, unicodeRange: pack.range }));
-		return c.json({ code: 200, status: "success", message: "", name: family, location: packs.map(pack => pack.url), packs, missing: selected.missing, weight: job.weight, version: job.version });
+		return c.json({
+			code: 200,
+			status: "success",
+			message: "",
+			name: family,
+			cssFamily: cssFamily(family),
+			location: packs.map(pack => pack.url),
+			packs,
+			missing: selected.missing,
+			weight: job.weight,
+			version: job.version
+		});
 	});
 	app.get("/emfont.js", c => c.body(`(${sdk.trim()})(${JSON.stringify(new URL(c.req.url).origin)});\n`, 200, { ...responseHeaders, "Content-Type": "text/javascript; charset=utf-8" }));
 	app.get("/emfont.min.js", c => {

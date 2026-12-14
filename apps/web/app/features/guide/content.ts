@@ -25,7 +25,7 @@ export const guides = [
 		"CSS 與字型 API",
 		"用字型 ID 和字重指定樣式",
 		"使用 /css/{family}.css?weight={weight} 載入字型。family 區分大小寫。源樣黑體 GenYoGothicTW 提供 400，辰宇落雁體 ChenYuLuoYan 提供 100，CSS 名稱為 EmfontInkThin。",
-		"GET /api/fonts/{family} 會回傳目前發布的字型名稱、CSS 名稱、字重、版本，以及 manifest、CSS、字碼索引和下載的路徑。GET /download/{family} 可下載目前的完整字型，也可用 API 回傳的下載路徑取得指定版本。"
+		"GET /api/fonts/{family} 會回傳目前發布的字型名稱、CSS 名稱、字重、版本，以及 manifest、CSS、字碼索引和下載的路徑。GET /download/{family} 可下載目前的完整字型。需要動態選包時，向 /g/{family} 傳送 JSON 格式的 POST 請求，在 words 欄位提供文字。回應的 packs 列出檔案網址與適用範圍，missing 列出缺字。"
 	],
 	[
 		"privacy",
@@ -36,6 +36,11 @@ export const guides = [
 	]
 ];
 export const privacySections = [
+	[
+		"delivery",
+		"字型分包",
+		"使用 CSS 時，瀏覽器自行比對字型範圍。使用 emfont.js 時，指定區塊的文字會先去重和排序，再傳給選包服務。程式略過可編輯文字與輸入欄位的值。請勿將動態選包套用於私人內容，可以使用 data-emfont-ignore 排除區塊。"
+	],
 	[
 		"library",
 		"收藏與投稿",

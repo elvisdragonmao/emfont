@@ -3,10 +3,11 @@ import { Dialog, Go } from "@emfont/ui";
 import { ArrowUpRight, CaretDown, List, MagnifyingGlass, Moon, Sun, X } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { AccountLogin } from "./account/login";
 import { GithubStars, projectUrl } from "./github";
 import { guides, links, nav, titles, tools } from "./guide/content";
 import { Architecture } from "./home/architecture";
-import { notify, openPanel, panel, saveFont, trial } from "./state";
+import { finishFavorite, logout, notify, openPanel, panel, production, trial } from "./state";
 const sections: Record<string, string[][]> = {
 	"/explore": [
 		["設計作品", "/explore"],
@@ -69,7 +70,8 @@ export function Header() {
 				)}
 				<button
 					onClick={() => {
-						useDemo.setState({ member: "" });
+						if (production) void logout().catch(() => notify("無法登出，請稍後再試。"));
+						else useDemo.setState({ member: "" });
 						close();
 					}}
 				>
@@ -345,7 +347,7 @@ export function Footer() {
 export function ProfileImage({ size = 32 }: { size?: number }) {
 	const { avatar, hash } = useDemo();
 	const [failed, fail] = useState("");
-	const src = avatar || (hash ? "https://gravatar.com/avatar/" + hash + "?s=224&d=mp" : "");
+	const src = avatar || (!production && hash ? "https://gravatar.com/avatar/" + hash + "?s=224&d=mp" : "");
 	if (!src || failed === src)
 		return (
 			<span className="profileFallback" style={{ width: size, height: size, fontSize: size * 0.59 }} aria-label="預設頭像">
@@ -355,6 +357,9 @@ export function ProfileImage({ size = 32 }: { size?: number }) {
 	return <img style={{ width: size, height: size }} referrerPolicy="no-referrer" className="rounded-full object-cover" src={src} onError={() => fail(src)} alt="目前頭像" />;
 }
 export function Login({ done }: { done: () => void }) {
+	return production ? <AccountLogin done={done} /> : <PreviewLogin done={done} />;
+}
+function PreviewLogin({ done }: { done: () => void }) {
 	const [name, set] = useState(""),
 		[busy, wait] = useState(false);
 	async function finish(email: string) {
@@ -382,7 +387,7 @@ export function Login({ done }: { done: () => void }) {
 				members: existing ? current.members : [...current.members, { id: hash || "guest", name: member, role: "會員", active: true }]
 			});
 			const { pending } = panel.getState();
-			if (pending) saveFont(pending);
+			if (pending) void finishFavorite(pending);
 			openPanel();
 			done();
 		} catch {
@@ -426,7 +431,7 @@ function Search() {
 		? [
 				{ to: "/fonts?view=list", name: "用「" + q + "」預覽所有字型" },
 				...results.filter(i => (i.to + i.name).toLowerCase().includes(q.toLowerCase())),
-				{ to: "/fonts/Iansui#try", name: "用芫荽檢查缺字" }
+				production ? { to: "/fonts/GenYoGothicTW#try", name: "用源樣黑體檢查缺字" } : { to: "/fonts/Iansui#try", name: "用芫荽檢查缺字" }
 			]
 		: links.slice(0, 6).map(([to, name]) => ({ to, name }));
 	function choose(i: number) {

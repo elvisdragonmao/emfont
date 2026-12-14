@@ -49,6 +49,23 @@ async function checkFont(id: string, stylesheet: string, weight: number, sample:
 	return family;
 }
 
+async function checkSelection(signal: AbortSignal, faces: FontFace[]) {
+	const family = "EmfontSelected";
+	const response = await fetch("/g/ChenYuLuoYan", { method: "POST", signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ words: " 臺灣" }) });
+	if (!response.ok) throw Error();
+	const result = await response.json();
+	if (!result.packs?.length || result.missing.length) throw Error();
+	for (const pack of result.packs) {
+		const url = new URL(pack.url);
+		if (url.origin !== location.origin || !/^\/fonts\/[a-f0-9]{64}\.woff2$/.test(url.pathname)) throw Error();
+		const face = new FontFace(family, "url(" + JSON.stringify(url.href) + ') format("woff2")', { unicodeRange: pack.unicodeRange, weight: "100" });
+		signal.throwIfAborted();
+		faces.push(face);
+		document.fonts.add(face);
+	}
+	await Promise.all(faces.map(f => f.load()));
+	return family;
+}
 const tests: Test[] = [
 	{ id: "api", label: "服務連線", detail: "/api/ready", group: "網站服務", probe: checkReady },
 	...fonts
@@ -59,13 +76,14 @@ const tests: Test[] = [
 			return {
 				id: f.id,
 				label: f.name,
-				detail: "正式字重 " + weight,
+				detail: "靜態 CSS · 字重 " + weight,
 				group: "字型自我測試",
 				text: sample,
 				weight,
 				probe: (signal: AbortSignal, faces: FontFace[]) => checkFont(f.id, fontStylesheet(f, weight), weight, sample, signal, faces)
 			};
-		})
+		}),
+	{ id: "selection", label: "動態選包", detail: "依文字選取已發布的字型包", group: "字型自我測試", weight: 100, text: "臺灣", probe: checkSelection }
 ];
 
 export function Status() {

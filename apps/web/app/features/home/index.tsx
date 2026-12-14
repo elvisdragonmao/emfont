@@ -54,7 +54,7 @@ export default function Home() {
 				<section id="cafe">
 					<article>
 						<h2>不必微軟正黑。</h2>
-						<p>emfont 收錄超過上百款免費的中日韓字體，多數可以用在網頁、海報，甚至商業專案。</p>
+						<p>從海報到菜單，挑一套喜歡的開源字型，放進你的網頁和商業專案。</p>
 						<p>有些話，值得用更好的字說，表達你最深的情感。</p>
 					</article>
 				</section>
@@ -66,7 +66,7 @@ export default function Home() {
 							你的網頁不用。
 						</h2>
 						<p>一套中文字型動輒上萬字、十幾 MB，但一個網頁通常只用到其中幾百個字。</p>
-						<p>emfont 只傳送頁面上真正用到的字，小到載入時幾乎感覺不到。</p>
+						<p>emfont 把字型分成小包，瀏覽器只需下載這一頁用到的那幾包。</p>
 						<p>挑一套喜歡的字，複製一行 CSS，其他交給我們。</p>
 						<Go className="under" to="/docs/loading">
 							字型如何載入？ ↗
