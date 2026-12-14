@@ -6,13 +6,24 @@ import { PACK_PLAN_HASH } from "../../../../packages/font-packs/src/index";
 import { getUser } from "../account";
 import type { Bindings } from "../bindings";
 import { queueFont } from "../fonts";
-import { familyID, validateSource, versionID } from "../fonts/validation";
-import { downloadFontAsset, fontExtension, fontLimit, latestFontRelease } from "./github";
+import { familyID, versionID } from "../fonts/validation";
+import { resolveRepository } from "../github/client";
+import { archiveFonts, downloadFontAsset, latestFontRelease, validateFile } from "./github";
+import { fontExtension, fontLimit } from "./zip";
 
 type Environment = { Bindings: Bindings };
 type Member = NonNullable<Awaited<ReturnType<typeof getUser>>>;
 type Status = "pending" | "approved" | "changes_requested" | "rejected";
-type FontSubmission = {
+type GithubBinding = {
+	github_repo_id: number | null;
+	github_installation_id: number | null;
+	github_release_id: number | null;
+	github_asset_id: number | null;
+	github_published_at: number | null;
+	github_asset_name: string | null;
+	github_zip_path: string | null;
+};
+type FontSubmission = GithubBinding & {
 	id: string;
 	account_id: string;
 	family_id: string;
@@ -40,7 +51,7 @@ type Claim = {
 
 const editableStates = ["pending", "changes_requested"];
 const fontCatalogFields = `s.id, s.family_id, s.name, s.version, s.weight, s.description, s.license_url, s.method, s.repository, s.release_tag,
-	s.filename, s.state, s.review_note, s.revision, s.job_id, s.created_at, s.updated_at,
+	s.filename, s.github_asset_name, s.github_zip_path, s.auto_update, s.sync_status, s.github_current AS can_toggle_sync, s.state, s.review_note, s.revision, s.job_id, s.created_at, s.updated_at,
 	j.state AS job_state, f.publishedVersion AS published_version`;
 const fontJoins = "LEFT JOIN conversion_jobs j ON j.id = s.job_id LEFT JOIN families f ON f.id = s.family_id";
 const claimCatalogFields = "s.id, s.author_slug, s.author_name, s.note, s.state, s.review_note, s.revision, s.created_at, s.updated_at";
@@ -110,6 +121,36 @@ async function familyFor(db: D1Database, rawId: string, accountId: string) {
 	return { id: prior?.id ?? rawId, author: null, weight: null };
 }
 
+async function checkSource(env: Bindings, account: Member, submission: FontSubmission) {
+	if (!account.githubId || !submission.repository || !submission.github_repo_id) throw new HTTPException(403, { message: "請先綁定 GitHub 並授權儲存庫。" });
+	const repo = await resolveRepository(env, account.githubId, submission.repository);
+	if (repo.id !== submission.github_repo_id) throw new HTTPException(403, { message: "已變更儲存庫，請重新投稿。" });
+	return repo.installationId;
+}
+
+async function toggleAutoUpdate(c: Context<Environment>, account: Member) {
+	const { autoUpdate, revision } = await readJson(c);
+	if (typeof autoUpdate !== "boolean" || !Number.isSafeInteger(revision)) throw new HTTPException(400, { message: "請提供自動更新設定與修訂版本。" });
+	const id = c.req.param("id");
+	const db = c.env.DB;
+	const condition = "id=? AND account_id=? AND revision=? AND state='approved' AND method='github' AND github_current=1";
+	const row = await db
+		.prepare("SELECT * FROM font_submissions WHERE " + condition)
+		.bind(id, account.id, revision)
+		.first<FontSubmission>();
+	if (!row) throw revised();
+	const installationId = autoUpdate ? await checkSource(c.env, account, row) : row.github_installation_id;
+	const result = await db
+		.prepare(
+			`UPDATE font_submissions SET auto_update=?, github_installation_id=?, github_next_check=0, github_failures=0, github_lease=NULL, sync_status=NULL, revision=revision+1, updated_at=?
+	WHERE ${condition} AND (?=0 OR EXISTS(SELECT 1 FROM accounts a JOIN github_installations g ON g.github_id=a.github_id WHERE a.id=font_submissions.account_id AND a.active=1 AND g.active=1 AND g.installation_id=?))`
+		)
+		.bind(Number(autoUpdate), installationId, Date.now(), id, account.id, revision, Number(autoUpdate), installationId)
+		.run();
+	if (!result.meta.changes) throw revised();
+	return c.json({ id, autoUpdate });
+}
+
 async function createSubmission(c: Context<Environment>, account: Member) {
 	const db = c.env.DB;
 	const form = await c.req.formData().catch(() => null);
@@ -120,16 +161,6 @@ async function createSubmission(c: Context<Environment>, account: Member) {
 	if (prior && (!editableStates.includes(prior.state) || String(prior.revision) !== form.get("revision"))) throw revised();
 	const family = await familyFor(db, text(form.get("family"), 80, "字型識別碼"), account.id);
 	if (prior && family.id !== prior.family_id) throw new HTTPException(400, { message: "補件時須沿用原有的字型識別碼。" });
-	const version = text(form.get("version"), 80, "版本");
-	if (!versionID.test(version)) throw new HTTPException(400, { message: "版本只能使用英數字、句點、連字號及底線，且須以英數字起首。" });
-	const duplicate = await db
-		.prepare(
-			`SELECT id FROM conversion_jobs WHERE family = ? AND version = ?
-		UNION ALL SELECT id FROM font_submissions WHERE account_id = ? AND family_id = ? AND version = ? AND state != 'rejected' AND id != ? LIMIT 1`
-		)
-		.bind(family.id, version, account.id, family.id, version, edit ?? "")
-		.first();
-	if (duplicate) throw new HTTPException(409, { message: "這個版本號已經使用過了。" });
 	const weight = Number(form.get("weight"));
 	if (!Number.isInteger(weight) || weight < 1 || weight > 1000 || (family.weight !== null && family.weight !== weight)) {
 		throw new HTTPException(400, { message: family.weight ? "本字型目前收錄的字重為 " + family.weight + "。" : "請填寫 1 到 1000 的整數字重。" });
@@ -141,22 +172,40 @@ async function createSubmission(c: Context<Environment>, account: Member) {
 	if (method !== "manual" && method !== "github") throw new HTTPException(400, { message: "請選擇字檔來源。" });
 	if (form.get("rightsConfirmed") !== "yes") throw new HTTPException(400, { message: "請確認字檔可依所附授權轉製及公開散布。" });
 
+	const autoUpdate = method === "github" && form.get("autoUpdate") === "1";
 	let repository: string | null = null,
 		releaseTag: string | null = null;
 	let filename: string;
 	let source: ArrayBuffer | undefined;
+	let binding: GithubBinding | null = null;
+	let version = "";
 	if (form.get("reuseSource") === "yes" && prior?.method === method) {
 		filename = prior.filename;
 		repository = prior.repository;
 		releaseTag = prior.release_tag;
+		if (method === "github") {
+			binding = { ...prior, github_installation_id: await checkSource(c.env, account, prior) };
+			version = prior.version;
+		}
 	} else if (method === "github") {
-		const release = await latestFontRelease(text(form.get("repository"), 140, "GitHub 儲存庫"), account.githubId);
+		const release = await latestFontRelease(c.env, text(form.get("repository"), 140, "GitHub 儲存庫"), account.githubId);
 		const asset = release.assets.find(item => String(item.id) === form.get("assetId"));
 		if (release.tag !== form.get("releaseTag") || !asset) throw new HTTPException(409, { message: "發行版本已更新，請重新載入並選擇字檔。" });
-		filename = asset.name;
+		const zipPath = text(form.get("zipPath"), 512, "ZIP 字檔路徑", false) || null;
+		filename = zipPath?.split("/").at(-1) ?? asset.name;
 		repository = release.repository;
 		releaseTag = release.tag;
-		source = await downloadFontAsset(release.repository, asset);
+		version = release.version;
+		binding = {
+			github_installation_id: release.installationId,
+			github_repo_id: release.repoId,
+			github_release_id: release.releaseId,
+			github_published_at: release.publishedAt,
+			github_asset_id: asset.id,
+			github_asset_name: asset.name,
+			github_zip_path: zipPath
+		};
+		source = await downloadFontAsset(release.repository, asset, zipPath);
 	} else {
 		const file = form.get("file");
 		if (!file || typeof file === "string" || !fontExtension.test(file.name) || file.name.length > 200 || !file.size || file.size > fontLimit) {
@@ -164,35 +213,58 @@ async function createSubmission(c: Context<Environment>, account: Member) {
 		}
 		filename = file.name;
 		source = await file.arrayBuffer();
+		validateFile(source, filename);
 	}
-	if (source) {
-		let format: string;
-		try {
-			format = validateSource(source);
-		} catch {
-			throw new HTTPException(400, { message: "字檔格式不完整，請確認原始的 TTF 或 OTF 檔案可以正常開啟。" });
-		}
-		if (!filename.toLowerCase().endsWith("." + format)) throw new HTTPException(400, { message: "字檔的副檔名與實際格式不同。" });
-	}
+	if (method === "manual") version = text(form.get("version"), 80, "版本");
+	if (!versionID.test(version)) throw new HTTPException(400, { message: "版本只能使用英數字、句點、連字號及底線，且須以英數字起首。" });
+	const duplicate = await db
+		.prepare(
+			`SELECT id FROM conversion_jobs WHERE family = ? AND version = ?
+		UNION ALL SELECT id FROM font_submissions WHERE account_id = ? AND family_id = ? AND version = ? AND state != 'rejected' AND id != ? LIMIT 1`
+		)
+		.bind(family.id, version, account.id, family.id, version, edit ?? "")
+		.first();
+	if (duplicate) throw new HTTPException(409, { message: "這個版本號已經使用過了。" });
 	const id = prior ? prior.id : crypto.randomUUID();
 	const sourceKey = source ? "submissions/" + id + "/" + crypto.randomUUID() : prior && prior.source_key;
 	if (!sourceKey) throw new HTTPException(400, { message: "請選擇字檔。" });
 
 	if (source) await c.env.FILES.put(sourceKey, source, { httpMetadata: { contentType: "application/octet-stream" } });
 	const now = Date.now();
-	const values = [name, version, weight, description, licenseUrl, method, repository, releaseTag, filename, sourceKey];
+	const values = [
+		name,
+		version,
+		weight,
+		description,
+		licenseUrl,
+		method,
+		repository,
+		releaseTag,
+		filename,
+		sourceKey,
+		binding?.github_repo_id ?? null,
+		binding?.github_installation_id ?? null,
+		binding?.github_release_id ?? null,
+		binding?.github_asset_id ?? null,
+		binding?.github_published_at ?? null,
+		binding?.github_asset_name ?? null,
+		binding?.github_zip_path ?? null,
+		Number(autoUpdate)
+	];
 	const statement = prior
 		? db
 				.prepare(
 					`UPDATE OR IGNORE font_submissions SET name = ?, version = ?, weight = ?, description = ?, license_url = ?, method = ?,
-			repository = ?, release_tag = ?, filename = ?, source_key = ?, state = 'pending', review_note = '', reviewer_id = NULL, revision = revision + 1, updated_at = ?
+			repository = ?, release_tag = ?, filename = ?, source_key = ?,
+			github_repo_id=?, github_installation_id=?, github_release_id=?, github_asset_id=?, github_published_at=?, github_asset_name=?,github_zip_path=?,auto_update=?,sync_status=NULL, state = 'pending', review_note = '', reviewer_id = NULL, revision = revision + 1, updated_at = ?
 			WHERE id = ? AND account_id = ? AND state IN ('pending', 'changes_requested') AND revision = ?`
 				)
 				.bind(...values, now, id, account.id, prior.revision)
 		: db
 				.prepare(
 					`INSERT INTO font_submissions (name, version, weight, description, license_url, method, repository, release_tag, filename, source_key,
-			id, account_id, family_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`
+			github_repo_id, github_installation_id, github_release_id, github_asset_id, github_published_at, github_asset_name, github_zip_path, auto_update,
+			id, account_id, family_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`
 				)
 				.bind(...values, id, account.id, family.id, now, now);
 
@@ -344,10 +416,20 @@ export function registerSubmission(app: Hono<Environment>) {
 	app.get(
 		"/api/me/font-release",
 		memberOnly(async (c, account) => {
-			const { repository, tag, assets } = await latestFontRelease(c.req.query("repository") ?? "", account.githubId);
-			return c.json({ repository, tag, assets: assets.map(({ id, name, size }) => ({ id, name, size })) });
+			const { repository, tag, assets, version } = await latestFontRelease(c.env, c.req.query("repository") ?? "", account.githubId);
+			return c.json({ repository, tag, version, assets: assets.map(({ id, name, size }) => ({ id, name, size })) });
 		})
 	);
+	app.get(
+		"/api/me/font-archive",
+		memberOnly(async (c, account) => {
+			const release = await latestFontRelease(c.env, c.req.query("repository") ?? "", account.githubId);
+			const asset = release.assets.find(item => String(item.id) === c.req.query("assetId"));
+			if (release.tag !== c.req.query("releaseTag") || !asset) throw revised();
+			return c.json({ files: await archiveFonts(release.repository, asset) });
+		})
+	);
+	app.post("/api/me/font-submissions/:id/auto-update", jsonLimit, memberOnly(toggleAutoUpdate));
 	app.post("/api/me/font-submissions", uploadLimit, memberOnly(createSubmission));
 	app.put("/api/me/font-submissions/:id", uploadLimit, memberOnly(createSubmission));
 	app.put("/api/me/author-claims/:slug", jsonLimit, memberOnly(createClaim));

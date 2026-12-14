@@ -1,43 +1,97 @@
 import { HTTPException } from "hono/http-exception";
+import type { Bindings } from "../bindings";
+import { sha256, validateSource, versionID } from "../fonts/validation";
+import { githubGet, resolveRepository } from "../github/client";
+import { extractFont, fontExtension, fontLimit, listFonts } from "./zip";
 
-export const fontLimit = 32 * 1024 * 1024;
-export const fontExtension = /\.(ttf|otf)$/i;
-const repositoryName = /^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/;
-const apiHeaders = { "User-Agent": "emfont", Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
-type Asset = { id: number; name: string; size: number; browser_download_url: string; state: string };
+export type Asset = { id: number; name: string; size: number; browser_download_url: string; state: string; digest?: string | null };
+type Release = { id: number; published_at: string; draft: boolean; prerelease: boolean; tag_name: string; assets: Asset[] };
+export const isArchive = (asset: Asset) => /\.zip$/i.test(asset.name);
 
-async function github<T>(path: string): Promise<T> {
-	let response: Response;
-	try {
-		response = await fetch("https://api.github.com" + path, { headers: apiHeaders, redirect: "manual", signal: AbortSignal.timeout(10000) });
-	} catch {
-		throw new HTTPException(502, { message: "目前無法連線到 GitHub。" });
-	}
-	if (response.status === 404) throw new HTTPException(404, { message: "找不到這個公開儲存庫或正式發行版本。" });
-	if (response.status === 429 || response.status === 403) throw new HTTPException(503, { message: "GitHub 暫時限制查詢，請稍後再試。" });
-	if (!response.ok) throw new HTTPException(502, { message: "GitHub 無法提供發行資料。" });
-	return response.json<T>();
+export function releaseVersion(tag: string) {
+	if (!versionID.test(tag)) throw new HTTPException(400, { message: "Release 標籤須以英數字起首，限用英數字、句點、連字號及底線，最多 80 字元。" });
+	return tag;
 }
 
-export async function latestFontRelease(repository: string, githubId: string | null) {
+export async function latestFontRelease(env: Bindings, repository: string, githubId: string | null) {
 	if (!githubId) throw new HTTPException(403, { message: "請先在帳號設定連結 GitHub。" });
-	if (!repositoryName.test(repository) || [".", ".."].includes(repository.split("/")[1])) {
-		throw new HTTPException(400, { message: "請選擇有效的 GitHub 儲存庫。" });
-	}
-	const repo = await github<{ private: boolean; full_name: string; owner: { id: number } }>("/repos/" + repository);
-	if (repo.private || String(repo.owner.id) !== githubId || !repositoryName.test(repo.full_name)) {
-		throw new HTTPException(403, { message: "請使用已連結 GitHub 帳號所擁有的公開儲存庫。" });
-	}
-	const release = await github<{ draft: boolean; prerelease: boolean; tag_name: string; assets: Asset[] }>("/repos/" + repo.full_name + "/releases/latest");
-	if (release.draft || release.prerelease) throw new HTTPException(404, { message: "找不到正式發行版本。" });
+	const repo = await resolveRepository(env, githubId, repository);
+	const release = await githubGet<Release>("/repos/" + repo.full_name + "/releases/latest", repo.token);
+	const publishedAt = Date.parse(release.published_at);
+	if (release.draft || release.prerelease || !Number.isSafeInteger(release.id) || !Number.isFinite(publishedAt)) throw new HTTPException(404, { message: "找不到正式發行版本。" });
 	return {
 		repository: repo.full_name,
+		repoId: repo.id,
+		installationId: repo.installationId,
+		releaseId: release.id,
+		publishedAt,
 		tag: release.tag_name,
-		assets: release.assets.filter(asset => asset.state === "uploaded" && fontExtension.test(asset.name) && asset.name.length <= 200 && asset.size > 0 && asset.size <= fontLimit)
+		version: releaseVersion(release.tag_name),
+		assets: release.assets.filter(
+			asset =>
+				Number.isSafeInteger(asset.id) && asset.state === "uploaded" && (fontExtension.test(asset.name) || isArchive(asset)) && asset.name.length <= 200 && asset.size > 0 && asset.size <= fontLimit
+		)
 	};
 }
 
-export async function downloadFontAsset(repository: string, asset: Asset): Promise<ArrayBuffer> {
+function match<T>(items: T[], name: (item: T) => string, previous: string, previousTag: string, newTag: string) {
+	const exact = items.find(item => name(item) === previous);
+	if (exact) return exact;
+	if (!versionID.test(previousTag) || !versionID.test(newTag)) return;
+	const candidates = new Set<string>();
+	for (const [from, to] of [
+		[previousTag, newTag],
+		[previousTag.replace(/^v/i, ""), newTag.replace(/^v/i, "")]
+	]) {
+		if (!from || !/^\d/.test(from.replace(/^v/i, ""))) continue;
+		const pattern = new RegExp("(?<![0-9])" + from.replaceAll(".", "\\.") + "(?![0-9])", "g");
+		candidates.add(previous.replace(pattern, to));
+	}
+	const possible = items.filter(item => candidates.has(name(item)));
+	return possible.length === 1 ? possible[0] : undefined;
+}
+export function matchingAsset(assets: Asset[], filename: string, previousTag: string, newTag: string) {
+	return match(assets, a => a.name, filename, previousTag, newTag);
+}
+export function validateFile(source: ArrayBuffer, filename: string) {
+	let format: string;
+	try {
+		format = validateSource(source);
+	} catch {
+		throw new HTTPException(400, { message: "字檔格式不完整，請確認原始的 TTF 或 OTF 檔案可以正常開啟。" });
+	}
+	if (!filename.toLowerCase().endsWith("." + format)) throw new HTTPException(400, { message: "字檔的副檔名與實際格式不同。" });
+}
+
+export async function archiveFonts(repository: string, asset: Asset) {
+	if (!isArchive(asset)) throw new HTTPException(400, { message: "請選擇 ZIP 檔案。" });
+	return listFonts(await fetchAsset(repository, asset));
+}
+
+export async function downloadFontAsset(repository: string, asset: Asset, zipPath?: string | null) {
+	if (isArchive(asset) !== Boolean(zipPath)) throw new HTTPException(400, { message: "請選擇正確的字檔。" });
+	const bytes = await fetchAsset(repository, asset);
+	const source = zipPath ? await extractFont(bytes, zipPath) : bytes;
+	validateFile(source, zipPath || asset.name);
+	return source;
+}
+
+export async function resolveUpdate(
+	release: Awaited<ReturnType<typeof latestFontRelease>>,
+	prior: { github_asset_name: string | null; github_zip_path: string | null; filename: string; release_tag: string }
+) {
+	const asset = matchingAsset(release.assets, prior.github_asset_name ?? prior.filename, prior.release_tag, release.tag);
+	if (!asset || isArchive(asset) !== Boolean(prior.github_zip_path)) return null;
+	if (!prior.github_zip_path) return { asset, zipPath: null, filename: asset.name, source: await downloadFontAsset(release.repository, asset) };
+	const bytes = await fetchAsset(release.repository, asset);
+	const file = match(listFonts(bytes), item => item.path, prior.github_zip_path, prior.release_tag, release.tag);
+	if (!file) return null;
+	const source = await extractFont(bytes, file.path);
+	validateFile(source, file.path);
+	return { asset, zipPath: file.path, filename: file.path.split("/").at(-1)!, source };
+}
+
+async function fetchAsset(repository: string, asset: Asset): Promise<ArrayBuffer> {
 	let url = new URL(asset.browser_download_url);
 	if (url.origin !== "https://github.com" || !url.pathname.toLowerCase().startsWith("/" + repository.toLowerCase() + "/releases/download/") || url.username || url.password) {
 		throw new HTTPException(502, { message: "GitHub 回傳的字檔網址無效。" });
@@ -68,7 +122,10 @@ export async function downloadFontAsset(repository: string, asset: Asset): Promi
 				source.set(chunk.value, offset);
 				offset += chunk.value.byteLength;
 			}
-			if (offset === source.length) return source.buffer;
+			if (offset === source.length) {
+				if (asset.digest?.startsWith("sha256:") && asset.digest !== "sha256:" + (await sha256(source.buffer))) break;
+				return source.buffer;
+			}
 			break;
 		}
 	} catch {
