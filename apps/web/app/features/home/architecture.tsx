@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from "react";
 
 const dimensions = [
 	[1042, 704],
-	[1126, 932],
-	[1438, 1036],
+	[1126, 1070],
+	[736, 1068],
 	[451, 974],
 	[796, 688],
 	[1199, 340]

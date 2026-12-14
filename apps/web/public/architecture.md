@@ -14,7 +14,7 @@ flowchart TB
   api <-->|帳號、目錄、公開版本與任務| db[("D1")]
   api <-->|原始檔、圖片與產物| r2[("R2")]
   vm["VM · Rust Runner"] <-->|HTTP · 領件、下載、上傳、回報| api
-  api <-->|帳號綁定、手動查詢最新 Release| gh["GitHub"]
+  api <-->|帳號綁定、Release 事件與定期核對| gh["GitHub App"]
   api -->|登入驗證碼| mail["Mailtrap"]
   api -->|新作品、換圖與系統錯誤| hook["Discord Webhook"]
 ```
@@ -29,7 +29,7 @@ sequenceDiagram
   participant W as Worker
   participant D as D1
   participant M as Mailtrap
-  participant G as GitHub
+  participant G as GitHub App
   alt Email 驗證碼
     U->>W: 申請驗證碼
     W->>D: 保存驗證資訊與有效期限
@@ -48,45 +48,38 @@ sequenceDiagram
   opt 綁定 GitHub 供字型投稿
     U->>G: 授權連結帳號
     G-->>W: OAuth 回呼
-    W->>D: 保存綁定資訊
+    W->>D: 保存帳號綁定
+    U->>G: 安裝 App 並授權選定的公開儲存庫
+    G-->>W: 回傳安裝資訊
+    W->>D: 核對本人安裝並保存關聯
   end
 ```
 
-會員能投稿作品、提交字型和申請作者認領。管理員才能進入管理 API。首次以 Email 驗證身份後可新增 Passkey。GitHub 綁定用於選擇本人公開儲存庫，登入仍使用 Email 驗證碼或 Passkey。頭像預設使用 Gravatar，自訂頭像存放於 R2。
+會員能投稿作品、提交字型和申請作者認領。管理員才能進入管理 API。首次以 Email 驗證身份後可新增 Passkey。投稿時可選本人擁有且已授權 GitHub App 的公開儲存庫。帳號登入使用 Email 驗證碼或 Passkey。頭像預設使用 Gravatar，自訂頭像存放於 R2。
 
 ## 03　字型投稿、轉換與發版
 
 ```mermaid
-sequenceDiagram
-  participant A as 字型作者
-  participant G as GitHub
-  participant W as Worker
-  participant D as D1
-  participant R as R2
-  participant V as VM Runner
-  alt 手動上傳
-    A->>W: 字型資料、版本號及 TTF 或 OTF
-  else 已綁定 GitHub
-    A->>W: 選擇本人的公開儲存庫
-    W->>G: 按需查詢最新正式 Release
-    A->>W: 選擇其中一份 TTF 或 OTF 附件並送審
-    W->>G: 重新核對 Release 並取得附件
-  end
-  W->>R: 保存待審原始檔
-  W->>D: 建立待審投稿
-  W->>D: 管理員核准後建立轉換任務
-  V->>W: 驗證身分並領件
-  W->>D: 核發租約並記錄工作狀態
-  V->>W: 以租約下載原始檔與分包規則
-  W->>R: 取得原始檔與規則
-  W-->>V: 傳回轉換所需檔案
-  V->>V: 用 HarfBuzz 分包，預先壓縮 WOFF2
-  V->>W: 續租並上傳分包、CSS 與索引
-  W->>R: 核對後寫入產物
-  W->>D: 完成任務後切換公開版本
+flowchart TB
+  manual["手動上傳 TTF 或 OTF"] --> review["Worker · 儲存待審版本"]
+  first["選擇已安裝 App 的本人公開儲存庫"] -->|最新正式 Release| choose["選一份 TTF 或 OTF，可從 ZIP 取出"]
+  choose --> review
+  event["已選擇自動更新"] -->|Release Webhook 或每 12 小時核對| check["Worker · 比對新版與已發布版"]
+  check -->|授權、字集或樣式有風險| review
+  check -->|通過檢查| queue["D1 · 排入轉換佇列"]
+  review -->|管理員核准| queue
+  queue --> api["Worker · 核發租約、核對產物"]
+  api <-->|原始檔、規則、產物| store[("R2")]
+  api <-->|領件、下載、上傳與回報| runner["Rust Runner · 分包與 WOFF2 壓縮"]
+  api -->|完整產物就緒| published["D1 · 切換公開版本"]
+  api -->|轉換或驗證失敗| prior["繼續提供已發布版本"]
 ```
 
-GitHub 只在使用者選取儲存庫並提交時讀取最新正式 Release，僅接受可單獨下載的 TTF 或 OTF 附件。補件或拒絕的投稿不進入轉換佇列。Runner 的原始檔下載與產物上傳都走 Worker API，由 Worker 存取 R2。轉換失敗會重試或顯示失敗狀態，已發布的上一版可以繼續使用。
+首次投稿須經管理員審核。可選最新正式 Release 的 TTF 或 OTF 附件，也可從 ZIP 選一份 TTF 或 OTF。附件與解出的字檔各以 32 MiB 為上限。
+
+選擇自動更新後，Release Webhook 會觸發檢查，排程每 12 小時核對一次。Worker 比對新版與已發布版本的內嵌授權和著作權、字型名稱、樣式、原有字集及排版資料。通過的新版自動排入轉換佇列，有風險的版本交由管理員審核。來源無法核對、審查未完成或轉換失敗時，繼續提供已發布版本。
+
+Runner 的原始檔下載與產物上傳都走 Worker API，由 Worker 存取 R2。
 
 ## 04　靜態字型與動態載入
 
@@ -139,4 +132,4 @@ flowchart LR
 ## 正式版試營運
 
 - 首批提供源樣黑體 400 與辰宇落雁體 100。其餘字型待首批流程驗收後分批上架。
-- Email 驗證碼、GitHub 綁定與 Discord 通知已接入 Worker 程式，正式站須分別設定 Mailtrap、GitHub OAuth 和 Discord 憑證後才能使用。
+- Email 驗證碼、GitHub App 投稿與更新、Discord 通知分別取決於正式站的 Mailtrap、GitHub App 和 Discord 設定。
