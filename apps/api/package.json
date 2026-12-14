@@ -9,6 +9,7 @@
 	},
 	"dependencies": {
 		"@emfont/db": "workspace:*",
+		"@simplewebauthn/server": "^13.3.3",
 		"hono": "^4",
 		"react-router": "7.18.7"
 	},
