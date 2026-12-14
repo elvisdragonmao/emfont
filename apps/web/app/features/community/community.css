@@ -543,3 +543,13 @@
 		font-size: 14px;
 	}
 }
+
+@media (min-width: 761px) and (min-height: 520px) {
+	.works-detail > div:first-child > .print {
+		width: min(100%, calc((100dvh - 180px) * var(--art-ratio)));
+	}
+	.works-detail > div:first-child > img,
+	.works-detail figure img {
+		max-height: calc(100dvh - 180px);
+	}
+}

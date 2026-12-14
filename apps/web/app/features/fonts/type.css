@@ -30,7 +30,7 @@
 	gap: 16px;
 	white-space: nowrap;
 }
-.adjust input {
+.adjust input[type="range"] {
 	width: clamp(70px, 10vw, 150px);
 }
 .adjust button svg {
@@ -475,7 +475,7 @@ main.wrap:has(.catalogue, .gallery-head) {
 		font-size: 13px;
 		min-height: 38px;
 	}
-	.adjust input {
+	.adjust input[type="range"] {
 		width: 18vw;
 	}
 	.adjust .pill svg {
@@ -524,9 +524,6 @@ main.wrap:has(.catalogue, .gallery-head) {
 	.mode-grid .marks button {
 		width: 37px;
 		height: 37px;
-	}
-	.bookPage section#examples .pins {
-		columns: 2;
 	}
 }
 
@@ -625,7 +622,13 @@ main.wrap:has(.catalogue, .gallery-head) {
 	contain-intrinsic-block-size: auto 135px;
 }
 #examples .pins {
-	columns: 5;
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	max-width: 1000px;
+	align-items: start;
+}
+#examples article {
+	min-width: 0;
 }
 #designer h2 {
 	font: 500 16px system-ui;
@@ -644,15 +647,13 @@ main.wrap:has(.catalogue, .gallery-head) {
 		grid-template-columns: repeat(4, 1fr);
 	}
 }
-@media (max-width: 950px) {
+@media (max-width: 760px) {
 	#examples .pins {
-		columns: 3;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		column-gap: 12px;
 	}
 }
 @media (max-width: 650px) {
-	#examples .pins {
-		columns: 2;
-	}
 	.catalogue .adjust {
 		gap: 6px;
 	}
@@ -662,7 +663,7 @@ main.wrap:has(.catalogue, .gallery-head) {
 		font-size: 13px;
 		gap: 5px;
 	}
-	.catalogue .adjust input {
+	.catalogue .adjust input[type="range"] {
 		flex: 1;
 		min-width: 32px;
 		width: 0;

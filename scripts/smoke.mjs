@@ -14,6 +14,10 @@ for (const [path, title] of Object.entries({
 	"/": "讓好字型",
 	"/fonts": "瀏覽字型",
 	"/docs/start": "快速開始",
+	"/docs/privacy": "資料與隱私",
+	"/dashboard/favorites": "我的收藏",
+	"/dashboard/fonts/new": "新增字型",
+	"/designer": "設計師",
 	"/blog/typesetting": "把一頁書",
 	"/blog/tags": "黑體",
 	"/blog/first": "從一個",
@@ -29,7 +33,13 @@ for (const [path, title] of Object.entries({
 	assert.ok(html.includes("<title>" + title), path);
 	assert.ok(html.includes('rel="canonical"'), path);
 	assert.doesNotMatch(html, /靜態原型|本機示範|體驗帳號/);
-	if (path === "/fonts") assert.ok((html.match(/<article/g) ?? []).length >= 100);
+	if (path === "/fonts") {
+		assert.ok((html.match(/<article/g) ?? []).length >= 100);
+		assert.ok(html.includes("取得字型"));
+	}
+	if (path === "/docs/privacy") assert.ok(html.includes("保存與清除"));
+	if (path === "/tree") assert.match(html, /class="rootFace"[^>]*href="\/fonts\/NotoSansTC"/);
+	if (path === "/designer/but-ko") assert.ok(html.includes("字型作品") && html.includes("設計作品"));
 	if (path === "/docs/start") assert.ok(html.includes("複製頁面") && html.includes("在 GitHub 編輯"));
 	if (path === "/blog/typesetting") for (const tag of ["h1", "h2", "h3", "h4", "h5", "h6", "table", "blockquote", "figure", "details"]) assert.ok(html.includes("<" + tag), tag);
 
@@ -39,7 +49,8 @@ for (const [id, metric] of Object.entries(metrics)) {
 	const html = await (await check("/fonts/" + id)).text();
 	assert.ok(html.includes('id="license"') && html.includes('id="use"'), id);
 	assert.ok(html.includes("詳細資訊") && html.includes('class="bookNav"'), id);
-	assert.doesNotMatch(html, /id="(measure|pair)"/);
+	assert.doesNotMatch(html, /id="(measure|pair)"|其他字型的作品|<a [^>]*class="typeWall"/);
+	assert.ok(html.includes("網頁字重") && html.includes("試排文字"), id);
 	const cmap = await (await check("/type/" + id + ".txt")).text();
 	assert.equal(new Set(cmap).size, metric.count, id);
 	assert.ok(cmap.includes("永"), id);

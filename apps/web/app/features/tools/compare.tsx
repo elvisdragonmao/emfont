@@ -106,8 +106,8 @@ function Overlay({ layers, text }: { layers: { f: Font; weight: number; color: s
 				</span>
 			))}
 			{!layers.length && (
-				<button className="pill" onClick={() => trial.setState({ compare: ["Iansui", "NotoSerifTC"] })}>
-					加入芫荽與思源宋體
+				<button className="pill" onClick={() => trial.setState({ compare: ["Iansui", "NotoSerifTC", "NotoSansTC"] })}>
+					比較芫荽、思源宋體與思源黑體
 				</button>
 			)}
 		</div>

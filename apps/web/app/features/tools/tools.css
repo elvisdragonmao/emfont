@@ -89,6 +89,9 @@
 	border-radius: 24px;
 	isolation: isolate;
 }
+.overlayType button {
+	white-space: normal;
+}
 .overlayType span {
 	position: absolute;
 	font-size: 100px;

@@ -47,6 +47,8 @@
 	background: var(--tint);
 }
 .installWeights input {
+	width: 15px;
+	height: 15px;
 	accent-color: var(--ink);
 }
 .install pre {
@@ -58,6 +60,7 @@
 	overflow-wrap: anywhere;
 }
 dialog.installDrawer {
+	white-space: normal;
 	position: fixed;
 	inset: 0 0 0 auto;
 	margin: 0;
