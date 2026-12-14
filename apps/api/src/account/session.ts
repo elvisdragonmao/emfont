@@ -1,0 +1,80 @@
+import type { Context } from "hono";
+import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import type { Bindings } from "../bindings";
+
+export type AccountContext = Context<{ Bindings: Bindings }>;
+export type User = {
+	id: string;
+	email: string;
+	name: string;
+	role: "member" | "admin";
+	avatar: string;
+	githubId: string | null;
+	githubLogin: string | null;
+};
+const sessionName = "__Host-emfont";
+const cookie = { httpOnly: true, secure: true, sameSite: "Lax", path: "/" } as const;
+const encode = (bytes: Uint8Array) =>
+	btoa(String.fromCharCode(...bytes))
+		.replaceAll("+", "-")
+		.replaceAll("/", "_")
+		.replaceAll("=", "");
+export const nonce = () => encode(crypto.getRandomValues(new Uint8Array(32)));
+const sha = async (value: string) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
+export const digest = async (value: string) => encode(await sha(value));
+export const validEmail = (email: string) => email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+export const shortCookie = (c: AccountContext, key: string, value: string) => setCookie(c, key, value, { ...cookie, maxAge: 600 });
+export const clearCookie = (c: AccountContext, key: string) => deleteCookie(c, key, cookie);
+
+export async function getUser(c: AccountContext): Promise<User | null> {
+	const session = getCookie(c, sessionName);
+	if (!session) return null;
+	return c.env.DB.prepare(
+		`SELECT a.id, a.name, a.email, a.role, a.avatar, a.github_id AS githubId, a.github_login AS githubLogin
+ FROM account_sessions s JOIN accounts a ON s.account_id=a.id WHERE s.digest=? AND s.expires_at>unixepoch() AND a.active=1`
+	)
+		.bind(await digest(session))
+		.first<User>();
+}
+
+export async function endSession(c: AccountContext) {
+	const session = getCookie(c, sessionName);
+	if (session)
+		await c.env.DB.prepare("DELETE FROM account_sessions WHERE digest=?")
+			.bind(await digest(session))
+			.run();
+	clearCookie(c, sessionName);
+}
+export async function startSession(c: AccountContext, id: string) {
+	const token = nonce(),
+		ttl = 30 * 86400;
+	const previous = getCookie(c, sessionName);
+	const db = c.env.DB;
+	const [, created] = await db.batch([
+		db.prepare("DELETE FROM account_sessions WHERE expires_at<=unixepoch() OR digest=?").bind(previous ? await digest(previous) : ""),
+		db.prepare("INSERT INTO account_sessions(digest,account_id,expires_at) SELECT ?,id,unixepoch()+? FROM accounts WHERE id=? AND active=1").bind(await digest(token), ttl, id)
+	]);
+	if (!created.meta.changes) return false;
+	setCookie(c, sessionName, token, { ...cookie, maxAge: ttl });
+	return true;
+}
+export function providers(c: AccountContext) {
+	return { email: Boolean(c.env.MAILTRAP_API_TOKEN && c.env.MAILTRAP_FROM_EMAIL), github: Boolean(c.env.GITHUB_CLIENT_ID && c.env.GITHUB_CLIENT_SECRET) };
+}
+
+export async function snapshot(c: AccountContext) {
+	const user = await getUser(c),
+		available = providers(c);
+	if (!user) return c.json({ user: null, providers: available });
+	const db = c.env.DB;
+	const [list, items] = await Promise.all([
+		db.prepare("SELECT list_name AS list,share_id AS shareId FROM accounts WHERE id=?").bind(user.id).first(),
+		db.prepare("SELECT kind,item FROM account_favorites WHERE account_id=? ORDER BY rowid").bind(user.id).all<{ kind: string; item: string }>()
+	]);
+	const values = (kind: string) => items.results.filter(i => i.kind === kind).map(i => i.item);
+	if (!user.avatar) {
+		const hash = Array.from(await sha(user.email), n => n.toString(16).padStart(2, "0")).join("");
+		user.avatar = "https://gravatar.com/avatar/" + hash + "?s=224&d=mp";
+	}
+	return c.json({ user, providers: available, ...list, favorites: values("font"), bookmarks: values("work") });
+}

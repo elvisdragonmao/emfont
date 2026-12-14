@@ -1,31 +1,40 @@
-import { authors, dispatchNotification, font, published, useDemo, type Submission } from "@emfont/catalog";
+import { authors, font, useDemo } from "@emfont/catalog";
 import { CopyButton, Field, FileButton, Go, Head } from "@emfont/ui";
-import { ImageSquare } from "@phosphor-icons/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
+import { useWorks } from "../community/client";
 import "../community/community.css";
 import { Gallery } from "../community/gallery";
+import { MyWorks, WorkEditor } from "../community/manage";
 import { Actions, Sample, TrialBar } from "../fonts/common";
 import { clearPreviews } from "../fonts/local-face";
-import { SelectFont } from "../fonts/select";
 import "../fonts/type.css";
 import { Login, ProfileImage } from "../navigation";
-import { notify, openPanel, trial } from "../state";
+import { account, accountRequest, applyAccount, logout, notify, openPanel, production, trial } from "../state";
 import "./account.css";
 import { GithubSettings } from "./github";
-import { MyWorks, Projects } from "./projects";
+import { Passkeys } from "./passkeys";
+import { Projects } from "./projects";
+import { AuthorClaim, LiveProjects } from "./submissions";
 export default function Account() {
 	const { pathname: path } = useLocation(),
 		{ id, slug } = useParams(),
 		go = useNavigate(),
 		s = useDemo();
+	const ready = account(a => a.ready);
 	if (path === "/login")
 		return (
 			<div className="prose">
 				<Login done={() => go("/dashboard", { viewTransition: true })} />
 			</div>
 		);
-	if (id) return <Collection guest id={id} />;
+	if (id) return production ? <PublicList key={id} id={id} /> : <Collection guest id={id} />;
+	if (!ready)
+		return (
+			<div className="empty" role="status">
+				正在確認登入狀態…
+			</div>
+		);
 	if (!s.member)
 		return (
 			<div className="empty">
@@ -37,16 +46,18 @@ export default function Account() {
 			</div>
 		);
 	if (path === "/settings") return <Settings />;
-	if (path === "/explore/submit" || slug) return <Submit type={slug ? "認領" : "案例"} slug={slug} />;
-	if (path === "/dashboard/works") return <MyWorks />;
 	if (path === "/dashboard/favorites") return <Favorites />;
-	return <Projects />;
+	if (path === "/explore/submit") return <WorkEditor />;
+	if (path === "/dashboard/works") return <MyWorks />;
+	if (slug) return production ? <AuthorClaim key={slug} slug={slug} /> : <DemoClaim key={slug} slug={slug} />;
+	return production ? <LiveProjects /> : <Projects />;
 }
 function Favorites() {
-	const { bookmarks, favorites, posts } = useDemo();
+	const { bookmarks, favorites } = useDemo();
 	const [q, update] = useSearchParams();
 	const showArt = q.get("tab") === "works";
-	const saved = published(posts).filter(x => bookmarks.includes(x.id));
+	const { works, loading, error } = useWorks(undefined, bookmarks.length > 0);
+	const saved = works.filter(x => bookmarks.includes(x.id));
 	return (
 		<>
 			<Head title="我的收藏">
@@ -55,13 +66,17 @@ function Favorites() {
 						字型　{favorites.length}
 					</button>
 					<button aria-pressed={showArt} onClick={() => update({ tab: "works" }, { preventScrollReset: true })}>
-						作品　{saved.length}
+						作品　{loading ? bookmarks.length : saved.length}
 					</button>
 				</div>
 			</Head>
 			<div key={String(showArt)} className="localChange">
 				{showArt ? (
-					saved.length ? (
+					loading ? (
+						<p role="status">載入收藏中…</p>
+					) : error ? (
+						<p role="alert">收藏作品暫時無法讀取。</p>
+					) : saved.length ? (
 						<Gallery items={saved} />
 					) : (
 						<div className="empty">
@@ -78,6 +93,7 @@ function Favorites() {
 function Settings() {
 	const { member, save, reset, hash, members } = useDemo(),
 		[name, edit] = useState(member);
+	const user = account(a => a.user);
 	return (
 		<div className="settingsPage">
 			<Head title="帳號設定" />
@@ -87,10 +103,16 @@ function Settings() {
 				<small>支援 PNG、JPEG、WebP，最大 5 MB。</small>
 				<form
 					className="stack"
-					onSubmit={e => {
+					onSubmit={async e => {
 						e.preventDefault();
 						if (!name.trim()) return;
-						save({ member: name.trim(), displayName: name.trim(), members: members.map(m => (m.id === (hash || "guest") ? { ...m, name: name.trim() } : m)) });
+						if (production) {
+							try {
+								applyAccount(await accountRequest("/profile", "PATCH", { name: name.trim() }));
+							} catch {
+								return notify("無法更新個人檔案，請稍後再試。");
+							}
+						} else save({ member: name.trim(), displayName: name.trim(), members: members.map(m => (m.id === (hash || "guest") ? { ...m, name: name.trim() } : m)) });
 						edit(name.trim());
 						notify("個人檔案已更新");
 					}}
@@ -103,41 +125,128 @@ function Settings() {
 					</button>
 				</form>
 			</div>
+			{user && (
+				<>
+					<section className="surface stack">
+						<h2>登入信箱</h2>
+						<p>{user.email}</p>
+					</section>
+					<Passkeys />
+				</>
+			)}
 			<GithubSettings />
 			<section className="surface stack">
 				<h2>帳號與資料</h2>
 				<div className="spread">
 					<div>
-						登入狀態<p className="muted">登出後仍會保留這台裝置上的資料。</p>
+						登入狀態<p className="muted">{production ? "登出這台裝置後，收藏與作品仍會保留在帳號中。" : "登出後仍會保留這台裝置上的資料。"}</p>
 					</div>
-					<button className="pill" onClick={() => save({ member: "" })}>
+					<button className="pill" onClick={() => void logout()}>
 						登出
 					</button>
 				</div>
 				<div className="spread">
 					<Go to="/docs/privacy">資料與隱私 ↗</Go>
-					<button
-						className="danger"
-						onClick={() => {
-							if (confirm("確定清除這台裝置上的所有專案、投稿、收藏和試排資料？此操作無法復原。")) {
-								clearPreviews();
-								reset();
-								trial.persist.clearStorage();
-								location.assign("/");
-							}
-						}}
-					>
-						清除本機資料
-					</button>
+					{!production && (
+						<button
+							className="danger"
+							onClick={() => {
+								if (confirm("確定清除這台裝置上的所有專案、投稿、收藏和試排資料？此操作無法復原。")) {
+									clearPreviews();
+									reset();
+									trial.persist.clearStorage();
+									location.assign("/");
+								}
+							}}
+						>
+							清除本機資料
+						</button>
+					)}
 				</div>
 			</section>
 		</div>
 	);
 }
-function Collection({ guest = false, id }: { guest?: boolean; id?: string }) {
-	const { shared, list, favorites, save } = useDemo(),
+type ListData = { list: string; favorites: string[] };
+function PublicList({ id }: { id: string }) {
+	const [data, set] = useState<ListData>(),
+		[error, report] = useState("");
+	useEffect(() => {
+		let active = true;
+		accountRequest<ListData>("/list/" + encodeURIComponent(id))
+			.then(list => {
+				if (active) set(list);
+			})
+			.catch(e => {
+				if (active) report(e.message);
+			});
+		return () => {
+			active = false;
+		};
+	}, [id]);
+	if (error)
+		return (
+			<div className="empty">
+				<h2>{error}</h2>
+				<Go to="/fonts">探索字型 ↗</Go>
+			</div>
+		);
+	if (!data)
+		return (
+			<div className="empty" role="status">
+				讀取清單中…
+			</div>
+		);
+	return <Collection guest data={data} />;
+}
+function ListSettings() {
+	const { list, shared } = useDemo();
+	const [name, edit] = useState(list),
+		[busy, wait] = useState(false),
+		[error, report] = useState("");
+	const share = account(s => s.shareId);
+	async function update(publish: boolean) {
+		wait(true);
+		report("");
+		try {
+			const result = await accountRequest("/list", "PUT", { list: name, shared: publish });
+			applyAccount(result);
+			edit(result.list!);
+			notify("已更新清單");
+		} catch (e) {
+			report(e instanceof Error ? e.message : "無法更新清單。");
+		} finally {
+			wait(false);
+		}
+	}
+	return (
+		<>
+			<div className="line">
+				<input aria-label="清單名稱" maxLength={64} value={name} onChange={e => edit(e.target.value)} />
+				<button className="pill" disabled={busy || !name.trim() || name === list} onClick={() => void update(shared)}>
+					儲存名稱
+				</button>
+				<button className="pill" disabled={busy || !name.trim()} onClick={() => void update(!shared)}>
+					{shared ? "停止分享" : "公開清單"}
+				</button>
+				{share && (
+					<>
+						<Go to={"/lists/" + share}>查看清單 ↗</Go>
+						<CopyButton label="複製連結" value={location.origin + "/lists/" + share} />
+					</>
+				)}
+			</div>
+			<small>公開後，持有連結的人都能查看收藏的字型。停止分享後，舊連結會立即失效。</small>
+			{error && <p role="alert">{error}</p>}
+		</>
+	);
+}
+function Collection({ guest = false, id, data }: { guest?: boolean; id?: string; data?: ListData }) {
+	const current = useDemo(),
+		{ shared, save } = current,
+		{ list, favorites } = data ?? current,
 		{ size, text } = trial();
-	if (guest && (id !== "mine" || !shared))
+	if (guest && !data && (id !== "mine" || !shared))
 		return (
 			<div className="empty">
 				<h2>這份清單未分享，或不在這台裝置上。</h2>
@@ -148,6 +257,8 @@ function Collection({ guest = false, id }: { guest?: boolean; id?: string }) {
 		<div className="stack mb-16">
 			{guest ? (
 				<Head title={list} sub="公開清單" />
+			) : production ? (
+				<ListSettings />
 			) : (
 				<>
 					<div className="line">
@@ -167,7 +278,8 @@ function Collection({ guest = false, id }: { guest?: boolean; id?: string }) {
 			)}
 			{favorites.length ? <TrialBar /> : <Go to="/fonts">還沒有收藏，先去挑字 ↗</Go>}
 			{favorites.map(id => {
-				const f = font(id)!;
+				const f = font(id);
+				if (!f) return null;
 				return (
 					<div key={id} className="surface stack favoriteSpecimen">
 						<div className="spread">
@@ -181,150 +293,45 @@ function Collection({ guest = false, id }: { guest?: boolean; id?: string }) {
 		</div>
 	);
 }
-function Submit({ type, slug }: { type: "案例" | "認領"; slug?: string }) {
+function DemoClaim({ slug }: { slug: string }) {
 	const [q] = useSearchParams(),
 		{ posts, submit, hash } = useDemo(),
-		prior = posts.find(p => p.id === q.get("edit") && p.type === type && (!p.owner || p.owner === (hash || "guest"))),
-		work = type === "案例",
 		go = useNavigate();
+	const prior = posts.find(p => p.id === q.get("edit") && p.type === "認領" && (!p.owner || p.owner === (hash || "guest")));
 	const [title, name] = useState(prior?.title ?? authors.find(a => a.slug === slug)?.author ?? ""),
-		[target, select] = useState<string>(prior?.target ?? slug ?? font(q.get("font"))?.id ?? "Iansui"),
-		[note, write] = useState(prior?.note || ""),
-		[preview, show] = useState(false),
-		[image, change] = useState(prior?.images?.[0]),
-		[loading, wait] = useState(false),
-		[error, report] = useState("");
-	const label = work ? (prior ? "編輯作品" : "投稿作品") : "認領作者頁";
-	const fontName = font(target)?.name || "待辨識";
-	function upload(file: File) {
-		if (file.size > 800000 || !["image/png", "image/jpeg", "image/webp"].includes(file.type)) return report("請選擇 800 KB 以下的 PNG、JPEG 或 WebP。");
-		report("");
-		wait(true);
-		const reader = new FileReader();
-		reader.onload = () => change({ src: String(reader.result), x: 50, y: 50 });
-		reader.onerror = () => report("無法讀取圖片，請重新選擇。");
-		reader.onloadend = () => wait(false);
-		reader.readAsDataURL(file);
-	}
+		[note, write] = useState(prior?.note ?? ""),
+		[preview, show] = useState(false);
 	function send() {
-		if (!title.trim() || !note.trim()) return report(work ? "請填寫作品標題與描述。" : "請填寫作者名稱與認領說明。");
-		if (work && !image) return report("請選擇一張作品圖片。");
-		report("");
-		if (!preview) {
-			show(true);
-			scrollTo(0, 0);
-			return;
-		}
-		const item: Submission = {
-			id: prior?.id || crypto.randomUUID(),
-			owner: hash || "guest",
-			type,
-			title: title.trim(),
-			target,
-			note: note.trim(),
-			state: work ? "已公開" : "待審",
-			review: work ? "待審" : undefined,
-			images: image ? [image] : undefined
-		};
-		try {
-			submit(item);
-			if (work && image && prior?.images?.[0]?.src !== image.src)
-				void dispatchNotification({ kind: "work", title: item.title, font: font(target)?.name ?? target, url: location.origin + "/explore/" + item.id });
-			go(work ? "/dashboard/works" : "/dashboard", { viewTransition: true });
-			notify(work ? "作品已發佈" : "已送審");
-		} catch {
-			report("本機空間不足，請縮小圖片。");
-		}
+		if (!preview) return show(true);
+		submit({ id: prior?.id || crypto.randomUUID(), owner: hash || "guest", type: "認領", title: title.trim(), target: slug, note: note.trim(), state: "待審" });
+		go("/dashboard", { viewTransition: true });
+		notify("已送審");
 	}
 	return (
-		<div className={work ? "workEditor" : "settingsPage"}>
-			<Go to={work ? "/dashboard/works" : "/dashboard"}>← {work ? "我的作品" : "我的字型"}</Go>
-			<Head title={label} sub={preview ? "02　確認內容" : "01　填寫資料"} />
-			<div className={work ? "workColumns" : undefined}>
-				{work && (
-					<section className="artColumn">
-						<div className="artPreview">
-							{image ? (
-								<figure
-									className="relative"
-									onClick={e => {
-										if (preview) return;
-										const r = e.currentTarget.getBoundingClientRect();
-										change({ ...image, x: (100 * (e.clientX - r.left)) / r.width, y: (100 * (e.clientY - r.top)) / r.height });
-									}}
-								>
-									<img className={preview ? "" : "cursor-crosshair"} src={image.src} alt={title || "作品圖片"} />
-									<span className="tag" style={{ left: image.x + "%", top: image.y + "%" }}>
-										{fontName}
-									</span>
-								</figure>
-							) : (
-								<div className="emptyArt">
-									<ImageSquare size={44} weight="light" aria-hidden="true" />
-									<FileButton label="選擇圖片" accept="image/png,image/jpeg,image/webp" disabled={loading} onFile={upload} />
-									<small>PNG、JPEG 或 WebP，最大 800 KB</small>
-								</div>
-							)}
-						</div>
-						{image && !preview && (
-							<>
-								<div className="spread">
-									<small>點選圖片標記字型位置</small>
-									<div className="line">
-										<FileButton label="更換圖片" accept="image/png,image/jpeg,image/webp" onFile={upload} disabled={loading} />
-										<button
-											disabled={loading}
-											onClick={() => {
-												change(undefined);
-												report("");
-											}}
-										>
-											移除
-										</button>
-									</div>
-								</div>
-								<details className="markerPosition">
-									<summary>微調標記位置</summary>
-									{(["x", "y"] as const).map(k => (
-										<label key={k}>
-											{k === "x" ? "水平" : "垂直"}
-											<input type="range" value={image[k]} onChange={e => change({ ...image, [k]: +e.target.value })} />
-										</label>
-									))}
-								</details>
-							</>
-						)}
-					</section>
+		<div className="settingsPage">
+			<Go to="/dashboard">← 我的字型</Go>
+			<Head title="認領作者頁" sub={preview ? "02　確認內容" : "01　填寫資料"} />
+			<div className="surface stack workFields">
+				{preview ? (
+					<>
+						<h2>{title}</h2>
+						<p className="whitespace-pre-wrap">{note}</p>
+					</>
+				) : (
+					<>
+						<Field label="作者名稱">
+							<input value={title} onChange={e => name(e.target.value)} />
+						</Field>
+						<Field label="認領說明">
+							<textarea rows={5} value={note} placeholder="說明你與專案的關係，附上專案連結" onChange={e => write(e.target.value)} />
+						</Field>
+					</>
 				)}
-				<div className="surface stack workFields">
-					{preview ? (
-						<>
-							<h2>{title}</h2>
-							<p className="whitespace-pre-wrap">{note}</p>
-							{work && <p>使用字型　{fontName}</p>}
-						</>
-					) : (
-						<>
-							<Field label={work ? "作品標題" : "作者名稱"}>
-								<input value={title} placeholder={work ? "為作品取個名字" : "作者或團隊名稱"} onChange={e => name(e.target.value)} />
-							</Field>
-							<Field label={work ? "作品描述" : "認領說明"}>
-								<textarea rows={5} value={note} placeholder={work ? "介紹作品與選用這套字型的原因" : "說明你與專案的關係，附上專案連結"} onChange={e => write(e.target.value)} />
-							</Field>
-							{work && (
-								<Field label="使用字型">
-									<SelectFont label="使用字型" value={target} empty="待辨識" change={select} />
-								</Field>
-							)}
-						</>
-					)}
-					{error && <p role="alert">{error}</p>}
-					<div className="line justify-end">
-						{preview && <button onClick={() => show(false)}>返回修改</button>}
-						<button className="pill ink" disabled={loading} onClick={send}>
-							{preview ? (work ? "發佈作品" : "送出審核") : "預覽"}
-						</button>
-					</div>
+				<div className="line justify-end">
+					{preview && <button onClick={() => show(false)}>返回修改</button>}
+					<button className="pill ink" disabled={!title.trim() || !note.trim()} onClick={send}>
+						{preview ? "送出審核" : "預覽"}
+					</button>
 				</div>
 			</div>
 		</div>
@@ -347,13 +354,34 @@ function Avatar() {
 						canvas.width = canvas.height = 224;
 						canvas.getContext("2d")!.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 224, 224);
 						img.close();
-						save({ avatar: canvas.toDataURL("image/webp", 0.8) });
+						if (production) {
+							const blob = await new Promise<Blob | null>(done => canvas.toBlob(done, "image/webp", 0.8));
+							if (!blob) throw Error();
+							try {
+								applyAccount(await accountRequest("/avatar", "PUT", blob));
+							} catch {
+								notify("無法儲存頭像，請稍後再試。");
+							}
+						} else save({ avatar: canvas.toDataURL("image/webp", 0.8) });
 					} catch {
 						notify("請使用 5 MB 內的 PNG、JPEG 或 WebP 圖片");
 					}
 				}}
 			/>
-			{avatar && <button onClick={() => save({ avatar: "" })}>恢復預設頭像</button>}
+			{avatar && (!production || avatar.startsWith("/api/account/avatar/")) && (
+				<button
+					onClick={async () => {
+						if (!production) return save({ avatar: "" });
+						try {
+							applyAccount(await accountRequest("/avatar", "DELETE"));
+						} catch {
+							notify("無法移除頭像，請稍後再試。");
+						}
+					}}
+				>
+					恢復預設頭像
+				</button>
+			)}
 		</div>
 	);
 }

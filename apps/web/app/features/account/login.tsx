@@ -1,0 +1,145 @@
+import { font } from "@emfont/catalog";
+import { Go } from "@emfont/ui";
+import { startAuthentication, type PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/browser";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
+import { account, accountRequest, finishFavorite, openPanel, panel, refreshAccount } from "../state";
+
+export function AccountLogin({ done }: { done: () => void }) {
+	const [email, edit] = useState(""),
+		[code, enter] = useState(""),
+		[sent, setSent] = useState(false),
+		[busy, wait] = useState(false),
+		[error, report] = useState(""),
+		[countdown, tick] = useState(0);
+	const { ready, providers, user, error: connectionError } = account(),
+		{ pending } = panel();
+	const [query] = useSearchParams();
+	const admin = query.get("next") === "/admin";
+	async function complete() {
+		await refreshAccount();
+		if (!account.getState().user) throw Error("無法讀取登入狀態，請確認瀏覽器允許 Cookie 並重試。");
+		if (pending) await finishFavorite(pending);
+		openPanel();
+		if (admin) location.assign("/admin/");
+		else done();
+	}
+	useEffect(() => {
+		if (!countdown) return;
+		const timer = setTimeout(() => tick(countdown - 1), 1000);
+		return () => clearTimeout(timer);
+	}, [countdown]);
+	async function run(action: () => Promise<void>) {
+		wait(true);
+		report("");
+		try {
+			await action();
+		} catch (e) {
+			report(e instanceof Error ? e.message : "請稍後再試。");
+		} finally {
+			wait(false);
+		}
+	}
+	function send() {
+		return run(async () => {
+			await accountRequest("/code", "POST", { email });
+			setSent(true);
+			enter("");
+			tick(60);
+		});
+	}
+	function verify() {
+		return run(async () => {
+			await accountRequest("/verify", "POST", { email, code });
+			await complete();
+		});
+	}
+	function authenticate() {
+		return run(async () => {
+			if (!window.PublicKeyCredential) throw Error("此裝置不支援 Passkey，請改用 Email。");
+			const optionsJSON = await accountRequest<PublicKeyCredentialRequestOptionsJSON>("/passkeys/login/options", "POST");
+			const response = await startAuthentication({ optionsJSON }).catch(() => null);
+			if (!response) throw Error("未完成 Passkey 驗證，請重試或使用 Email。");
+			await accountRequest("/passkeys/login", "POST", response);
+			await complete();
+		});
+	}
+	if (!ready) return <p role="status">正在確認登入狀態…</p>;
+	if (connectionError)
+		return (
+			<div className="stack">
+				<p role="alert">{connectionError}</p>
+				<button className="pill" onClick={() => void refreshAccount()}>
+					重新連線
+				</button>
+			</div>
+		);
+	if (user)
+		return (
+			<div className="stack">
+				<h2>{user.name}，你已登入。</h2>
+				{admin ? <a href="/admin/">前往管理後台 ↗</a> : <Go to="/dashboard">我的字型 ↗</Go>}
+			</div>
+		);
+	return (
+		<form
+			className="stack"
+			onSubmit={e => {
+				e.preventDefault();
+				if (providers.email && !busy) void (sent ? verify() : send());
+			}}
+		>
+			<h2>{pending ? (pending.startsWith("work:") ? "登入以收藏作品" : "登入以收藏「" + (font(pending)?.name || "字型") + "」") : sent ? "查看你的信箱" : "登入或註冊 emfont"}</h2>
+			{providers.email &&
+				(sent ? (
+					<>
+						<p>驗證碼已寄至 {email}，請在 10 分鐘內於此瀏覽器輸入。</p>
+						<input
+							aria-label="六位數驗證碼"
+							placeholder="六位數驗證碼"
+							autoFocus
+							autoComplete="one-time-code"
+							inputMode="numeric"
+							pattern="[0-9]{6}"
+							maxLength={6}
+							required
+							value={code}
+							onChange={e => enter(e.target.value.replace(/\D/g, ""))}
+						/>
+						<button className="pill ink" disabled={busy || code.length !== 6}>
+							確認登入
+						</button>
+						<div className="spread">
+							<button type="button" disabled={busy || countdown > 0} onClick={send}>
+								{countdown ? countdown + " 秒後可重寄" : "重新寄送"}
+							</button>
+							<button
+								type="button"
+								disabled={busy}
+								onClick={() => {
+									setSent(false);
+									report("");
+								}}
+							>
+								更改信箱
+							</button>
+						</div>
+					</>
+				) : (
+					<>
+						<input aria-label="Email" placeholder="Email" type="email" required autoComplete="email" maxLength={254} value={email} onChange={e => edit(e.target.value)} />
+						<button className="pill ink" disabled={busy}>
+							寄送登入驗證碼
+						</button>
+					</>
+				))}
+			{!sent && (
+				<button type="button" className="pill" disabled={busy} onClick={authenticate}>
+					使用 Passkey 登入
+				</button>
+			)}
+			{!providers.email ? <p role="status">Email 登入與註冊暫時無法使用。已建立 Passkey 的會員仍可登入。</p> : <small>首次登入會建立帳號，之後可在設定中更改顯示名稱及新增 Passkey。</small>}
+			{error && <p role="alert">{error}</p>}
+		</form>
+	);
+}
