@@ -160,3 +160,24 @@ test("missing assets back off, then pause without a bogus version", async t => {
 	assert.equal(row().auto_update, 0);
 	assert.equal(sqlite.prepare("SELECT count(*) AS n FROM font_submissions").get().n, 1);
 });
+
+test("a renamed source follows its repository ID and earlier deliveries cannot undo a later rename", async t => {
+	const { send, row } = setup(t);
+	const rename = name => ({ ...release, action: "renamed", repository: { id: 10, full_name: "owner/" + name } });
+	await send("rename-a", "repository", rename("old"));
+	await send("rename-b", "repository", rename("new"));
+	await send("rename-a", "repository", rename("old"));
+	assert.equal(row().repository, "owner/new");
+	await send("private", "repository", { ...release, action: "privatized" });
+	assert.equal(row().auto_update, 0);
+});
+test("unlinked accounts and changed ownership cannot continue background publication", async t => {
+	const { send, repo, sqlite, row } = setup(t);
+	repo.owner.id = 99;
+	await send("changed", "release", release);
+	assert.equal(row().auto_update, 0);
+	assert.equal(sqlite.prepare("SELECT count(*) AS n FROM conversion_jobs").get().n, 1);
+	await send("revoked", "github_app_authorization", { action: "revoked", sender: { id: 2 } });
+	assert.equal(sqlite.prepare("SELECT github_id FROM accounts").get().github_id, null);
+	assert.equal(sqlite.prepare("SELECT active FROM github_installations").get().active, 0);
+});
