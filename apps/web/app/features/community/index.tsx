@@ -78,8 +78,7 @@ export default function Community() {
 				<div className="designers fontPortfolio">
 					{made.map(f => (
 						<Go key={f.id} to={"/fonts/" + f.id}>
-							<span style={{ fontFamily: family(f) }}>山海</span>
-							<b>{f.name}</b>
+							<span style={{ fontFamily: family(f) }}>{f.name}</span>
 							<small>{f.kind}</small>
 						</Go>
 					))}

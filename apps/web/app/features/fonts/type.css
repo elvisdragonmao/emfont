@@ -638,9 +638,13 @@ main.wrap:has(.catalogue, .gallery-head) {
 #designer .byline b {
 	font-size: clamp(24px, 2.4vw, 34px);
 }
-#designer .byline + .byline {
-	padding-top: 18px;
-	border-top: 1px solid var(--line);
+#designer > .stack {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+	gap: 24px 36px;
+}
+#designer .byline {
+	align-items: flex-start;
 }
 @media (min-width: 760px) {
 	.rights {

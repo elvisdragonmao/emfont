@@ -514,6 +514,19 @@
 .fontPortfolio {
 	grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
 }
+.fontPortfolio a {
+	container-type: inline-size;
+	grid-template-rows: 1fr auto;
+}
+.fontPortfolio span {
+	display: grid;
+	place-items: center;
+	min-height: 120px;
+	font-size: min(52px, 23cqi);
+	line-height: 1.25;
+	text-wrap: balance;
+	overflow-wrap: anywhere;
+}
 .works-detail > div:first-child {
 	align-items: center;
 }
