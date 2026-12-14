@@ -1,15 +1,17 @@
-import { css, family, font, published, useDemo, weights, type Font } from "@emfont/catalog";
+import { family, font, published, useDemo, weights, type Font } from "@emfont/catalog";
 import { CopyButton, Go } from "@emfont/ui";
-import { ArrowDown, Circle, DownloadSimple, X } from "@phosphor-icons/react";
+import { ArrowDown, Circle, X } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useParams } from "react-router";
 import { Author, Gallery } from "../community/gallery";
 import { Tree } from "../community/tree";
+import { GithubLink } from "../github";
 import Missing from "../not-found";
 import { notify, trial } from "../state";
 import { Actions, Sample, Share, TrialBar, Weight, hex, missing, useMap } from "./common";
 import { Coverage } from "./coverage";
 import dates from "./dates.json";
+import { Install } from "./install";
 import "./type.css";
 export function loader({ params }: { params: { id?: string } }) {
 	if (!font(params.id)) throw new Response(null, { status: 404 });
@@ -38,23 +40,13 @@ const sections = [
 function Book({ f }: { f: Font }) {
 	const { text, size, set, compare } = trial(),
 		[w, weigh] = useState(f.available.includes(400) ? 400 : f.min),
-		[html, toggle] = useState(true),
 		{ posts, edits, reports, save } = useDemo(),
 		{ data, isError, refetch } = useMap(f),
 		lost = missing(data, text);
-	const [expanded, expand] = useState(false),
+	const [limit, more] = useState(4),
 		all = published(posts),
 		examples = all.filter(p => p.font === f.id || p.images?.some(i => i.tag === f.id)),
 		versions = posts.filter(p => p.type === "版本" && p.target === f.id && p.state === "已公開");
-	const url = "https://font.emtech.cc/css/" + f.id + "/" + w + ".css";
-	const code = html
-		? `<link rel="stylesheet" href="${url}"
-      media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="${url}"></noscript>
-<style>
-  body { font-family: "${f.id}", sans-serif; font-weight: ${w}; }
-</style>`
-		: css(f, w);
 	const license = "/type/" + f.id + "-OFL.txt";
 	return (
 		<div className="bookPage">
@@ -82,19 +74,25 @@ function Book({ f }: { f: Font }) {
 					</small>
 					<p>{edits[f.id] || f.note}</p>
 					<div className="line">
+						<Go className="pill" to={"/fonts/" + f.id + "/glyphs"}>
+							字符表
+						</Go>
 						<a className="pill ink" href="#use">
 							取得字型
 						</a>
 					</div>
 				</div>
-				<Go to={"/fonts/" + f.id + "/glyphs"} className="typeWall" style={{ fontFamily: family(f), fontWeight: w }} aria-label="瀏覽字符表">
+				<div className="typeWall" style={{ fontFamily: family(f), fontWeight: w }} aria-label="南去經三國 東來過五湖">
 					{Array.from("南去經三國東來過五湖").map(c => (
 						<span key={c}>{c}</span>
 					))}
-				</Go>
+				</div>
 			</div>
 			<section id="try" className="surface stack">
-				<div className="flex justify-end">
+				<div className="spread">
+					<h2>
+						<label htmlFor="demo">試排文字</label>
+					</h2>
 					<div className="line">
 						<label className="line">
 							<input aria-label="字級" type="range" min="20" max="140" value={size} onChange={e => set({ size: +e.target.value })} />
@@ -162,32 +160,7 @@ function Book({ f }: { f: Font }) {
 				<small>斜線方框表示這套字型未收錄該字元。</small>
 			</section>
 			<section id="use" className="surface">
-				<div className="spread">
-					<h2>取得字型</h2>
-					<Weight f={f} w={w} set={weigh} />
-				</div>
-				<div className="spread my-5">
-					<div className="line">
-						{["HTML", "CSS"].map(t => (
-							<button key={t} className="pill" aria-pressed={html === (t === "HTML")} onClick={() => toggle(t === "HTML")}>
-								{t}
-							</button>
-						))}
-					</div>
-					<CopyButton label={html ? "複製 HTML" : "複製 CSS"} value={code} />
-				</div>
-				<pre>{code}</pre>
-				<p className="muted my-5">{html ? "貼在網頁的 <head> 裡，先顯示原本的文字，樣式載入後再換字型。" : "把 @import 放在樣式表最前面，再將字型套用至指定元素。"}</p>
-				<div className="line">
-					<a download href={"/type/" + f.id + ".woff2"} className="pill ink">
-						<DownloadSimple />
-						下載 WOFF2 · {weights(f)}
-					</a>
-					<a download href={license}>
-						下載授權條款 ↓
-					</a>
-					<Go to="/docs/start">使用文件 ↗</Go>
-				</div>
+				<Install faces={[f]} initialWeight={w} />
 			</section>
 			<section id="license">
 				<div className="spread mb-6">
@@ -241,7 +214,7 @@ function Book({ f }: { f: Font }) {
 					</li>
 					<li>
 						<span>專案來源</span>
-						<a href={f.repo}>GitHub ↗</a>
+						<GithubLink href={f.repo} />
 					</li>
 					{versions.map(v => (
 						<li key={v.id}>
@@ -262,16 +235,13 @@ function Book({ f }: { f: Font }) {
 						投稿作品 ↗
 					</Go>
 				</div>
-				<Gallery items={examples.slice(0, expanded ? undefined : 3)} />
-				{expanded && (
-					<div className="localChange">
-						<h3 className="mb-6">其他字型的作品</h3>
-						<Gallery items={all.filter(x => !examples.includes(x)).slice(0, 8)} />
-					</div>
+				<Gallery items={examples.slice(0, limit)} />
+				{examples.length > limit && (
+					<button className="pill mx-auto" onClick={() => more(limit + 4)}>
+						顯示更多 <ArrowDown />
+					</button>
 				)}
-				<button className="pill mx-auto" onClick={() => expand(!expanded)} aria-expanded={expanded}>
-					{expanded ? "收起" : "顯示更多"} <ArrowDown className={expanded ? "rotate-180" : ""} />
-				</button>
+				{!examples.length && <p className="muted">還沒有使用這套字型的作品。</p>}
 			</section>
 			<SectionNav />
 		</div>

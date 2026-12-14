@@ -701,6 +701,8 @@ html[data-theme="dark"]:has(.walk) {
 	position: relative;
 }
 .grove strong {
+	background: var(--tint);
+	color: var(--sub);
 	font: 500 clamp(20px, 2vw, 30px) var(--serif);
 }
 .grove > div {
@@ -723,7 +725,9 @@ html[data-theme="dark"]:has(.walk) {
 	background: var(--tint);
 }
 
-.grove strong {
+.grove strong,
+.grove .rootFace {
+	max-width: 42%;
 	flex-shrink: 0;
 	overflow-wrap: anywhere;
 }
@@ -731,8 +735,8 @@ html[data-theme="dark"]:has(.walk) {
 	position: relative;
 	display: flow-root;
 }
-.grove a:before,
-.grove a:after,
+.grove > div a:before,
+.grove > div a:after,
 .grove > div:before {
 	content: "";
 	position: absolute;
@@ -745,19 +749,19 @@ html[data-theme="dark"]:has(.walk) {
 .grove > div:before {
 	left: calc(-2 * var(--arm));
 }
-.grove a:after {
+.grove > div a:after {
 	width: 1px;
 	top: -9px;
 	height: calc(100% + 18px);
 }
-.grove a:first-child:after {
+.grove > div a:first-child:after {
 	top: 50%;
 	height: calc(50% + 9px);
 }
-.grove a:last-child:after {
+.grove > div a:last-child:after {
 	height: calc(50% + 9px);
 }
-.grove a:only-child:after {
+.grove > div a:only-child:after {
 	display: none;
 }
 @keyframes contentIn {
@@ -858,4 +862,40 @@ dialog {
 	dialog {
 		border-radius: 0;
 	}
+}
+
+.githubLink {
+	display: inline-flex;
+	align-items: center;
+	padding: 5px;
+	border-radius: 50%;
+	color: var(--ink);
+}
+.githubLink:hover {
+	background: var(--tint);
+}
+.segmented {
+	display: inline-flex;
+	gap: 3px;
+	border-radius: 100px;
+	background: var(--wash);
+	padding: 4px;
+}
+.segmented button {
+	padding: 7px 18px;
+	border-radius: 100px;
+	font-size: 14px;
+	line-height: 1.5;
+	transition:
+		color 0.15s,
+		background-color 0.15s,
+		box-shadow 0.15s;
+}
+.segmented button:hover {
+	background: var(--tint);
+}
+.segmented button[aria-pressed="true"] {
+	background: var(--surface);
+	color: var(--ink);
+	box-shadow: 0 1px 5px #19130520;
 }

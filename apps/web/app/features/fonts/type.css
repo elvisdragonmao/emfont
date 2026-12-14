@@ -297,15 +297,9 @@ main.wrap:has(.catalogue, .gallery-head) {
 	border-radius: 10px;
 	font-size: 14cqw;
 	line-height: 1;
-	transition: all 0.16s var(--ease);
 }
 .typeWall span:nth-child(3n + 1) {
 	background: var(--tint);
-}
-.typeWall span:hover {
-	background: var(--ink);
-	color: var(--paper);
-	transform: scale(0.95);
 }
 .bookNav {
 	display: flex;
@@ -565,14 +559,14 @@ main.wrap:has(.catalogue, .gallery-head) {
 	position: relative;
 	justify-content: center;
 	font-family: var(--serif);
-	font-size: clamp(20px, 3vw, 46px);
-	padding: 1em 0;
+	font-size: clamp(20px, 2.2vw, 34px);
+	padding: 0.56em 0;
 	letter-spacing: 0.05em;
 }
 .rights svg {
 	position: absolute;
 	left: calc(50% + 0.28em);
-	top: 17%;
+	top: 8%;
 	font-size: 1.65em;
 	opacity: 0.74;
 	transform: rotate(-11deg);
@@ -598,15 +592,6 @@ main.wrap:has(.catalogue, .gallery-head) {
 .allWeights button[aria-pressed="true"]:hover {
 	background: var(--ink);
 }
-#examples .pins:has(article:nth-child(2):last-child) {
-	columns: 2;
-	max-width: 820px;
-}
-#examples .pins:has(article:only-child) {
-	columns: 1;
-	max-width: 390px;
-}
-
 [data-theme="dark"] .rights svg[aria-label="允許"] {
 	color: #82c79b;
 	opacity: 0.88;
@@ -614,4 +599,83 @@ main.wrap:has(.catalogue, .gallery-head) {
 [data-theme="dark"] .rights svg[aria-label="禁止"] {
 	color: #f5998f;
 	opacity: 0.88;
+}
+
+.trial .adjust .compareButton {
+	background: var(--surface);
+	color: var(--ink);
+}
+.trial .adjust .compareButton:hover {
+	background: var(--wash);
+}
+.mode-list article > a {
+	gap: 7px;
+	padding: 13px 20px 15px;
+}
+.mode-list .marks {
+	top: 7px;
+}
+.mode-list .specimen {
+	line-height: 1.18;
+}
+.mode-list .tile {
+	flex: none;
+}
+.mode-list article {
+	contain-intrinsic-block-size: auto 135px;
+}
+#examples .pins {
+	columns: 5;
+}
+#designer h2 {
+	font: 500 16px system-ui;
+	color: var(--sub);
+	margin-bottom: 18px;
+}
+#designer .byline b {
+	font-size: clamp(24px, 2.4vw, 34px);
+}
+#designer .byline + .byline {
+	padding-top: 18px;
+	border-top: 1px solid var(--line);
+}
+@media (min-width: 760px) {
+	.rights {
+		grid-template-columns: repeat(4, 1fr);
+	}
+}
+@media (max-width: 950px) {
+	#examples .pins {
+		columns: 3;
+	}
+}
+@media (max-width: 650px) {
+	#examples .pins {
+		columns: 2;
+	}
+	.catalogue .adjust {
+		gap: 6px;
+	}
+	.catalogue .adjust .pill {
+		padding: 6px 11px;
+		min-height: 36px;
+		font-size: 13px;
+		gap: 5px;
+	}
+	.catalogue .adjust input {
+		flex: 1;
+		min-width: 32px;
+		width: 0;
+	}
+	.catalogue .trial {
+		align-items: stretch;
+	}
+	.catalogue .adjust small {
+		font-size: 12px;
+	}
+}
+@media (max-width: 375px) {
+	.compareButton svg {
+		display: none;
+	}
 }

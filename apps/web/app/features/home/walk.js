@@ -211,22 +211,16 @@ float hash(vec2 v){return fract(sin(dot(v,vec2(12.9898,78.233)))*43758.5453);}
 void main(){
  vec2 p=q*res;
  float grit=hash(floor(p));
- vec2 drift=vec2(sin(p.y*.065+sin(p.y*.153))+sin(p.y*.301)*.33,cos(p.x*.099)+sin(p.x*.38)*.27);
- vec2 s=q+(drift*.39+(grit-.5)*.48)/res;
- vec3 a=texture2D(ink,s).rgb;
- vec3 b=texture2D(ink,s+vec2(1.6,.78)/res).rgb;
- float strength=clamp((1.-a.r)*1.09+(1.-b.r)*.115-.05,0.,1.);
+ // Preserve the original ink and the real glyph edges in every sign.
+ float strength=1.-texture2D(ink,q).r;
  vec3 paper=vec3(.96469,.95597,.91310);
- // A broken second pen stroke, registered to the architectural lines.
- float drag=(1.-texture2D(ink,s+(vec2(2.6,-1.55)+drift)/res).r);
- strength=clamp(strength+drag*.108*grit,0.,1.);
  vec2 delta=abs(vec2(q.x,1.-q.y)-copyArea.xy)*res;
  float unit=min(res.x,res.y);
  vec2 extent=copyArea.zw*res;
  vec2 d=delta-extent;
  float dist=length(max(d,0.))+min(max(d.x,d.y),0.);
  float margin=.118*unit;
- float room=smoothstep(-.014*unit,margin,dist+(grit-.5)*.007*unit);
+ float room=smoothstep(-.014*unit,margin,dist);
  float sky=smoothstep(copyArea.y+extent.y/res.y-.05,copyArea.y+extent.y/res.y+.095,1.-q.y);
  room=mix(room,min(room,sky+.98*smoothstep(.13,.49,abs(q.x-.5))),hero);
  float visible=mix(1.,.008+.992*room,opacity);

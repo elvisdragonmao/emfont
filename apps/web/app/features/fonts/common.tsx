@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useLocation } from "react-router";
 import { compare, saveFont, trial } from "../state";
+import { InstallDrawer } from "./install";
 export const codes = (s: string) => [...new Set(Array.from(s).filter(c => !/[\r\n\t]/.test(c)))];
 export const hex = (s: string) => "U+" + s.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0");
 export function useMap(f: Font) {
@@ -50,7 +51,8 @@ export function Actions({ f }: { f: Font }) {
 		</div>
 	);
 }
-export function TrialBar({ children }: { children?: React.ReactNode }) {
+export function TrialBar({ children, first }: { children?: React.ReactNode; first?: Font }) {
+	const [drawer, show] = useState(false);
 	const { size, text, compare: ids, set } = trial();
 	return (
 		<div className="trial">
@@ -66,11 +68,17 @@ export function TrialBar({ children }: { children?: React.ReactNode }) {
 				<input aria-label="字級" type="range" min={24} max={140} value={size} onChange={e => set({ size: +e.target.value })} />
 				<small>{size} px</small>
 				{children ?? (
-					<Go className={"pill " + (ids.length ? "ink" : "")} to="/tools/compare">
+					<Go className="pill compareButton" to="/tools/compare">
 						<ArrowsLeftRight />
 						比較 {ids.length}
 					</Go>
 				)}
+				{first && (
+					<button className="pill ink getType" onClick={() => show(true)}>
+						取得字型
+					</button>
+				)}
+				{drawer && first && <InstallDrawer first={first} close={() => show(false)} />}
 			</div>
 		</div>
 	);

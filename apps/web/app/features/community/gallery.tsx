@@ -1,10 +1,19 @@
 import { family, font, fonts, published, useDemo, type Font } from "@emfont/catalog";
 import { Go } from "@emfont/ui";
 import { BookmarkSimple, ChatCircle } from "@phosphor-icons/react";
+import { GithubLink } from "../github";
 import { notify } from "../state";
 import "./community.css";
 export type Work = ReturnType<typeof published>[number];
 const layouts: Record<string, [number, string, number?]> = {
+	rain: [0.77, "RAIN    /    NO. 08"],
+	stone: [1.1, "STILL     LIFE"],
+	dawn: [0.8, "DAYBREAK  05:12"],
+	salt: [0.92, "SEA SALT  ·  120g"],
+	river: [0.84, "RIVER JOURNAL"],
+	letterpress: [1.12, "LETTERPRESS"],
+	clouds: [0.73, "A     CLOUD     ATLAS"],
+	autumn: [0.92, "THE AUTUMN ISSUE"],
 	forest: [0.8, "FOREST   /   05:40", 2],
 	paperback: [0.95, "LETTERS   FROM   TAIWAN", 0],
 	sheet: [0.79, "TIDAL   —   06.18", 0],
@@ -28,7 +37,7 @@ export function Print({ x }: { x: Work }) {
 	if (!layout) return <img className="w-full" loading="lazy" src={x.images?.[0]?.src || "/cafe/preview/" + x.image + ".jpg"} alt={x.title} />;
 	const [ratio, tag, n] = layout;
 	return (
-		<div className={"print p-" + x.image} style={{ aspectRatio: String(ratio) }} role="img" aria-label={x.title + " · " + x.kind}>
+		<div className={"print p-" + x.image} style={{ aspectRatio: String(ratio), "--art-ratio": ratio } as React.CSSProperties} role="img" aria-label={x.title + " · " + x.kind}>
 			<div
 				className="art"
 				style={n === undefined ? {} : { backgroundImage: "url(/studio.webp)", backgroundPosition: (n % 3) * 50 + "% " + (n > 2 ? 100 : 0) + "%", width: Math.max(100, 100 / ratio) + "%" }}
@@ -95,7 +104,7 @@ export function Gallery({ items }: { items: Work[] }) {
 		</div>
 	);
 }
-const bio: Record<string, string> = {
+export const bio: Record<string, string> = {
 	"but-ko": "從臺灣常用的字形出發，調整標點、筆畫和字面比例。",
 	noto: "Adobe 與 Google 共同開發泛中日韓字型，涵蓋黑體和宋體。",
 	chiron: "昭源字型計畫以香港慣用字形為出發點，延伸到不同地區與排印需求。",
@@ -128,7 +137,7 @@ function Credit({ f, name }: { f: Font; name: string }) {
 				</Go>
 				<p>{name === "Adobe" ? "思源系列的字形設計與製作團隊。" : name === "Google" ? "與 Adobe 合作開發 Noto CJK 系列。" : bio[f.slug] || f.note}</p>
 				<div className="line">
-					<a href={f.repo}>GitHub ↗</a>
+					<GithubLink href={f.repo} />
 					{f.slug === "justfont" && <a href="https://justfont.com/">justfont ↗</a>}
 					<Go to={url}>{fonts.filter(a => a.slug === f.slug).length} 套字型</Go>
 				</div>

@@ -49,7 +49,15 @@ const prints = [
 	["forest", "山之日", "活動海報", "NotoSansTC", "forest", "把集合的時間壓在山腳下，從霧裡讀出登山日的名字。"],
 	["paperback", "春日來信", "書籍裝幀", "LXGWWenKaiTC", "paperback", "在有摺痕的紙上，文楷的筆跡像從遠方寄來的信。"],
 	["picnic", "島上野餐", "活動海報", "ChironGoRoundTC", "picnic", "圓角的字和棋盤格，讓人想到野餐布。"],
-	["pulse", "夜間電波", "節目識別", "FusionPixelFont12pxMono", "pulse", "午夜的訊號化成一顆顆像素，從收音機流出來。"]
+	["pulse", "夜間電波", "節目識別", "FusionPixelFont12pxMono", "pulse", "午夜的訊號化成一顆顆像素，從收音機流出來。"],
+	["rain", "雨季", "展覽海報", "Iansui", "rain", "把筆畫末端的停頓留給雨水。"],
+	["stone", "石與光", "攝影集", "Iansui", "stone", "沿著斜落的光，排下攝影集的名字。"],
+	["dawn", "破曉", "活動海報", "Iansui", "dawn", "晨跑集合前，在紙上留一個太陽。"],
+	["salt", "海鹽", "飲品包裝", "Iansui", "salt", "把小島的鹹味裝進一小包手寫的字。"],
+	["river", "河流通信", "書籍裝幀", "NotoSerifTC", "river", "沿著河的彎折，讀一封寫給城市的信。"],
+	["press", "活版日", "活動海報", "NotoSerifTC", "letterpress", "用宋體的撇捺試印第一張邀請卡。"],
+	["clouds", "觀雲圖誌", "書籍裝幀", "NotoSerifTC", "clouds", "把天空分成十三個段落。"],
+	["autumn", "深秋", "書籍裝幀", "NotoSerifTC", "autumn", "為散步雜誌的秋季號留下清瘦的書名。"]
 ].map(([id, title, kind, font, image, note]) => ({ id, title, kind, font, image, note }));
 export const works = [
 	...prints,

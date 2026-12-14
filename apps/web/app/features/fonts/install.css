@@ -1,0 +1,106 @@
+.install {
+	display: grid;
+	gap: 20px;
+	min-width: 0;
+	grid-template-columns: minmax(0, 1fr);
+}
+.installFace {
+	padding-block: 16px;
+	border-block: 1px solid var(--line);
+}
+.installFace + .installFace {
+	border-top: 0;
+	padding-top: 0;
+}
+.installFace strong,
+.installFace select {
+	font-size: 20px;
+}
+.installFace a {
+	font-size: 14px;
+}
+.installFace a.line {
+	gap: 6px;
+}
+.installWeights {
+	margin-top: 14px;
+	display: flex;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+.installWeights legend {
+	font-size: 13px;
+	color: var(--sub);
+	margin-bottom: 7px;
+}
+.installWeights label {
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	padding: 5px 10px;
+	border-radius: 9px;
+	background: var(--wash);
+	font-size: 14px;
+}
+.installWeights label:has(:checked) {
+	background: var(--tint);
+}
+.installWeights input {
+	accent-color: var(--ink);
+}
+.install pre {
+	margin: 0;
+	max-height: 36svh;
+	overflow: auto;
+	font-size: 13px;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+dialog.installDrawer {
+	position: fixed;
+	inset: 0 0 0 auto;
+	margin: 0;
+	max-width: 100%;
+	width: min(570px, 100%);
+	height: 100dvh;
+	max-height: none;
+	background: var(--surface);
+	border-radius: 22px 0 0 22px;
+	animation: enterDrawer 0.34s var(--ease);
+	overflow-y: auto;
+}
+.drawerBody {
+	padding: clamp(18px, 3vw, 36px);
+	min-height: 100%;
+	position: relative;
+}
+.closeDrawer {
+	position: absolute;
+	right: 24px;
+	top: clamp(18px, 3vw, 36px);
+	height: 42px;
+}
+.installDrawer .install > .spread:first-child {
+	padding-right: 38px;
+}
+@keyframes enterDrawer {
+	from {
+		transform: translateX(100%);
+	}
+}
+@media (max-width: 600px) {
+	dialog.installDrawer {
+		border-radius: 0;
+	}
+	.installDrawer h2 {
+		font-size: 24px;
+	}
+	.install > .spread {
+		gap: 10px;
+	}
+	.installDrawer .closeDrawer {
+		right: 16px;
+		height: 34px;
+	}
+}

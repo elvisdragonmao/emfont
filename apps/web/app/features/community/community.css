@@ -426,3 +426,120 @@
 .thread .comment + .comment {
 	margin-top: 16px;
 }
+
+.p-rain {
+	background: repeating-linear-gradient(112deg, #393f42 0 2px, #556066 2px 13px);
+	color: #fff9e9;
+}
+.p-rain .art span,
+.p-river .art span,
+.p-clouds .art span {
+	writing-mode: vertical-rl;
+	letter-spacing: 0.12em;
+}
+.p-rain .art span {
+	background: #2c3236;
+	padding: 8%;
+}
+.p-stone {
+	background: linear-gradient(38deg, #d1cbbf 34%, #f3ecdf 34% 64%, #ada397 64%);
+}
+.p-dawn {
+	background: radial-gradient(circle at 50% 42%, #ce764e 0 26%, transparent 26.3%), linear-gradient(#ead5b7 47%, #404843 47%);
+	color: white;
+}
+.p-salt {
+	color: #384650;
+	background: repeating-radial-gradient(ellipse at 50% 140%, #dfe1da 0 6%, #9facad 6% 6.5%);
+}
+.p-river {
+	background: linear-gradient(72deg, #344950 40%, #c4d0c5 40% 42%, #344950 42%);
+	color: #eee8d2;
+}
+.p-letterpress {
+	background: #e0cfab;
+	color: #773c2a;
+}
+.p-letterpress .art span {
+	border: 2px solid;
+	padding: 4%;
+}
+.p-clouds {
+	background: radial-gradient(ellipse at 20% 72%, #fffbed 10%, transparent 38%), linear-gradient(#929da6, #efe9da);
+}
+.p-autumn {
+	background: radial-gradient(circle, #d7a374 0 22%, #81382b 22.3%);
+	color: #faf4e9;
+}
+.peopleGrid a {
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: center;
+	column-gap: 16px;
+}
+.peopleGrid .seal {
+	grid-row: span 2;
+	width: 64px;
+	height: 64px;
+	font-size: 30px;
+	padding: 0;
+}
+.peopleGrid b {
+	font-size: 24px;
+	line-height: 1.3;
+}
+.peopleGrid small {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: system-ui;
+}
+.designerHero {
+	display: flex;
+	align-items: center;
+	gap: clamp(14px, 3vw, 42px);
+	margin: clamp(40px, 7vw, 96px) 0;
+}
+.designerHero .seal {
+	width: clamp(76px, 11vw, 152px);
+	height: auto;
+	aspect-ratio: 1;
+	flex-shrink: 0;
+	font-size: clamp(36px, 5vw, 72px);
+}
+.designerHero p {
+	color: var(--sub);
+	font-size: 16px;
+	margin: 12px 0;
+}
+.fontPortfolio {
+	grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+}
+.works-detail > div:first-child {
+	align-items: center;
+}
+.works-detail > div:first-child > .print {
+	width: min(100%, calc((100dvh - 64px) * var(--art-ratio)));
+	border-radius: 18px;
+}
+.works-detail > div:first-child > img,
+.works-detail figure img {
+	max-height: calc(100dvh - 64px);
+	height: auto;
+	width: auto;
+	max-width: 100%;
+	border-radius: 18px;
+}
+.works-detail figure {
+	max-width: 100%;
+}
+@media (max-width: 580px) {
+	.designerHero {
+		align-items: flex-start;
+	}
+	.designerHero h1 {
+		font-size: 36px;
+	}
+	.designerHero p {
+		font-size: 14px;
+	}
+}

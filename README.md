@@ -63,6 +63,10 @@ pnpm --filter @emfont/api preview
 - 預設樣張先使用小型子集，其他試排字元可觸發對應完整展示檔下載。缺字依這批 WOFF2 的 Unicode cmap 檢查，沒有判斷組字、連字或變體序列。CSS 選單只列出展示字檔與現有服務共同提供的字重，複製的樣式連至既有 font.emtech.cc。
 - apps/web/app/features/fonts/dates.json 記錄各個 WOFF2 字檔的 head.modified 日期。首頁的 30 MB 與 0.27 MB 是敘事示意。
 
+### 整頁預覽的後端串接
+
+下一階段將 /tools/analyze 的遠端讀取移到 Cloudflare Worker。前端只提交網址，由 Worker 取得公開 HTML 與外部樣式，再把結果交給前端的隔離預覽。沒有輸入協定時優先使用 HTTPS，失敗再嘗試 HTTP。明確指定的協定保持原樣。上線前應限制來源、重新導向、下載量與等待時間。
+
 ### 部署與後續轉換工作
 
 預覽 Worker、D1 與 R2 都使用獨立資源。切換 Cloudflare 帳號時請設定 CLOUDFLARE_ACCOUNT_ID，並檢查 apps/api/wrangler.jsonc 的名稱與 D1 識別碼。變更預覽網域時在建置前設定 VITE_SITE_URL，不加尾端斜線。

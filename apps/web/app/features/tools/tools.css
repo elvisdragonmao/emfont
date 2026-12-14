@@ -10,7 +10,7 @@
 }
 .compareDesk {
 	display: grid;
-	grid-template-columns: minmax(300px, 30%) minmax(0, 1fr);
+	grid-template-columns: minmax(318px, 30%) minmax(0, 1fr);
 	gap: clamp(20px, 4vw, 80px);
 	align-items: start;
 	margin-bottom: 22px;
@@ -66,7 +66,7 @@
 }
 .compareChoice {
 	display: grid;
-	grid-template-columns: 1fr auto auto;
+	grid-template-columns: auto minmax(0, 1fr) auto auto;
 	align-items: center;
 	padding: 14px 0;
 	gap: 16px;
@@ -122,5 +122,63 @@
 		transition:
 			opacity 0.16s,
 			transform 0.2s var(--ease);
+	}
+}
+
+.colourDot {
+	position: relative;
+	display: block;
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	box-shadow:
+		0 0 0 3px var(--paper),
+		0 0 0 4px var(--line);
+}
+.colourDot input[type="color"] {
+	position: absolute;
+	inset: -4px;
+	width: 30px;
+	height: 30px;
+	padding: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+.colourDot:focus-within {
+	outline: 2px solid var(--ink);
+	outline-offset: 3px;
+}
+.compareChoice {
+	gap: 12px;
+}
+.compareChoice strong {
+	overflow-wrap: anywhere;
+}
+.compareChoice .line {
+	gap: 6px;
+	flex-wrap: nowrap;
+	white-space: nowrap;
+}
+.singleSample.surface {
+	padding: 14px clamp(16px, 2vw, 28px) 18px;
+	gap: 7px;
+}
+.singleSample .specimen {
+	line-height: 1.18;
+}
+.overlayType {
+	background: #f1efe9;
+}
+[data-theme="dark"] .overlayType {
+	background: #302f2c;
+}
+[data-theme="dark"] .singleSample .specimen,
+[data-theme="dark"] .overlayType span {
+	filter: brightness(1.4);
+}
+@media (max-width: 370px) {
+	.compareChoice {
+		gap: 7px;
+		font-size: 14px;
 	}
 }

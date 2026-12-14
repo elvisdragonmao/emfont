@@ -3,9 +3,22 @@ import { Go, Head } from "@emfont/ui";
 import { Plus } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useLocation, useParams } from "react-router";
+import { GithubLink } from "../github";
 import Missing from "../not-found";
 import { useViewParams } from "../useViewParams";
-import { Author, conversations, Gallery, Print, Save, type Work } from "./gallery";
+import { Author, bio, conversations, Gallery, Print, Save, type Work } from "./gallery";
+// Editorial fixtures only. Replace with the published project creator ID.
+const designerCredits: Record<string, string[]> = {
+	"but-ko": ["oolong", "river", "rain", "ridge", "dawn"],
+	noto: ["forest", "tide", "salt", "press"],
+	chiron: ["swing", "autumn", "picnic"],
+	justfont: ["drop", "light"],
+	lxgw: ["paperback", "stone"],
+	chenyu: ["noon", "letters"],
+	ibm: ["kyoto"],
+	boutique: ["grid"],
+	fusion: ["pulse"]
+};
 export function loader({ params }: { params: { slug?: string } }) {
 	if (params.slug && !authors.some(a => a.slug === params.slug)) throw new Response(null, { status: 404 });
 	return null;
@@ -20,40 +33,59 @@ export default function Community() {
 		{ posts, bookmarks } = useDemo(),
 		all = published(posts);
 	if (path.startsWith("/designer")) {
-		const a = authors.find(x => x.slug === slug),
-			set = a ? fonts.filter(f => f.slug === slug) : authors;
+		const a = authors.find(x => x.slug === slug);
+		if (!a)
+			return (
+				<>
+					<Head title="設計師" />
+					<div className="designers peopleGrid">
+						{authors.map(person => {
+							const list = fonts
+								.filter(x => x.slug === person.slug)
+								.map(x => x.name)
+								.join("、");
+							return (
+								<Go key={person.slug} to={"/designer/" + person.slug} style={{ fontFamily: family(person) }}>
+									<span className="seal">{person.author[0]}</span>
+									<b>{person.author}</b>
+									<small title={list}>{list}</small>
+								</Go>
+							);
+						})}
+					</div>
+				</>
+			);
+		const made = fonts.filter(f => f.slug === slug);
+		// A design credit is independent of the font used by the work.
+		const workIds = designerCredits[a.slug] ?? [];
+		const portfolio = all.filter(x => workIds.includes(x.id));
 		return (
 			<>
-				<Head title={a?.author || "設計師"}>
-					{a ? (
-						<Go to={path + "/claim"} className="pill">
-							認領作者頁 ↗
-						</Go>
-					) : null}
-				</Head>
-				{a && <Author f={a} />}
-				<div className="designers">
-					{set.map((f, i) => (
-						<Go key={f.id} to={a ? "/fonts/" + f.id : "/designer/" + f.slug}>
-							<span style={{ fontFamily: family(f) }}>{Array.from("風光林水日和春雨山")[i]}永</span>
-							<b>{a ? f.name : f.author}</b>
-							<small>
-								{a
-									? f.kind
-									: fonts
-											.filter(x => x.slug === f.slug)
-											.map(x => x.name)
-											.join("、")}
-							</small>
+				<div className="designerHero">
+					<div className="seal" style={{ fontFamily: family(a) }}>
+						{a.author[0]}
+					</div>
+					<div>
+						<h1 style={{ fontFamily: family(a) }}>{a.author}</h1>
+						<p>{bio[a.slug] || a.note}</p>
+						<div className="line">
+							<GithubLink href={a.repo} />
+							<Go to={path + "/claim"}>認領作者頁 ↗</Go>
+						</div>
+					</div>
+				</div>
+				<h2>字型作品</h2>
+				<div className="designers fontPortfolio">
+					{made.map(f => (
+						<Go key={f.id} to={"/fonts/" + f.id}>
+							<span style={{ fontFamily: family(f) }}>山海</span>
+							<b>{f.name}</b>
+							<small>{f.kind}</small>
 						</Go>
 					))}
 				</div>
-				{a && (
-					<>
-						<h2 className="mb-8">相關作品</h2>
-						<Gallery items={all.filter(x => set.some(f => x.font === f.id || x.images?.some(im => im.tag === f.id)))} />
-					</>
-				)}
+				<h2 className="mb-8">設計作品</h2>
+				{portfolio.length ? <Gallery items={portfolio} /> : <p>尚無設計作品。</p>}
 			</>
 		);
 	}

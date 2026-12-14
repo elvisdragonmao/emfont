@@ -1,7 +1,7 @@
 import { css, family, font, fonts, type Font } from "@emfont/catalog";
 import { CopyButton, Go } from "@emfont/ui";
 import { MagnifyingGlass, X } from "@phosphor-icons/react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Sample, Share, Weight } from "../fonts/common";
 import { compare, trial } from "../state";
 
@@ -80,7 +80,8 @@ function Picker({ ids }: { ids: string[] }) {
 		</div>
 	);
 }
-function Overlay({ layers, text }: { layers: { f: Font; weight: number }[]; text: string }) {
+const palette = ["#a84f3b", "#357f8b", "#8666ae", "#ad8035", "#4d9066", "#b35884", "#526eb8", "#747b38", "#944967", "#258473", "#b26b43", "#6d628c", "#507997", "#896343", "#9b6d99", "#577550"];
+function Overlay({ layers, text }: { layers: { f: Font; weight: number; color: string }[]; text: string }) {
 	const ref = useRef<HTMLDivElement>(null);
 	useLayoutEffect(() => {
 		const box = ref.current!;
@@ -99,8 +100,8 @@ function Overlay({ layers, text }: { layers: { f: Font; weight: number }[]; text
 	}, [layers, text]);
 	return (
 		<div ref={ref} className="overlayType" aria-label={"疊印　" + text}>
-			{layers.map(({ f, weight }) => (
-				<span aria-hidden key={f.id} style={{ fontFamily: family(f), fontWeight: weight, opacity: Math.max(0.13, 1 / layers.length) }}>
+			{layers.map(({ f, weight, color }) => (
+				<span aria-hidden key={f.id} style={{ fontFamily: family(f), fontWeight: weight, color, opacity: layers.length === 1 ? 1 : Math.max(0.16, 0.82 / Math.sqrt(layers.length)) }}>
 					{text}
 				</span>
 			))}
@@ -114,10 +115,16 @@ function Overlay({ layers, text }: { layers: { f: Font; weight: number }[]; text
 }
 export function Compare() {
 	const { compare: ids, text, set } = trial(),
-		[weights, choose] = useState<Record<string, number>>({});
+		[weights, choose] = useState<Record<string, number>>({}),
+		[colors, paint] = useState<Record<string, string>>({});
+	const resolved = { ...colors };
+	for (const id of ids) if (!resolved[id]) resolved[id] = palette.find(c => !ids.some(key => resolved[key] === c)) ?? palette[ids.indexOf(id) % palette.length];
+	useEffect(() => {
+		if (ids.some(id => !colors[id])) paint(resolved);
+	}, [ids, colors]);
 	const layers = ids.flatMap(id => {
 		const f = font(id);
-		return f ? [{ f, weight: weights[id] ?? (f.available.includes(400) ? 400 : f.min) }] : [];
+		return f ? [{ f, color: resolved[id], weight: weights[id] ?? (f.available.includes(400) ? 400 : f.min) }] : [];
 	});
 	const copy = text.trim() || "永";
 	return (
@@ -130,8 +137,11 @@ export function Compare() {
 					</label>
 					<Picker ids={ids} />
 					<div>
-						{layers.map(({ f, weight }) => (
+						{layers.map(({ f, weight, color }) => (
 							<div key={f.id} className="compareChoice">
+								<label className="colourDot" style={{ background: color }} title={"選擇" + f.name + "的顏色"}>
+									<input type="color" aria-label={f.name + "顏色"} value={color} onChange={e => paint({ ...resolved, [f.id]: e.target.value })} />
+								</label>
 								<strong>{f.name}</strong>
 								<Weight f={f} w={weight} set={v => choose({ ...weights, [f.id]: v })} />
 								<button aria-label={"移除" + f.name} onClick={() => compare(f.id)}>
@@ -144,15 +154,17 @@ export function Compare() {
 				</div>
 				<Overlay layers={layers} text={copy} />
 			</div>
-			{layers.map(({ f, weight }) => (
-				<section className="surface stack" key={f.id}>
+			{layers.map(({ f, weight, color }) => (
+				<section className="surface stack singleSample" key={f.id}>
 					<div className="spread">
 						<Go to={"/fonts/" + f.id}>
 							{f.name}　{weight} ↗
 						</Go>
 						<CopyButton label="複製 CSS" value={css(f, weight)} />
 					</div>
-					<Sample f={f} text={copy} w={weight} size={Math.max(28, Math.min(116, 720 / Array.from(copy).length))} substitute />
+					<div style={{ color }}>
+						<Sample f={f} text={copy} w={weight} size={Math.max(28, Math.min(72, 720 / Array.from(copy).length))} substitute />
+					</div>
 				</section>
 			))}
 		</div>

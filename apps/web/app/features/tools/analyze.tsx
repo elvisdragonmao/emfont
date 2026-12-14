@@ -1,5 +1,22 @@
 import { font, fonts } from "@emfont/catalog";
 import { useEffect, useRef, useState } from "react";
+// Move page and stylesheet fetching behind the same Cloudflare Worker when the API lands.
+export async function readPage(input: string) {
+	const raw = input.trim().replace(/^\/\//, "");
+	if (!raw) throw Error();
+	const explicit = /^[a-z][a-z0-9+.-]*:\/\//i.test(raw);
+	const candidates = explicit ? [raw] : ["https://" + raw, "http://" + raw];
+	for (const candidate of candidates) {
+		const url = new URL(candidate);
+		if (url.username || url.password || !["http:", "https:"].includes(url.protocol)) throw Error();
+		try {
+			return await read(url.href);
+		} catch {
+			if (candidate === candidates.at(-1)) throw Error();
+		}
+	}
+	throw Error();
+}
 async function read(url: string) {
 	const u = new URL(url);
 	if (!["http:", "https:"].includes(u.protocol)) throw Error();
@@ -62,7 +79,7 @@ export function Analyze() {
 		wait(true);
 		tell("");
 		try {
-			const res = await read(new URL(url, location.href).href);
+			const res = await readPage(url);
 			if (!res.headers.get("content-type")?.includes("text/html")) throw Error();
 			const content = await res.text(),
 				result = await page(content, res?.url);
@@ -99,7 +116,7 @@ export function Analyze() {
 				}}
 			>
 				<div className="line">
-					<input className="flex-1" aria-label="網頁網址" placeholder="https://…" type="url" required value={url} onChange={e => write(e.target.value)} />
+					<input className="flex-1" aria-label="網頁網址" placeholder="example.com" type="text" inputMode="url" autoComplete="url" required value={url} onChange={e => write(e.target.value)} />
 					<button className="pill ink" disabled={busy}>
 						{busy ? "讀取中…" : "分析"}
 					</button>

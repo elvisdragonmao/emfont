@@ -3,8 +3,11 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 type Trial = { text: string; size: number; compare: string[] };
 export const trial = create<Trial & { set: (s: Partial<Trial>) => void }>()(
-	persist(set => ({ text: "", size: 72, compare: [], set: s => set(s) }), {
+	persist(set => ({ text: "", size: 64, compare: [], set: s => set(s) }), {
 		name: "trial-v1",
+		version: 1,
+		migrate: old => ({ ...(old as Trial), size: 64 }),
+		partialize: ({ text, size, compare }) => ({ text, size, compare }),
 		storage: createJSONStorage(() => sessionStorage),
 		skipHydration: true
 	})

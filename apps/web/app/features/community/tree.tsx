@@ -13,7 +13,9 @@ const groups = [
 ];
 export function Tree({ f }: { f?: Font }) {
 	const [q, set] = useViewParams(),
-		[name, ...members] = groups.find(g => (f ? g.includes(f.id) : q.get("family") === g[0])) || groups[0];
+		[name, ...group] = groups.find(g => (f ? g.includes(f.id) : q.get("family") === g[0])) || groups[0];
+	const root = font(group[0])?.name === name ? font(group[0]) : undefined;
+	const members = root ? group.slice(1) : group;
 	return (
 		<div className="stack">
 			{!f && (
@@ -26,7 +28,13 @@ export function Tree({ f }: { f?: Font }) {
 				</div>
 			)}
 			<div key={name} className="localChange grove">
-				<strong>{name}</strong>
+				{root ? (
+					<Go to={"/fonts/" + root.id} className="rootFace" style={{ fontFamily: family(root) }}>
+						{name}
+					</Go>
+				) : (
+					<strong title="尚未收錄">{name}</strong>
+				)}
 				<div>
 					{members.map(id => {
 						const a = font(id)!;
@@ -40,7 +48,7 @@ export function Tree({ f }: { f?: Font }) {
 				</div>
 			</div>
 			<div className="spread">
-				<small>按共同來源或系列分組，分支包含間接衍生與地區版本。點選字型查看專案來源。</small>
+				<small>按共同來源或系列分組，分支包含間接衍生與地區版本。灰色節點為尚未收錄的字型。</small>
 				{f && <Go to={"/tree?family=" + encodeURIComponent(name)}>所有家族 ↗</Go>}
 			</div>
 		</div>
