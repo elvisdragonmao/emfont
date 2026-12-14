@@ -91,7 +91,7 @@ export default function Explore() {
 		</div>
 	);
 	return (
-		<div className="catalogue">
+		<div className={productionSite ? "catalogue pilotCatalogue" : "catalogue"}>
 			<aside>{sidebar}</aside>
 			{open && (
 				<Dialog label="篩選字型" close={() => toggle(false)}>

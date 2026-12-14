@@ -242,6 +242,13 @@ main.wrap:has(.catalogue, .gallery-head) {
 	place-items: center;
 	transition: transform 0.4s var(--ease);
 }
+.pilotCatalogue .mode-grid {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pilotCatalogue .mode-grid .tile {
+	aspect-ratio: auto;
+	min-height: clamp(136px, 18vw, 224px);
+}
 .mode-grid article:hover .tile {
 	transform: scale(1.055);
 }
