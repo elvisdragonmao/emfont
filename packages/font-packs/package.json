@@ -1,0 +1,18 @@
+{
+	"name": "@emfont/font-packs",
+	"private": true,
+	"type": "module",
+	"imports": {
+		"#lookup": "./src/lookup.ts",
+		"#zh-Hant": "./generated/zh-Hant.ts"
+	},
+	"exports": {
+		".": "./src/index.ts",
+		"./zh-Hant.bin": "./generated/zh-Hant.bin"
+	},
+	"scripts": {
+		"generate": "node scripts/generate.ts",
+		"test": "node scripts/generate.ts --check && node --test test/*.test.ts",
+		"typecheck": "tsc"
+	}
+}

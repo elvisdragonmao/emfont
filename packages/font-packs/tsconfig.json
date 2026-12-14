@@ -1,0 +1,1 @@
+{ "extends": "../../tsconfig.json", "compilerOptions": { "types": ["node"], "allowImportingTsExtensions": true }, "include": ["src", "generated/*.ts", "plans/**/*.ts", "scripts", "test"] }
