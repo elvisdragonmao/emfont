@@ -1,8 +1,9 @@
 import { authors, family, font, fonts, published, useDemo } from "@emfont/catalog";
-import { Go, Head } from "@emfont/ui";
+import { Dropdown, Go, Head } from "@emfont/ui";
 import { Plus } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useLocation, useParams } from "react-router";
+import { SelectFont } from "../fonts/select";
 import { GithubLink } from "../github";
 import Missing from "../not-found";
 import { useViewParams } from "../useViewParams";
@@ -123,18 +124,13 @@ export default function Community() {
 			</Head>
 			<div className="galleryFilters">
 				<input type="search" aria-label="搜尋作品" placeholder="搜尋作品或字型" value={query} onChange={e => change("q", e.target.value)} />
-				<select aria-label="字型類型" value={kind} onChange={e => change("kind", e.target.value)}>
-					<option value="">所有字型類型</option>
-					{[...new Set(fonts.map(f => f.kind))].map(k => (
-						<option key={k}>{k}</option>
-					))}
-				</select>
-				<select aria-label="作品類型" value={filter} onChange={e => change("filter", e.target.value)}>
-					<option value="">所有作品類型</option>
-					{["海報", "包裝與品牌", "出版與攝影", "平面設計", "唱片封面", "手寫菜單", "店內公告", "讀者投稿", "待辨識", "已收藏"].map(k => (
-						<option key={k}>{k}</option>
-					))}
-				</select>
+				<Dropdown label="字型類型" value={kind} onChange={v => change("kind", v)} options={[{ value: "", label: "所有字型類型" }, ...new Set(fonts.map(f => f.kind))]} />
+				<Dropdown
+					label="作品類型"
+					value={filter}
+					onChange={v => change("filter", v)}
+					options={[{ value: "", label: "所有作品類型" }, "海報", "包裝與品牌", "出版與攝影", "平面設計", "唱片封面", "手寫菜單", "店內公告", "讀者投稿", "待辨識", "已收藏"]}
+				/>
 			</div>
 			<div key={q.toString()} className="localChange">
 				{items.length ? (
@@ -189,12 +185,7 @@ function Post({ x, all }: { x: Work; all: Work[] }) {
 							<Author f={f} />
 						</div>
 					) : (
-						<select aria-label="建議字型" value="" onChange={e => write("我覺得這套字可能是「" + e.target.value + "」。")}>
-							<option value="">你認得這套字嗎？</option>
-							{fonts.map(a => (
-								<option key={a.id}>{a.name}</option>
-							))}
-						</select>
+						<SelectFont label="建議字型" placeholder="你認得這套字嗎？" value="" change={id => write("我覺得這套字可能是「" + font(id)!.name + "」。")} />
 					)}
 					<h3 id="comments">留言 · {thread.length}</h3>
 					<form

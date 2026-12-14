@@ -1,6 +1,6 @@
 import { family, font, fonts, published, useDemo, type Font } from "@emfont/catalog";
 import { Go } from "@emfont/ui";
-import { BookmarkSimple, ChatCircle } from "@phosphor-icons/react";
+import { BookmarkSimple } from "@phosphor-icons/react";
 import { GithubLink } from "../github";
 import { notify } from "../state";
 import "./community.css";
@@ -74,7 +74,6 @@ export function Save({ id }: { id: string }) {
 	);
 }
 export function Gallery({ items }: { items: Work[] }) {
-	const comments = useDemo(s => s.comments);
 	return (
 		<div className="pins">
 			{items.map(x => {
@@ -93,10 +92,6 @@ export function Gallery({ items }: { items: Work[] }) {
 						</div>
 						<div className="spread">
 							<Go to={f ? "/fonts/" + f.id : to}>{f?.name || "待辨識"}</Go>
-							<Go className="flex items-center gap-1" to={to + "#comments"}>
-								<ChatCircle size={15} />
-								{comments[x.id]?.length ?? conversations[x.id]?.length ?? ""}
-							</Go>
 						</div>
 					</article>
 				);

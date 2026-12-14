@@ -1,5 +1,5 @@
 import { filters, fontInfo, fonts, useDemo } from "@emfont/catalog";
-import { Dialog, Go } from "@emfont/ui";
+import { Dialog, Dropdown, Go } from "@emfont/ui";
 import { MagnifyingGlass, Rows, SlidersHorizontal, SquaresFour } from "@phosphor-icons/react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { trial } from "../state";
@@ -108,11 +108,16 @@ export default function Explore() {
 						<button className="onlysmall" onClick={() => toggle(true)} aria-label="篩選">
 							<SlidersHorizontal size={21} />
 						</button>
-						<select value={sort || ""} aria-label="排序" onChange={e => filter("sort", e.target.value)}>
-							<option value="">精選順序</option>
-							<option value="name">依名稱</option>
-							<option value="count">依字數</option>
-						</select>
+						<Dropdown
+							label="排序"
+							value={sort || ""}
+							onChange={v => filter("sort", v)}
+							options={[
+								{ value: "", label: "精選順序" },
+								{ value: "name", label: "依名稱" },
+								{ value: "count", label: "依字數" }
+							]}
+						/>
 						<div className="viewIcons">
 							{[SquaresFour, Rows].map((Icon, i) => (
 								<button key={i} aria-label={["網格", "列表"][i]} title={["網格", "列表"][i]} aria-pressed={view === ["grid", "list"][i]} onClick={() => filter("view", ["grid", "list"][i])}>

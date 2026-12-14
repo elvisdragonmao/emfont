@@ -25,54 +25,6 @@
 	font: 30px var(--serif);
 	padding: 12px 14px;
 }
-.picker {
-	position: relative;
-	z-index: 3;
-}
-.picker .line {
-	transition: box-shadow 0.22s;
-	border-radius: 14px;
-	padding: 4px 15px;
-	background: var(--wash);
-}
-.picker .line:focus-within {
-	box-shadow:
-		0 0 0 1px var(--ink),
-		0 0 0 4px color-mix(in srgb, var(--ink) 12%, transparent);
-}
-.picker input {
-	box-shadow: none;
-	padding-inline: 0;
-	border: 0;
-	min-width: 0;
-	flex: 1;
-}
-.picker [role="listbox"] {
-	position: absolute;
-	top: calc(100% + 6px);
-	width: 100%;
-	background: var(--surface);
-	border: 1px solid var(--line);
-	border-radius: 15px;
-	max-height: 280px;
-	overflow: auto;
-	box-shadow: 0 8px 24px #19181412;
-	padding: 5px;
-}
-.picker button {
-	width: 100%;
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	padding: 9px 12px;
-	border-radius: 10px;
-}
-.picker [aria-selected="true"] {
-	background: var(--wash);
-}
-.picker span {
-	font-size: 19px;
-}
 .compareChoice {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr) auto auto;
@@ -81,7 +33,7 @@
 	gap: 16px;
 	border-bottom: 1px solid var(--line);
 }
-.compareChoice select {
+.compareChoice .dropdownTrigger {
 	padding: 4px;
 }
 .compareChoice button {

@@ -4,6 +4,7 @@ import { DownloadSimple, X } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { trial } from "../state";
 import "./install.css";
+import { SelectFont } from "./select";
 
 type Selection = { face: Font; weights: number[] };
 const regular = (f: Font) => (f.available.includes(400) ? 400 : f.min);
@@ -30,25 +31,7 @@ export function Install({ faces, initialWeight, onFaces }: { faces: Font[]; init
 		<div className="install">
 			<div className="spread">
 				<h2>取得字型</h2>
-				{onFaces && faces.length < fonts.length && (
-					<select
-						value=""
-						aria-label="加入字型"
-						onChange={e => {
-							const f = font(e.target.value);
-							if (f) onFaces([...faces, f]);
-						}}
-					>
-						<option value="">＋ 加入字型</option>
-						{fonts
-							.filter(f => !faces.includes(f))
-							.map(f => (
-								<option key={f.id} value={f.id}>
-									{f.name}
-								</option>
-							))}
-					</select>
-				)}
+				{onFaces && faces.length < fonts.length && <SelectFont label="加入字型" value="" omit={faces.map(f => f.id)} change={id => onFaces([...faces, font(id)!])} />}
 			</div>
 			{items.map(({ face: f, weights }) => {
 				const all = weights.length === f.available.length;
@@ -56,17 +39,7 @@ export function Install({ faces, initialWeight, onFaces }: { faces: Font[]; init
 				return (
 					<div key={f.id} className="installFace">
 						<div className="spread">
-							{onFaces && faces.length === 1 ? (
-								<select aria-label="目前字型" value={f.id} onChange={e => onFaces([font(e.target.value)!])}>
-									{fonts.map(x => (
-										<option key={x.id} value={x.id}>
-											{x.name}
-										</option>
-									))}
-								</select>
-							) : (
-								<strong>{f.name}</strong>
-							)}
+							{onFaces && faces.length === 1 ? <SelectFont label="目前字型" value={f.id} change={id => onFaces([font(id)!])} /> : <strong>{f.name}</strong>}
 							<div className="line">
 								<a className="line" download href={"/type/" + f.id + ".woff2"}>
 									<DownloadSimple />

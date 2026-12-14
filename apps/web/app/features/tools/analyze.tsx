@@ -1,5 +1,6 @@
-import { font, fonts } from "@emfont/catalog";
+import { font } from "@emfont/catalog";
 import { useEffect, useRef, useState } from "react";
+import { SelectFont } from "../fonts/select";
 // Move page and stylesheet fetching behind the same Cloudflare Worker when the API lands.
 export async function readPage(input: string) {
 	const raw = input.trim().replace(/^\/\//, "");
@@ -132,14 +133,7 @@ export function Analyze() {
 						</div>
 						<label>
 							整頁換字　
-							<select value={picked} onChange={e => change(e.target.value)}>
-								<option value="">原始設定</option>
-								{fonts.map(f => (
-									<option value={f.id} key={f.id}>
-										{f.name}
-									</option>
-								))}
-							</select>
+							<SelectFont label="預覽字型" value={picked} empty="原始設定" change={change} />
 						</label>
 					</div>
 					<iframe ref={frame} title="排版預覽" sandbox="allow-same-origin" className="w-full rounded-2xl bg-white h-[68vh]" srcDoc={html} onLoad={inspect} />

@@ -1,4 +1,4 @@
-import { authors, dispatchUpload, font, fonts, published, useDemo, type Submission } from "@emfont/catalog";
+import { authors, dispatchUpload, font, published, useDemo, type Submission } from "@emfont/catalog";
 import { CopyButton, Field, FileButton, Go, Head } from "@emfont/ui";
 import { ImageSquare } from "@phosphor-icons/react";
 import { useState } from "react";
@@ -7,6 +7,7 @@ import "../community/community.css";
 import { Gallery } from "../community/gallery";
 import { Actions, Sample, TrialBar } from "../fonts/common";
 import { clearPreviews } from "../fonts/local-face";
+import { SelectFont } from "../fonts/select";
 import "../fonts/type.css";
 import { Login, ProfileImage } from "../navigation";
 import { notify, openPanel, trial } from "../state";
@@ -311,14 +312,7 @@ function Submit({ type, slug }: { type: "案例" | "認領"; slug?: string }) {
 							</Field>
 							{work && (
 								<Field label="使用字型">
-									<select value={target} onChange={e => select(e.target.value)}>
-										<option value="">待辨識</option>
-										{fonts.map(f => (
-											<option key={f.id} value={f.id}>
-												{f.name}
-											</option>
-										))}
-									</select>
+									<SelectFont label="使用字型" value={target} empty="待辨識" change={select} />
 								</Field>
 							)}
 						</>

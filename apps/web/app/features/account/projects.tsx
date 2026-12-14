@@ -1,5 +1,5 @@
 import { font, useDemo, type Project } from "@emfont/catalog";
-import { Dialog, Field, FileButton, Go, Head } from "@emfont/ui";
+import { Dialog, Dropdown, Field, FileButton, Go, Head } from "@emfont/ui";
 import { ArrowUpRight, FileArrowUp, Plus } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
@@ -144,20 +144,14 @@ function EditProject({ initial }: { initial?: Project }) {
 					{auto ? (
 						github.linked ? (
 							<Field label="選擇儲存庫">
-								<select
+								<Dropdown
+									searchable
+									label="GitHub 儲存庫"
 									value={chosen?.url ?? ""}
-									required
-									onChange={e => {
-										patch({ repo: e.target.value });
-									}}
-								>
-									<option value="">選擇 @{github.login} 的公開儲存庫</option>
-									{github.repositories.map(r => (
-										<option key={r.url} value={r.url}>
-											{r.fullName}
-										</option>
-									))}
-								</select>
+									placeholder={"選擇 @" + github.login + " 的公開儲存庫"}
+									onChange={repo => patch({ repo })}
+									options={github.repositories.map(r => ({ label: r.fullName, value: r.url }))}
+								/>
 								{chosen && <small>最新 Release　{chosen.tag}</small>}
 							</Field>
 						) : (

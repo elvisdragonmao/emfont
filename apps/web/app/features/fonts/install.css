@@ -13,7 +13,7 @@
 	padding-top: 0;
 }
 .installFace strong,
-.installFace select {
+.installFace .dropdownTrigger {
 	font-size: 20px;
 }
 .installFace a {

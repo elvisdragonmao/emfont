@@ -403,7 +403,8 @@
 	gap: 10px;
 	margin-bottom: 32px;
 }
-.galleryFilters > * {
+.galleryFilters > input,
+.galleryFilters .dropdownTrigger {
 	padding: 13px 16px;
 	background: var(--wash);
 	border-radius: 12px;

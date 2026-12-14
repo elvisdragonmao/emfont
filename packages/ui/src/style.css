@@ -24,14 +24,12 @@
 }
 a,
 button,
-select,
 input[type="range"],
 summary {
 	cursor: pointer;
 }
 button,
 a,
-select,
 input,
 textarea {
 	transition:
@@ -70,7 +68,7 @@ button:hover svg,
 	transform: scale(1.09);
 }
 /* Shared controls, including the search and specimen fields embedded in toolbars. */
-:where(input:not([type="range"], [type="checkbox"], [type="radio"], [type="color"], [type="file"]), textarea, select) {
+:where(input:not([type="range"], [type="checkbox"], [type="radio"], [type="color"], [type="file"]), textarea, .dropdownTrigger) {
 	min-width: 0;
 	max-width: 100%;
 	padding: 10px 14px;
@@ -88,10 +86,10 @@ button:hover svg,
 	color: var(--sub);
 	opacity: 0.78;
 }
-:where(input:not([type="range"], [type="checkbox"], [type="radio"], [type="color"], [type="file"]), textarea, select):hover {
+:where(input:not([type="range"], [type="checkbox"], [type="radio"], [type="color"], [type="file"]), textarea, .dropdownTrigger):hover {
 	border-color: var(--line);
 }
-:where(input:not([type="range"], [type="checkbox"], [type="radio"], [type="color"], [type="file"]), textarea, select):focus {
+:where(input:not([type="range"], [type="checkbox"], [type="radio"], [type="color"], [type="file"]), textarea, .dropdownTrigger):focus {
 	border-color: var(--ink);
 	box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 12%, transparent);
 }
@@ -102,7 +100,7 @@ button:hover svg,
 	font-size: 14px;
 	font-weight: 500;
 }
-.formField :is(input, select, textarea) {
+.formField :is(input, .dropdownTrigger, textarea) {
 	width: 100%;
 	font-size: 16px;
 	font-weight: 400;
@@ -594,7 +592,7 @@ dialog::backdrop {
 	}
 	input,
 	textarea,
-	select {
+	.dropdownTrigger {
 		font-size: 16px;
 	}
 	.sheet {
@@ -946,4 +944,98 @@ dialog {
 	background: var(--surface);
 	color: var(--ink);
 	box-shadow: 0 1px 5px #19130520;
+}
+.dropdown {
+	display: inline-grid;
+	position: relative;
+	min-width: 0;
+	max-width: 100%;
+	vertical-align: middle;
+}
+.dropdownTrigger {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	width: 100%;
+	text-align: left;
+}
+.dropdownTrigger span,
+.dropdownMenu [role="option"] span {
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	overflow: hidden;
+}
+.dropdownTrigger[aria-expanded="true"] svg {
+	transform: rotate(180deg);
+}
+.dropdownTrigger:focus-visible {
+	outline: none;
+}
+.dropdownSearch {
+	pointer-events: none;
+	position: absolute;
+	left: 13px;
+	top: 50%;
+	transform: translateY(-50%);
+	color: var(--sub);
+}
+.dropdown input.dropdownTrigger {
+	padding-left: 38px;
+	text-overflow: ellipsis;
+}
+.dropdownMenu {
+	position: fixed;
+	inset: auto;
+	margin: 0;
+	padding: 5px;
+	overflow: auto;
+	overscroll-behavior: contain;
+	background: var(--surface);
+	color: var(--ink);
+	font:
+		15px/1.5 system-ui,
+		sans-serif;
+	text-align: left;
+	border: 1px solid var(--line);
+	border-radius: 16px;
+	box-shadow: 0 12px 36px #1918141a;
+	animation: dropdownIn 0.18s var(--ease);
+}
+@keyframes dropdownIn {
+	from {
+		opacity: 0;
+		transform: translateY(-3px);
+	}
+}
+.dropdownMenu [role="option"],
+.dropdownMenu > small {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 9px 11px;
+	border-radius: 10px;
+	cursor: pointer;
+	transition: background 0.15s;
+}
+.dropdownMenu [role="option"] span {
+	margin-right: auto;
+}
+.dropdownMenu [role="option"] small {
+	font:
+		13px/1.4 system-ui,
+		sans-serif;
+	color: var(--sub);
+	max-width: 48%;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.dropdownMenu [data-active="true"] {
+	background: var(--wash);
+}
+@media (prefers-reduced-motion: reduce) {
+	.dropdownMenu {
+		animation: none;
+	}
 }

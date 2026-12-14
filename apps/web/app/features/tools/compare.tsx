@@ -1,85 +1,11 @@
-import { css, family, font, fonts, type Font } from "@emfont/catalog";
+import { css, family, font, type Font } from "@emfont/catalog";
 import { CopyButton, Go } from "@emfont/ui";
-import { MagnifyingGlass, X } from "@phosphor-icons/react";
+import { X } from "@phosphor-icons/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Sample, Share, Weight } from "../fonts/common";
+import { SelectFont } from "../fonts/select";
 import { compare, defaultComparison, trial } from "../state";
 
-function Picker({ ids }: { ids: string[] }) {
-	const [query, search] = useState(""),
-		[open, show] = useState(false),
-		[cursor, select] = useState(0);
-	const options = fonts.filter(f => !ids.includes(f.id) && [f.name, f.id, f.author, f.kind].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
-	const index = Math.min(cursor, options.length - 1);
-	function add(f: Font) {
-		compare(f.id);
-		search("");
-		select(0);
-		show(false);
-	}
-	return (
-		<div
-			className="picker"
-			onBlur={e => {
-				if (!e.currentTarget.contains(e.relatedTarget)) show(false);
-			}}
-		>
-			<div className="line">
-				<MagnifyingGlass />
-				<input
-					role="combobox"
-					aria-autocomplete="list"
-					aria-expanded={open}
-					aria-controls="fontChoices"
-					aria-activedescendant={open && index >= 0 ? "option-" + index : undefined}
-					value={query}
-					placeholder="搜尋字型或作者"
-					aria-label="搜尋字型或作者"
-					onChange={e => {
-						search(e.target.value);
-						select(0);
-						show(true);
-					}}
-					onFocus={() => show(true)}
-					onClick={() => show(true)}
-					onKeyDown={e => {
-						if (e.nativeEvent.isComposing) return;
-						if (e.key === "Escape") show(false);
-						if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-							e.preventDefault();
-							show(true);
-							const next = Math.max(0, Math.min(options.length - 1, index + (e.key === "ArrowDown" ? 1 : -1)));
-							select(next);
-							requestAnimationFrame(() => document.getElementById("option-" + next)?.scrollIntoView({ block: "nearest" }));
-						}
-						if (e.key === "Enter" && open && options[index]) add(options[index]);
-					}}
-				/>
-			</div>
-			{open && (
-				<div id="fontChoices" role="listbox">
-					{options.map((f, i) => (
-						<button
-							key={f.id}
-							type="button"
-							tabIndex={-1}
-							role="option"
-							id={"option-" + i}
-							aria-selected={index === i}
-							onMouseDown={e => e.preventDefault()}
-							onMouseMove={() => select(i)}
-							onClick={() => add(f)}
-						>
-							<span style={{ fontFamily: family(f) }}>{f.name}</span>
-							<small>{f.author}</small>
-						</button>
-					))}
-					{!options.length && <p className="p-3">沒有其他符合的字型</p>}
-				</div>
-			)}
-		</div>
-	);
-}
 const palette = ["#a84f3b", "#357f8b", "#8666ae", "#ad8035", "#4d9066", "#b35884", "#526eb8", "#747b38", "#944967", "#258473", "#b26b43", "#6d628c", "#507997", "#896343", "#9b6d99", "#577550"];
 function Overlay({ layers, text }: { layers: { f: Font; weight: number; color: string }[]; text: string }) {
 	const ref = useRef<HTMLDivElement>(null);
@@ -135,7 +61,7 @@ export function Compare() {
 						試排文字
 						<input aria-label="試排文字" value={text} placeholder="永" maxLength={1000} onChange={e => set({ text: e.target.value })} />
 					</label>
-					<Picker ids={ids} />
+					<SelectFont label="搜尋字型或作者" value="" omit={ids} change={compare} />
 					<div>
 						{layers.map(({ f, weight, color }) => (
 							<div key={f.id} className="compareChoice">

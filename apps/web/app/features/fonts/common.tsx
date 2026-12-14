@@ -1,5 +1,5 @@
-import { family, fonts, useDemo, type Font } from "@emfont/catalog";
-import { CopyButton, Go } from "@emfont/ui";
+import { family, useDemo, type Font } from "@emfont/catalog";
+import { CopyButton, Dropdown, Go } from "@emfont/ui";
 import { ArrowsLeftRight, Check, Heart, Plus, X } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -47,7 +47,7 @@ export function Actions({ f }: { f: Font }) {
 				<Heart weight={saved ? "fill" : "regular"} />
 			</button>
 			<button aria-label={(selected ? "移出比較" : "加入比較") + f.name} aria-pressed={selected} title="比較" onClick={() => compare(f.id)}>
-				{selected ? <Check weight="bold" /> : <Plus />}
+				{selected ? <Check weight="bold" stroke="currentColor" strokeWidth={16} strokeLinejoin="round" /> : <Plus />}
 			</button>
 		</div>
 	);
@@ -84,29 +84,10 @@ export function TrialBar({ children, first }: { children?: React.ReactNode; firs
 		</div>
 	);
 }
-export function SelectFont({ value, change, label = "選擇字型", omit = [] }: { value: string; change: (id: string) => void; label?: string; omit?: string[] }) {
-	return (
-		<select aria-label={label} value={value} onChange={e => change(e.target.value)}>
-			{!value && <option value="">＋ {label}</option>}
-			{fonts
-				.filter(f => !omit.includes(f.id))
-				.map(f => (
-					<option key={f.id} value={f.id}>
-						{f.name}
-					</option>
-				))}
-		</select>
-	);
-}
 export function Weight({ f, w, set }: { f: Font; w: number; set: (n: number) => void }) {
 	return (
 		<label className="line">
-			字重{" "}
-			<select aria-label={f.name + "字重"} value={w} onChange={e => set(+e.target.value)}>
-				{f.available.map(weight => (
-					<option key={weight}>{weight}</option>
-				))}
-			</select>
+			字重 <Dropdown label={f.name + "字重"} value={String(w)} onChange={v => set(+v)} options={f.available.map(String)} />
 		</label>
 	);
 }

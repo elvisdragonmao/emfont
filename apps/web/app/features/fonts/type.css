@@ -165,7 +165,7 @@ main.wrap:has(.catalogue, .gallery-head) {
 .catalogTitle {
 	margin: 8px 0 25px;
 }
-.catalogTitle select {
+.catalogTitle .dropdownTrigger {
 	font-size: 14px;
 	border: 0;
 }
@@ -507,8 +507,9 @@ main.wrap:has(.catalogue, .gallery-head) {
 	.viewIcons {
 		gap: 1px;
 	}
-	.catalogTitle select {
-		max-width: 77px;
+	.catalogTitle .dropdownTrigger {
+		padding: 7px;
+		gap: 4px;
 		font-size: 13px;
 	}
 	.faces {
@@ -749,7 +750,7 @@ main.wrap:has(.catalogue, .gallery-head) {
 		flex-direction: column;
 		align-items: flex-start;
 	}
-	.trialControls select {
+	.trialControls .dropdownTrigger {
 		padding-inline: 7px;
 	}
 }

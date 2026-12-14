@@ -1,5 +1,5 @@
 import { filters, font, fontInfo, fonts, useDemo, weights, type Facet, type Font, type FontInfo } from "@emfont/catalog";
-import { Field, Go } from "@emfont/ui";
+import { Dropdown, Field, Go } from "@emfont/ui";
 import { ArrowUpRight, CaretRight } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
@@ -24,12 +24,7 @@ export function Families() {
 		<>
 			<div className="line toolbar">
 				<input type="search" aria-label="搜尋字型" placeholder="搜尋字型名稱、ID、作者或標籤" value={query} onChange={e => change("q", e.target.value)} />
-				<select aria-label="分類" value={category} onChange={e => change("category", e.target.value)}>
-					<option value="">全部分類</option>
-					{filters[0].slice(2).map(k => (
-						<option key={k}>{k}</option>
-					))}
-				</select>
+				<Dropdown label="分類" value={category} onChange={v => change("category", v)} options={[{ value: "", label: "全部分類" }, ...filters[0].slice(2)]} />
 				<small>{rows.length} 套字型</small>
 			</div>
 			<div className="tableWrap">

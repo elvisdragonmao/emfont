@@ -1,4 +1,5 @@
 import { font, reviewState, useDemo, type Submission } from "@emfont/catalog";
+import { Dropdown } from "@emfont/ui";
 import { ArrowUUpLeft, ArrowUpRight, Check } from "@phosphor-icons/react";
 import { useState } from "react";
 export function Review() {
@@ -17,12 +18,7 @@ export function Review() {
 						</button>
 					))}
 				</div>
-				<select aria-label="投稿類型" value={type} onChange={e => select(e.target.value)}>
-					<option value="">所有類型</option>
-					<option value="案例">設計作品</option>
-					<option>認領</option>
-					<option>版本</option>
-				</select>
+				<Dropdown label="投稿類型" value={type} onChange={select} options={[{ value: "", label: "所有類型" }, { value: "案例", label: "設計作品" }, "認領", "版本"]} />
 			</div>
 			<div className="reviewGrid localChange" key={filter + type}>
 				{results.map(p => (
