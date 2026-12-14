@@ -1,10 +1,12 @@
 import { authors, font, fonts, published, useDemo, type Submission } from "@emfont/catalog";
-import { CopyButton, Go, Head } from "@emfont/ui";
+import { CopyButton, Field, FileButton, Go, Head } from "@emfont/ui";
+import { ImageSquare } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import "../community/community.css";
 import { Gallery } from "../community/gallery";
 import { Actions, Sample, TrialBar } from "../fonts/common";
+import { clearPreviews } from "../fonts/local-face";
 import "../fonts/type.css";
 import { Login, ProfileImage } from "../navigation";
 import { notify, openPanel, trial } from "../state";
@@ -92,10 +94,9 @@ function Settings() {
 						notify("個人檔案已更新");
 					}}
 				>
-					<label>
-						顯示名稱
+					<Field label="顯示名稱">
 						<input value={name} required maxLength={24} onChange={e => edit(e.target.value)} />
-					</label>
+					</Field>
 					<button className="pill ink self-start" disabled={!name.trim() || name.trim() === member}>
 						儲存變更
 					</button>
@@ -118,6 +119,7 @@ function Settings() {
 						className="danger"
 						onClick={() => {
 							if (confirm("確定清除這台裝置上的所有專案、投稿、收藏和試排資料？此操作無法復原。")) {
+								clearPreviews();
 								reset();
 								trial.persist.clearStorage();
 								location.assign("/");
@@ -182,89 +184,123 @@ function Submit({ type, slug }: { type: "案例" | "認領"; slug?: string }) {
 	const [q] = useSearchParams(),
 		{ posts, submit, hash } = useDemo(),
 		prior = posts.find(p => p.id === q.get("edit") && p.type === type && (!p.owner || p.owner === (hash || "guest"))),
-		editing = type === "案例",
-		claim = type === "認領",
+		work = type === "案例",
 		go = useNavigate();
 	const [title, name] = useState(prior?.title ?? authors.find(a => a.slug === slug)?.author ?? ""),
-		[target, select] = useState<string>(prior?.target || slug || font(q.get("font"))?.id || "Iansui"),
+		[target, select] = useState<string>(prior?.target ?? slug ?? font(q.get("font"))?.id ?? "Iansui"),
 		[note, write] = useState(prior?.note || ""),
-		[preview, show] = useState(false);
-	const [images, change] = useState(prior?.images ?? []),
+		[preview, show] = useState(false),
+		[image, change] = useState(prior?.images?.[0]),
+		[loading, wait] = useState(false),
 		[error, report] = useState("");
-	const label = editing ? "投稿作品" : "認領作者頁";
-	function add(src: string) {
-		change(old => [...old, { src, tag: target, x: 50, y: 50 }]);
+	const label = work ? (prior ? "編輯作品" : "投稿作品") : "認領作者頁";
+	const fontName = font(target)?.name || "待辨識";
+	function upload(file: File) {
+		if (file.size > 800000 || !["image/png", "image/jpeg", "image/webp"].includes(file.type)) return report("請選擇 800 KB 以下的 PNG、JPEG 或 WebP。");
+		report("");
+		wait(true);
+		const reader = new FileReader();
+		reader.onload = () => change({ src: String(reader.result), x: 50, y: 50 });
+		reader.onerror = () => report("無法讀取圖片，請重新選擇。");
+		reader.onloadend = () => wait(false);
+		reader.readAsDataURL(file);
 	}
 	function send() {
-		const item: Submission = { id: prior?.id || crypto.randomUUID(), owner: hash || "guest", type, title, target: editing ? images[0]?.tag : target, note, state: "待審", images };
+		if (!title.trim() || !note.trim()) return report(work ? "請填寫作品標題與描述。" : "請填寫作者名稱與認領說明。");
+		if (work && !image) return report("請選擇一張作品圖片。");
+		report("");
+		if (!preview) {
+			show(true);
+			scrollTo(0, 0);
+			return;
+		}
+		const item: Submission = { id: prior?.id || crypto.randomUUID(), owner: hash || "guest", type, title: title.trim(), target, note: note.trim(), state: "待審", images: image ? [image] : undefined };
 		try {
 			submit(item);
-			go(editing ? "/dashboard/works" : "/dashboard", { viewTransition: true });
+			go(work ? "/dashboard/works" : "/dashboard", { viewTransition: true });
 			notify("已送審");
 		} catch {
 			report("本機空間不足，請縮小圖片。");
 		}
 	}
-	const selected = font(target);
 	return (
-		<div className="prose stack">
-			<Go to={editing ? "/dashboard/works" : "/dashboard"}>← {editing ? "我的作品" : "我的字型"}</Go>
+		<div className={work ? "workEditor" : "settingsPage"}>
+			<Go to={work ? "/dashboard/works" : "/dashboard"}>← {work ? "我的作品" : "我的字型"}</Go>
 			<Head title={label} sub={preview ? "02　確認內容" : "01　填寫資料"} />
-			{preview ? (
-				<>
-					<h2>{title}</h2>
-					<p>{note}</p>
-					{!editing && <p>{selected?.name || target}</p>}
-				</>
-			) : (
-				<>
-					<input aria-label="標題" placeholder={claim ? "作者名稱" : "作品名稱"} value={title} onChange={e => name(e.target.value)} />
-					<textarea aria-label="說明" value={note} placeholder={claim ? "說明你與專案的關係，附上專案連結" : "說明或版本更新內容"} onChange={e => write(e.target.value)} />
-					{editing && (
-						<>
-							<input
-								type="file"
-								aria-label="加入圖片"
-								accept="image/png,image/jpeg,image/webp"
-								onChange={e => {
-									const file = e.target.files?.[0];
-									if (!file) return;
-									if (file.size > 800000 || !["image/png", "image/jpeg", "image/webp"].includes(file.type)) return report("請選擇 800 KB 以下的 PNG、JPEG 或 WebP。");
-									const reader = new FileReader();
-									reader.onload = () => add(String(reader.result));
-									reader.readAsDataURL(file);
-								}}
-							/>
-							<button className="pill" onClick={() => add("/cafe/preview/ddetail" + (images.length % 4) + ".jpg")}>
-								＋ 使用咖啡館照片
-							</button>
-						</>
-					)}
-				</>
-			)}
-			{images.map((im, i) => {
-				function patch(p: Partial<typeof im>) {
-					change(images.map((v, j) => (j === i ? { ...v, ...p } : v)));
-				}
-				return (
-					<div key={i} className="stack">
-						<figure
-							className="relative"
-							onClick={e => {
-								if (preview) return;
-								const r = e.currentTarget.getBoundingClientRect();
-								patch({ x: (100 * (e.clientX - r.left)) / r.width, y: (100 * (e.clientY - r.top)) / r.height });
-							}}
-						>
-							<img src={im.src} alt={"投稿圖 " + (i + 1)} />
-							<span className="tag" style={{ left: im.x + "%", top: im.y + "%" }}>
-								{font(im.tag)?.name || "待辨識"}
-							</span>
-						</figure>
-						{!preview && (
+			<div className={work ? "workColumns" : undefined}>
+				{work && (
+					<section className="artColumn">
+						<div className="artPreview">
+							{image ? (
+								<figure
+									className="relative"
+									onClick={e => {
+										if (preview) return;
+										const r = e.currentTarget.getBoundingClientRect();
+										change({ ...image, x: (100 * (e.clientX - r.left)) / r.width, y: (100 * (e.clientY - r.top)) / r.height });
+									}}
+								>
+									<img className={preview ? "" : "cursor-crosshair"} src={image.src} alt={title || "作品圖片"} />
+									<span className="tag" style={{ left: image.x + "%", top: image.y + "%" }}>
+										{fontName}
+									</span>
+								</figure>
+							) : (
+								<div className="emptyArt">
+									<ImageSquare size={44} weight="light" aria-hidden="true" />
+									<FileButton label="選擇圖片" accept="image/png,image/jpeg,image/webp" disabled={loading} onFile={upload} />
+									<small>PNG、JPEG 或 WebP，最大 800 KB</small>
+								</div>
+							)}
+						</div>
+						{image && !preview && (
 							<>
-								<div className="line">
-									<select aria-label={"圖片字型 " + (i + 1)} value={im.tag} onChange={e => patch({ tag: e.target.value })}>
+								<div className="spread">
+									<small>點選圖片標記字型位置</small>
+									<div className="line">
+										<FileButton label="更換圖片" accept="image/png,image/jpeg,image/webp" onFile={upload} disabled={loading} />
+										<button
+											disabled={loading}
+											onClick={() => {
+												change(undefined);
+												report("");
+											}}
+										>
+											移除
+										</button>
+									</div>
+								</div>
+								<details className="markerPosition">
+									<summary>微調標記位置</summary>
+									{(["x", "y"] as const).map(k => (
+										<label key={k}>
+											{k === "x" ? "水平" : "垂直"}
+											<input type="range" value={image[k]} onChange={e => change({ ...image, [k]: +e.target.value })} />
+										</label>
+									))}
+								</details>
+							</>
+						)}
+					</section>
+				)}
+				<div className="surface stack workFields">
+					{preview ? (
+						<>
+							<h2>{title}</h2>
+							<p className="whitespace-pre-wrap">{note}</p>
+							{work && <p>使用字型　{fontName}</p>}
+						</>
+					) : (
+						<>
+							<Field label={work ? "作品標題" : "作者名稱"}>
+								<input value={title} placeholder={work ? "為作品取個名字" : "作者或團隊名稱"} onChange={e => name(e.target.value)} />
+							</Field>
+							<Field label={work ? "作品描述" : "認領說明"}>
+								<textarea rows={5} value={note} placeholder={work ? "介紹作品與選用這套字型的原因" : "說明你與專案的關係，附上專案連結"} onChange={e => write(e.target.value)} />
+							</Field>
+							{work && (
+								<Field label="使用字型">
+									<select value={target} onChange={e => select(e.target.value)}>
 										<option value="">待辨識</option>
 										{fonts.map(f => (
 											<option key={f.id} value={f.id}>
@@ -272,40 +308,19 @@ function Submit({ type, slug }: { type: "案例" | "認領"; slug?: string }) {
 											</option>
 										))}
 									</select>
-									<button onClick={() => change(images.filter((_, j) => j !== i))}>移除</button>
-								</div>
-								<div className="line">
-									標記位置{" "}
-									{(["x", "y"] as const).map(k => (
-										<input key={k} type="range" aria-label={k} value={im[k]} onChange={e => patch({ [k]: +e.target.value })} />
-									))}
-								</div>
-							</>
-						)}
+								</Field>
+							)}
+						</>
+					)}
+					{error && <p role="alert">{error}</p>}
+					<div className="line justify-end">
+						{preview && <button onClick={() => show(false)}>返回修改</button>}
+						<button className="pill ink" disabled={loading} onClick={send}>
+							{preview ? "送出審核" : "預覽"}
+						</button>
 					</div>
-				);
-			})}
-			{error && <p role="alert">{error}</p>}
-			{preview ? (
-				<>
-					<button onClick={() => show(false)}>返回修改</button>
-					<button className="pill ink" onClick={send}>
-						送出審核
-					</button>
-				</>
-			) : (
-				<button
-					className="pill ink"
-					onClick={() => {
-						if (!title.trim() || !note.trim() || (editing && !images.length)) return report("請填寫名稱、說明，案例至少需要一張圖。");
-						report("");
-						show(true);
-						scrollTo(0, 0);
-					}}
-				>
-					預覽
-				</button>
-			)}
+				</div>
+			</div>
 		</div>
 	);
 }
@@ -314,30 +329,24 @@ function Avatar() {
 	return (
 		<div className="line">
 			<ProfileImage size={96} />
-			<label className="pill cursor-pointer">
-				上傳頭像
-				<input
-					className="sr-only"
-					type="file"
-					accept="image/jpeg,image/png,image/webp"
-					onChange={async e => {
-						const file = e.target.files?.[0];
-						if (!file) return;
-						try {
-							if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 5e6) throw Error();
-							const img = await createImageBitmap(file),
-								side = Math.min(img.width, img.height),
-								canvas = document.createElement("canvas");
-							canvas.width = canvas.height = 224;
-							canvas.getContext("2d")!.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 224, 224);
-							img.close();
-							save({ avatar: canvas.toDataURL("image/webp", 0.8) });
-						} catch {
-							notify("請使用 5 MB 內的 PNG、JPEG 或 WebP 圖片");
-						}
-					}}
-				/>
-			</label>
+			<FileButton
+				label="上傳頭像"
+				accept="image/jpeg,image/png,image/webp"
+				onFile={async file => {
+					try {
+						if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 5e6) throw Error();
+						const img = await createImageBitmap(file),
+							side = Math.min(img.width, img.height),
+							canvas = document.createElement("canvas");
+						canvas.width = canvas.height = 224;
+						canvas.getContext("2d")!.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 224, 224);
+						img.close();
+						save({ avatar: canvas.toDataURL("image/webp", 0.8) });
+					} catch {
+						notify("請使用 5 MB 內的 PNG、JPEG 或 WebP 圖片");
+					}
+				}}
+			/>
 			{avatar && <button onClick={() => save({ avatar: "" })}>恢復預設頭像</button>}
 		</div>
 	);

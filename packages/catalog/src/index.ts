@@ -76,10 +76,10 @@ export type Submission = {
 	note: string;
 	state: "待審" | "補件" | "已公開" | "失敗";
 	reply?: string;
-	images?: { src: string; tag: string; x: number; y: number }[];
+	images?: [{ src: string; x: number; y: number }];
 };
 export const seed: Submission[] = [
-	{ id: "sample", type: "案例", title: "店內指標", target: "jfOpenHuninn", state: "待審", note: "字裡行間咖啡館", images: [{ src: "/cafe/preview/ddetail3.jpg", tag: "jfOpenHuninn", x: 50, y: 40 }] },
+	{ id: "sample", type: "案例", title: "店內指標", target: "jfOpenHuninn", state: "待審", note: "字裡行間咖啡館", images: [{ src: "/cafe/preview/ddetail3.jpg", x: 50, y: 40 }] },
 	{ id: "return", type: "認領", target: "but-ko", title: "But Ko", state: "補件", note: "", reply: "請附上專案維護者連結。" }
 ];
 export type Project = {
@@ -139,6 +139,6 @@ export const useDemo = create<Model & { save: (data: Partial<Model>) => void; su
 export const published = (posts: Submission[]) => [
 	...posts
 		.filter(p => p.type === "案例" && p.state === "已公開")
-		.map(p => ({ id: p.id, title: p.title, kind: p.target ? "讀者投稿" : "待辨識", font: p.target, note: p.note, image: "", images: p.images })),
-	...works.map(p => ({ ...p, images: undefined as Submission["images"] }))
+		.map(p => ({ id: p.id, title: p.title, kind: p.target ? "讀者投稿" : "待辨識", font: p.target, note: p.note, image: "", photo: p.images?.[0] })),
+	...works.map(p => ({ ...p, photo: undefined }))
 ];

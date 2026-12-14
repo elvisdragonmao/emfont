@@ -23,7 +23,7 @@
 }
 .trialText input {
 	width: 100%;
-	border: none !important;
+	border: 1px solid transparent;
 	font-size: 18px;
 }
 .adjust {
@@ -127,6 +127,10 @@ main.wrap:has(.catalogue, .gallery-head) {
 }
 .sideControl label {
 	margin: 12px 0;
+}
+.sideControl input[type="search"] {
+	background: var(--surface);
+	padding-inline: 10px;
 }
 .sideControl fieldset {
 	margin: 22px 0;
@@ -343,10 +347,12 @@ main.wrap:has(.catalogue, .gallery-head) {
 	background: var(--paper);
 	padding: 20px;
 	line-height: 1.48;
-	min-height: 2.3em;
+	min-height: max(3.6em, min(65svh, 2lh + 42px));
 	border-radius: 14px;
-	border: 1px dashed var(--line);
-	height: 3.6em;
+	border: 1px solid var(--line);
+	height: auto;
+	field-sizing: content;
+	max-height: max(3.6em, 65svh);
 }
 .tryField::placeholder {
 	color: var(--sub);
@@ -682,5 +688,68 @@ main.wrap:has(.catalogue, .gallery-head) {
 @media (max-width: 375px) {
 	.compareButton svg {
 		display: none;
+	}
+}
+.trialControls {
+	font-size: 14px;
+}
+.typeSpacing,
+.typeSpacing span {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	white-space: nowrap;
+}
+.typeSpacing span {
+	position: relative;
+	color: var(--sub);
+	font-size: 13px;
+}
+.typeSpacing input[type="number"] {
+	width: 6.1em;
+	padding: 7px 8px;
+	font-size: 15px;
+	font-variant-numeric: tabular-nums;
+}
+@media (max-width: 600px) {
+	.trialControls {
+		display: grid;
+		grid-template-columns: auto auto;
+		width: 100%;
+		gap: 10px 12px;
+	}
+	.trialControls > .line {
+		gap: 6px;
+	}
+	.trialControls input[type="range"] {
+		width: clamp(58px, 17vw, 100px);
+	}
+	.typeSpacing {
+		gap: 5px;
+	}
+	.typeSpacing span {
+		gap: 4px;
+	}
+	.typeSpacing input[type="number"] {
+		width: 4.6em;
+		font-size: 16px;
+		appearance: textfield;
+	}
+	.typeSpacing input::-webkit-inner-spin-button,
+	.typeSpacing input::-webkit-outer-spin-button {
+		appearance: none;
+		margin: 0;
+	}
+	.trialControls > :first-child:nth-last-child(3) {
+		grid-column: 1/-1;
+	}
+}
+@media (max-width: 365px) {
+	.typeSpacing {
+		flex-direction: column;
+		align-items: flex-start;
+	}
+	.trialControls select {
+		padding-inline: 7px;
 	}
 }

@@ -129,14 +129,14 @@ function ReviewItem({ item: p }: { item: Submission }) {
 			</summary>
 			<div className="stack py-8">
 				<p>{p.note}</p>
-				{p.images?.map((im, i) => (
-					<figure key={i}>
-						<img src={im.src} alt={p.title} />
+				{p.images?.[0] && (
+					<figure>
+						<img src={p.images[0].src} alt={p.title} />
 						<figcaption>
-							{font(im.tag)?.name || "待辨識"}　({im.x.toFixed(0)}%, {im.y.toFixed(0)}%)
+							{font(p.target)?.name || "待辨識"}　({p.images[0].x.toFixed(0)}%, {p.images[0].y.toFixed(0)}%)
 						</figcaption>
 					</figure>
-				))}
+				)}
 				{p.state === "待審" ? (
 					<>
 						<input placeholder="補件原因" value={reason} onChange={e => set(e.target.value)} />

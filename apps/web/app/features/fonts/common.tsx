@@ -8,11 +8,12 @@ import { compare, saveFont, trial } from "../state";
 import { InstallDrawer } from "./install";
 export const codes = (s: string) => [...new Set(Array.from(s).filter(c => !/[\r\n\t]/.test(c)))];
 export const hex = (s: string) => "U+" + s.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0");
-export function useMap(f: Font) {
+export function useMap(f?: Font) {
 	return useQuery({
-		queryKey: ["coverage", f.id],
+		queryKey: ["coverage", f?.id],
+		enabled: !!f,
 		queryFn: async () => {
-			const res = await fetch("/type/" + f.id + ".txt");
+			const res = await fetch("/type/" + f!.id + ".txt");
 			if (!res.ok) throw Error();
 			return new Set(await res.text());
 		}

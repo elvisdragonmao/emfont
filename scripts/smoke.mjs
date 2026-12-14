@@ -36,6 +36,7 @@ for (const [path, title] of Object.entries({
 	if (path === "/fonts") {
 		assert.ok((html.match(/<article/g) ?? []).length >= 100);
 		assert.ok(html.includes("取得字型"));
+		assert.match(html, /href="https:\/\/github.com\/elvisdragonmao\/emfont"[^>]*>.*?Star on GitHub/s);
 		assert.match(html, /<legend>標籤<\/legend>.*?<legend>寄物室<\/legend>.*?可變字型.*?彩色字體.*?<legend>語言<\/legend>/s);
 		assert.doesNotMatch(html, /<legend>授權條款<\/legend>|>可商用<\/button>/);
 	}
@@ -53,6 +54,7 @@ for (const [id, metric] of Object.entries(metrics)) {
 	assert.ok(html.includes("詳細資訊") && html.includes('class="bookNav"'), id);
 	assert.doesNotMatch(html, /id="(measure|pair)"|其他字型的作品|<a [^>]*class="typeWall"/);
 	assert.ok(html.includes("網頁字重") && html.includes("試排文字"), id);
+	for (const label of ["行距", "字間距"]) assert.ok(html.includes('aria-label="' + label + '" type="number"'), id);
 	const cmap = await (await check("/type/" + id + ".txt")).text();
 	assert.equal(new Set(cmap).size, metric.count, id);
 	assert.ok(cmap.includes("永"), id);
@@ -62,7 +64,11 @@ for (const path of ["/ai/openai.svg", "/ai/v0.svg", "/ai/claude.svg", "/ai/scira
 for (const path of ["/admin", "/admin/fonts", "/admin/fonts/edit", "/admin/console"]) {
 	assert.match(await (await check(path)).text(), /src="\/admin\/assets\//);
 }
-for (const path of ["/fonts/no-such-family", "/tools/check", "/tools/size", "/no-such-page", "/api/no-such-route"]) await check(path, 404);
+for (const id of ["island", "alley"]) {
+	const html = await (await check("/fonts/" + id)).text();
+	assert.ok(html.includes('class="bookPage"') && html.includes("試排文字") && html.includes("詳細資訊"));
+}
+for (const path of ["/dashboard/fonts/island", "/fonts/no-such-family", "/tools/check", "/tools/size", "/no-such-page", "/api/no-such-route"]) await check(path, 404);
 assert.equal((await (await check("/api/health")).json()).mode, "prototype");
 assert.equal((await (await check("/api/ready")).json()).ready, true);
 console.log("Passed", count, "HTTP checks on", base.origin);

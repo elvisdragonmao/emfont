@@ -96,11 +96,11 @@ export default function Community() {
 		kind = q.get("kind") || "",
 		query = q.get("q") || "";
 	const items = all.filter(x => {
-		const faces = [x.font, ...(x.images?.map(im => im.tag) ?? [])].map(id => font(id));
-		if (kind && !faces.some(f => f?.kind === kind)) return false;
-		if (![x.title, x.note, x.kind, ...faces.map(f => f?.name)].join(" ").toLowerCase().includes(query.trim().toLowerCase())) return false;
+		const face = font(x.font);
+		if (kind && face?.kind !== kind) return false;
+		if (![x.title, x.note, x.kind, face?.name].join(" ").toLowerCase().includes(query.trim().toLowerCase())) return false;
 		if (filter === "已收藏") return bookmarks.includes(x.id);
-		if (filter === "待辨識") return faces.some(f => !f);
+		if (filter === "待辨識") return !face;
 		if (filter === "包裝與品牌") return /包裝|識別|招牌/.test(x.kind);
 		if (filter === "海報") return x.kind.includes("海報");
 		if (filter === "出版與攝影") return /書籍|攝影|指南|明信片/.test(x.kind);
@@ -155,7 +155,7 @@ function Post({ x, all }: { x: Work; all: Work[] }) {
 	const { comments, member, avatar, hash, save } = useDemo(),
 		[msg, write] = useState(""),
 		thread = comments[x.id] || conversations[x.id] || [],
-		tags = [...new Set(x.images?.map(i => i.tag) || [x.font])];
+		f = font(x.font);
 	return (
 		<>
 			<Go className="block my-6" to="/explore">
@@ -163,14 +163,16 @@ function Post({ x, all }: { x: Work; all: Work[] }) {
 			</Go>
 			<div className="works-detail">
 				<div className="stack" style={{ viewTransitionName: "work-" + x.id }}>
-					{x.images?.map((im, i) => (
-						<figure key={i} className="relative">
-							<img className="w-full" src={im.src} alt={x.title + " 圖 " + (i + 1)} />
-							<span className="tag" style={{ left: im.x + "%", top: im.y + "%" }}>
-								{font(im.tag)?.name || "待辨識"}
+					{x.photo ? (
+						<figure className="relative">
+							<img className="w-full" src={x.photo.src} alt={x.title} />
+							<span className="tag" style={{ left: x.photo.x + "%", top: x.photo.y + "%" }}>
+								{f?.name || "待辨識"}
 							</span>
 						</figure>
-					)) ?? <Print x={x} />}
+					) : (
+						<Print x={x} />
+					)}
 				</div>
 				<div className="stack surface">
 					<div className="spread">
@@ -179,24 +181,21 @@ function Post({ x, all }: { x: Work; all: Work[] }) {
 					</div>
 					<h1>{x.title}</h1>
 					<p>{x.note}</p>
-					{tags.map(id => {
-						const f = font(id);
-						return f ? (
-							<div key={id} className="stack">
-								<Go style={{ fontFamily: family(f) }} className="text-3xl" to={"/fonts/" + id}>
-									{f.name} ↗
-								</Go>
-								<Author f={f} />
-							</div>
-						) : (
-							<select key={id} aria-label="建議字型" value="" onChange={e => write("我覺得這套字可能是「" + e.target.value + "」。")}>
-								<option value="">你認得這套字嗎？</option>
-								{fonts.map(a => (
-									<option key={a.id}>{a.name}</option>
-								))}
-							</select>
-						);
-					})}
+					{f ? (
+						<div className="stack">
+							<Go style={{ fontFamily: family(f) }} className="text-3xl" to={"/fonts/" + f.id}>
+								{f.name} ↗
+							</Go>
+							<Author f={f} />
+						</div>
+					) : (
+						<select aria-label="建議字型" value="" onChange={e => write("我覺得這套字可能是「" + e.target.value + "」。")}>
+							<option value="">你認得這套字嗎？</option>
+							{fonts.map(a => (
+								<option key={a.id}>{a.name}</option>
+							))}
+						</select>
+					)}
 					<h3 id="comments">留言 · {thread.length}</h3>
 					<form
 						className="line"

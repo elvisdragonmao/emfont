@@ -34,7 +34,7 @@ const layouts: Record<string, [number, string, number?]> = {
 export function Print({ x }: { x: Work }) {
 	const f = font(x.font),
 		layout = layouts[x.image];
-	if (!layout) return <img className="w-full" loading="lazy" src={x.images?.[0]?.src || "/cafe/preview/" + x.image + ".jpg"} alt={x.title} />;
+	if (!layout) return <img className="w-full" loading="lazy" src={x.photo?.src || "/cafe/preview/" + x.image + ".jpg"} alt={x.title} />;
 	const [ratio, tag, n] = layout;
 	return (
 		<div className={"print p-" + x.image} style={{ aspectRatio: String(ratio), "--art-ratio": ratio } as React.CSSProperties} role="img" aria-label={x.title + " · " + x.kind}>

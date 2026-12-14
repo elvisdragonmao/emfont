@@ -1,4 +1,4 @@
-import { ArrowUpRight, Check, Copy, X } from "@phosphor-icons/react";
+import { ArrowUpRight, Check, Copy, UploadSimple, X } from "@phosphor-icons/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, type LinkProps } from "react-router";
 export function Go(props: LinkProps) {
@@ -84,5 +84,33 @@ export function Dialog({ children, close, label }: { children: ReactNode; close:
 				{children}
 			</div>
 		</dialog>
+	);
+}
+
+export function Field({ label, children }: { label: string; children: ReactNode }) {
+	return (
+		<label className="formField">
+			<span>{label}</span>
+			{children}
+		</label>
+	);
+}
+
+export function FileButton({ label, accept, onFile, disabled }: { label: string; accept: string; onFile: (file: File) => void; disabled?: boolean }) {
+	return (
+		<label className="pill fileButton">
+			<UploadSimple aria-hidden="true" />
+			{label}
+			<input
+				type="file"
+				accept={accept}
+				disabled={disabled}
+				onChange={e => {
+					const file = e.currentTarget.files?.[0];
+					e.currentTarget.value = "";
+					if (file) onFile(file);
+				}}
+			/>
+		</label>
 	);
 }

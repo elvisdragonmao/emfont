@@ -7,6 +7,7 @@
 .urlForm input {
 	font-size: clamp(19px, 2vw, 32px);
 	min-width: 80px;
+	background: var(--surface);
 }
 .compareDesk {
 	display: grid;
@@ -22,18 +23,26 @@
 	display: block;
 	width: 100%;
 	font: 30px var(--serif);
-	padding: 16px 0;
+	padding: 12px 14px;
 }
 .picker {
 	position: relative;
 	z-index: 3;
 }
 .picker .line {
+	transition: box-shadow 0.22s;
 	border-radius: 14px;
 	padding: 4px 15px;
 	background: var(--wash);
 }
+.picker .line:focus-within {
+	box-shadow:
+		0 0 0 1px var(--ink),
+		0 0 0 4px color-mix(in srgb, var(--ink) 12%, transparent);
+}
 .picker input {
+	box-shadow: none;
+	padding-inline: 0;
 	border: 0;
 	min-width: 0;
 	flex: 1;

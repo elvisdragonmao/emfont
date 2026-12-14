@@ -19,7 +19,6 @@ export default [
 		"dashboard/works",
 		"dashboard/favorites",
 		"dashboard/fonts/new",
-		"dashboard/fonts/:project",
 		"dashboard/fonts/:project/edit",
 		"settings",
 		"lists/:id"

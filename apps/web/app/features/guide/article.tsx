@@ -6,7 +6,7 @@ import "./reading.css";
 const covers: Record<string, string> = { typesetting: "isle", tags: "forest", punctuation: "letters", shop: "light", cafe: "menu", first: "grid", vertical: "oolong", album: "swing" };
 function Cover({ id }: { id: string }) {
 	const work = works.find(x => x.id === covers[id])!;
-	return <Print x={{ ...work, images: undefined }} />;
+	return <Print x={{ ...work, photo: undefined }} />;
 }
 export function StoryIndex({ category }: { category: string | null }) {
 	return (

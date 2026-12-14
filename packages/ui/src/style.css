@@ -69,20 +69,68 @@ button:hover svg,
 .pill:hover svg {
 	transform: scale(1.09);
 }
-input:not([type="range"], [type="checkbox"], [type="radio"]),
-textarea,
-select {
-	border-bottom: 1px solid var(--line);
+/* Shared controls, including the search and specimen fields embedded in toolbars. */
+:where(input:not([type="range"], [type="checkbox"], [type="radio"], [type="color"], [type="file"]), textarea, select) {
 	min-width: 0;
 	max-width: 100%;
-	padding: 10px 2px;
-	background: transparent;
+	padding: 10px 14px;
+	background-color: var(--wash);
+	border: 1px solid transparent;
+	border-radius: 12px;
+	color: var(--ink);
 	outline: none;
+	transition:
+		background-color 0.22s,
+		border-color 0.22s,
+		box-shadow 0.22s;
 }
-input:focus,
-textarea:focus,
-select:focus {
-	border-color: currentColor !important;
+:where(input, textarea)::placeholder {
+	color: var(--sub);
+	opacity: 0.78;
+}
+:where(input:not([type="range"], [type="checkbox"], [type="radio"], [type="color"], [type="file"]), textarea, select):hover {
+	border-color: var(--line);
+}
+:where(input:not([type="range"], [type="checkbox"], [type="radio"], [type="color"], [type="file"]), textarea, select):focus {
+	border-color: var(--ink);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.formField {
+	display: grid;
+	gap: 8px;
+	min-width: 0;
+	font-size: 14px;
+	font-weight: 500;
+}
+.formField :is(input, select, textarea) {
+	width: 100%;
+	font-size: 16px;
+	font-weight: 400;
+}
+.pill.fileButton {
+	position: relative;
+	width: fit-content;
+	overflow: hidden;
+	cursor: pointer;
+}
+.fileButton input[type="file"] {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	cursor: pointer;
+}
+.fileButton:focus-within {
+	outline: 2px solid var(--ink);
+	outline-offset: 3px;
+}
+.fileButton:active {
+	transform: scale(0.97);
+}
+.fileButton:has(:disabled) {
+	opacity: 0.5;
+	pointer-events: none;
 }
 textarea {
 	width: 100%;
