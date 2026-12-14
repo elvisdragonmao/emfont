@@ -10,8 +10,8 @@ import "./type.css";
 const filters = [
 	["分類", "category", "sans-serif", "serif", "cursive", "fantasy", "monospace"],
 	["標籤", "kind", "黑體", "像素", "楷體", "明體", "調和字", "手寫", "圓體", "宋體", "等寬", "復古", "印刷", "icon"],
-	["語言", "lang", "繁中", "簡中", "日文", "韓文", "西文"],
-	["授權條款", "license", "可商用", "可嵌入", "可修改", "可散布", "OFL 1.1"]
+	["寄物室", "feature", "可變字型", "彩色字體"],
+	["語言", "lang", "繁中", "簡中", "日文", "韓文", "西文"]
 ];
 function fields(f: Font): Record<string, string[]> {
 	const mono = f.id.includes("Mono"),
@@ -21,17 +21,23 @@ function fields(f: Font): Record<string, string[]> {
 	return {
 		category: [serif ? "serif" : hand ? "cursive" : k === "像素" ? "fantasy" : "sans-serif", mono ? "monospace" : ""],
 		kind: [k, mono ? "等寬" : "", serif ? "印刷" : "", k === "像素" || k === "明體" ? "復古" : "", f.id === "ChironGoRoundTC" ? "調和字" : ""],
-		lang: languages[f.id],
-		license: filters[3].slice(2)
+		feature: [f.variable ? "可變字型" : "", f.color ? "彩色字體" : ""],
+		lang: languages[f.id]
 	};
 }
 export default function Explore() {
-	const [q, update] = useViewParams(),
+	const [params, update] = useViewParams(),
+		q = new URLSearchParams(params),
 		{ text, size } = trial(),
 		[open, toggle] = useState(false),
 		name = q.get("q") || "",
 		sort = q.get("sort"),
 		view = q.get("view") === "list" ? "list" : "grid";
+	// Keep older shared links to the variable-font filter working.
+	if (q.has("variable")) {
+		q.delete("variable");
+		q.append("feature", "可變字型");
+	}
 	const results = useRef<HTMLDivElement>(null);
 	const resetResults = useRef(false);
 	useLayoutEffect(() => {
@@ -41,7 +47,7 @@ export default function Explore() {
 		const bar = results.current.previousElementSibling;
 		const offset = results.current.getBoundingClientRect().top - (bar?.clientHeight ?? 0) - 24;
 		if (offset < 0) window.scrollBy({ top: offset, behavior: "instant" });
-	}, [q]);
+	}, [params]);
 	function clear() {
 		resetResults.current = true;
 		update(view === "grid" ? {} : { view }, { preventScrollReset: true });
@@ -59,7 +65,6 @@ export default function Explore() {
 	}
 	const selection = fonts.filter(
 		f =>
-			(!q.has("variable") || f.min !== f.max) &&
 			(f.name + f.id + f.author).toLowerCase().includes(name.trim().toLowerCase()) &&
 			filters.every(([, key]) => {
 				const tags = q.getAll(key);
@@ -68,6 +73,8 @@ export default function Explore() {
 	);
 	if (sort === "name") selection.sort((a, b) => a.name.localeCompare(b.name, "zh-TW"));
 	if (sort === "count") selection.sort((a, b) => b.count - a.count);
+	const features = q.getAll("feature");
+	const noColorFonts = features.length === 1 && features[0] === "彩色字體" && !fonts.some(f => f.color);
 	const rows = Array.from({ length: 10 }, () => selection).flat();
 	const sidebar = (
 		<div className="sideControl">
@@ -87,11 +94,6 @@ export default function Explore() {
 							{t}
 						</button>
 					))}
-					{key === "category" && (
-						<button aria-pressed={q.has("variable")} onClick={() => filter("variable", q.has("variable") ? "" : "1")}>
-							可變字型
-						</button>
-					)}
 				</fieldset>
 			))}
 			<div className="tagGuide">
@@ -156,7 +158,7 @@ export default function Explore() {
 				</div>
 				{!rows.length && (
 					<div className="empty">
-						<p>沒有符合條件的字型</p>
+						<p>{noColorFonts ? "目前尚未收錄彩色字體" : "沒有符合條件的字型"}</p>
 						<button className="pill" onClick={clear}>
 							清除篩選
 						</button>

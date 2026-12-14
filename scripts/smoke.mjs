@@ -36,6 +36,8 @@ for (const [path, title] of Object.entries({
 	if (path === "/fonts") {
 		assert.ok((html.match(/<article/g) ?? []).length >= 100);
 		assert.ok(html.includes("取得字型"));
+		assert.match(html, /<legend>標籤<\/legend>.*?<legend>寄物室<\/legend>.*?可變字型.*?彩色字體.*?<legend>語言<\/legend>/s);
+		assert.doesNotMatch(html, /<legend>授權條款<\/legend>|>可商用<\/button>/);
 	}
 	if (path === "/docs/privacy") assert.ok(html.includes("保存與清除"));
 	if (path === "/tree") assert.match(html, /class="rootFace"[^>]*href="\/fonts\/NotoSansTC"/);

@@ -5,7 +5,7 @@ function face(id: keyof typeof metrics, name: string, kind: string, author: stri
 	// Only offer weights present in both the specimen file and the CSS service.
 	const { serviceWeights, ...info } = metrics[id];
 	const available = serviceWeights.filter(w => w >= min && w <= max);
-	return { id, name, kind, author, slug, repo: "https://github.com/" + repo, note, min: available[0], max: available[available.length - 1], available, ...info };
+	return { id, name, kind, author, slug, repo: "https://github.com/" + repo, note, min: available[0], max: available[available.length - 1], available, variable: false, color: false, ...info };
 }
 export const fonts = [
 	face("Iansui", "芫荽", "楷體", "But Ko", "but-ko", "ButTaiwan/iansui", "收筆像寫在紙上的一個停頓。適合替手寫菜單留一點人的溫度。"),
