@@ -1,5 +1,5 @@
-import { font, useDemo, type Project } from "@emfont/catalog";
-import { Dialog, Dropdown, Field, FileButton, Go, Head } from "@emfont/ui";
+import { useDemo, type Project } from "@emfont/catalog";
+import { Dropdown, Field, FileButton, Go, Head } from "@emfont/ui";
 import { ArrowUpRight, FileArrowUp, Plus } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
@@ -205,58 +205,5 @@ function EditProject({ initial }: { initial?: Project }) {
 				</div>
 			</form>
 		</div>
-	);
-}
-export function MyWorks() {
-	const { hash, posts } = useDemo();
-	const list = posts.filter(p => p.type === "案例" && (!p.owner || p.owner === (hash || "guest")));
-	const [opened, open] = useState("");
-	const active = list.find(p => p.id === opened);
-	return (
-		<>
-			<Head title="我的作品">
-				<Go to="/explore/submit" className="pill ink">
-					<Plus />
-					新增作品
-				</Go>
-			</Head>
-			<div className="projectGallery">
-				{list.map(p => (
-					<article key={p.id}>
-						<button onClick={() => open(p.id)} className="block w-full text-left">
-							<img src={p.images?.[0]?.src} alt={p.title} />
-							<span className="spread mt-4">
-								<strong>{p.title}</strong>
-								<small>{p.reply ? "待補件" : "已公開"}</small>
-							</span>
-						</button>
-						<div className="spread mt-2">
-							<small>{font(p.target)?.name || "待辨識"}</small>
-							<Go to={"/explore/submit?edit=" + p.id}>編輯 ↗</Go>
-						</div>
-					</article>
-				))}
-			</div>
-			{!list.length && <div className="empty">還沒有發佈的設計作品。</div>}
-			{active && (
-				<Dialog label={active.title} close={() => open("")}>
-					<div className="stack">
-						<h2>{active.title}</h2>
-						<p>{active.note}</p>
-						{active.reply && <small>{active.reply}</small>}
-						{active.images?.[0] && (
-							<figure>
-								<img src={active.images[0].src} alt={active.title} />
-								<figcaption>{font(active.target)?.name || "待辨識"}</figcaption>
-							</figure>
-						)}
-						<Go to={"/explore/" + active.id}>查看公開作品 ↗</Go>
-						<Go className="pill" to={"/explore/submit?edit=" + active.id}>
-							編輯作品
-						</Go>
-					</div>
-				</Dialog>
-			)}
-		</>
 	);
 }
