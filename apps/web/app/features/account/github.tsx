@@ -1,6 +1,7 @@
 import { useDemo } from "@emfont/catalog";
 import { Dialog, Go } from "@emfont/ui";
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { GithubIcon } from "../github";
 
@@ -18,42 +19,59 @@ export function useGithub() {
 	const { hash, connections, save } = useDemo();
 	const key = hash || "guest";
 	const linked = connections[key] === account.login;
-	const login = session(s => s.user?.githubLogin || "");
-	type Repo = { name: string; tag: string; fullName: string; url: string };
-	const [repos, set] = useState<Repo[]>([]),
-		[loading, wait] = useState(false),
-		[error, report] = useState("");
-	useEffect(() => {
-		if (!production || !login) return;
-		let active = true;
-		wait(true);
-		report("");
-		set([]);
-		accountRequest<{ repositories: Repo[] }>("/github/repos")
-			.then(r => {
-				if (active) set(r.repositories);
-			})
-			.catch(e => {
-				if (active) report(e.message);
-			})
-			.finally(() => {
-				if (active) wait(false);
-			});
-		return () => {
-			active = false;
-		};
-	}, [login]);
-	if (production) return { linked: !!login, login, repositories: login ? repos : [], loading, error, connect: () => {} };
-
 	return {
 		linked,
-		loading,
-		error,
 		login: account.login,
 		repositories: linked ? account.repositories.map(r => ({ ...r, fullName: account.login + "/" + r.name, url: "https://github.com/" + account.login + "/" + r.name })) : [],
 		connect: (value: boolean) => save({ connections: { ...connections, [key]: value ? account.login : "" } })
 	};
 }
+type Access = {
+	installUrl: string;
+	installed: boolean;
+	repositories: { fullName: string }[];
+};
+
+export function useGithubApp() {
+	const login = session(s => s.user?.githubLogin);
+	const access = useQuery({
+		queryKey: ["github", "repositories", login],
+		queryFn: () => accountRequest<Access>("/github/repos"),
+		enabled: !!login,
+		retry: false,
+		gcTime: 0
+	});
+	return { login, ...access };
+}
+
+export function GithubAccess({ access, onLeave }: { access: ReturnType<typeof useGithubApp>; onLeave?: () => void }) {
+	if (access.isError)
+		return (
+			<div className="bindPrompt">
+				<p role="alert">{access.error?.message}</p>
+				<button type="button" className="pill" onClick={() => void access.refetch()}>
+					再試一次
+				</button>
+			</div>
+		);
+	if (!access.data) return <p role="status">正在確認 GitHub 授權…</p>;
+	const { installed, installUrl, repositories } = access.data;
+	return (
+		<div className="bindPrompt">
+			<div>
+				<div className="line">
+					<GithubIcon size={22} />
+					<strong>{installed ? (onLeave ? "@" + access.login : "字型專案") : "連結字型專案"}</strong>
+				</div>
+				<small>{installed ? (repositories.length ? "已授權 " + repositories.length + " 個公開儲存庫" : "請授權至少一個本人擁有的公開儲存庫。") : "安裝 emfont，選擇要提供字型的公開儲存庫。"}</small>
+			</div>
+			<a className={"pill" + (installed ? "" : " ink")} href={installUrl} onClick={onLeave}>
+				{installed ? "管理儲存庫權限" : "安裝 GitHub App"} ↗
+			</a>
+		</div>
+	);
+}
+
 export function GithubSettings() {
 	return production ? <LinkedAccount /> : <DemoSettings />;
 }
@@ -61,11 +79,12 @@ function LinkedAccount() {
 	const { user, providers } = session(),
 		[query] = useSearchParams();
 	const login = user?.githubLogin;
+	const access = useGithubApp();
 	const [busy, wait] = useState(false),
 		[error, report] = useState("");
 	const result = query.get("github");
 	async function connect() {
-		if (login && !confirm("解除 GitHub 連結後，無法選擇新的儲存庫。確定解除？")) return;
+		if (login && !confirm("解除綁定後會停止字型自動更新，已發佈的版本會保留。確定解除？")) return;
 		wait(true);
 		report("");
 		try {
@@ -81,13 +100,19 @@ function LinkedAccount() {
 		<section className="surface stack" id="github">
 			<h2>GitHub</h2>
 			<div className="spread">
-				<p>{login ? "已連結 @" + login : providers.github ? "綁定後可選擇自己的公開儲存庫，使用 GitHub Release 更新字型。" : "GitHub 綁定服務暫時無法使用。"}</p>
+				<p>{login ? "已連結 @" + login : providers.github ? "綁定 GitHub 後，可透過公開儲存庫的 Release 更新字型。" : "GitHub 綁定服務暫時無法使用。"}</p>
 				{(login || providers.github) && (
 					<button className="pill" disabled={busy} onClick={connect}>
 						{login ? "解除綁定" : "綁定 GitHub"}
 					</button>
 				)}
 			</div>
+			{login && <GithubAccess access={access} />}
+			{login && access.data?.repositories.length ? (
+				<Go className="pill self-start" to="/dashboard/fonts/new?github=linked">
+					使用 GitHub 新增字型 →
+				</Go>
+			) : null}
 			{error ? <p role="alert">{error}</p> : result && result !== "linked" && <p role="alert">{result === "conflict" ? "這個 GitHub 帳號已有綁定。" : "未完成 GitHub 綁定，請重新操作。"}</p>}
 		</section>
 	);

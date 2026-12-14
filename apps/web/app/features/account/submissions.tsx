@@ -1,10 +1,11 @@
 import { authors, font } from "@emfont/catalog";
-import { Dropdown, Field, FileButton, Go, Head } from "@emfont/ui";
+import { Field, FileButton, Go, Head } from "@emfont/ui";
 import { Plus } from "@phosphor-icons/react";
-import { type FormEvent, useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
-import { notify } from "../state";
-import { useGithub } from "./github";
+import { account, notify } from "../state";
+import { GithubRelease } from "./release";
 
 type ReviewState = "pending" | "approved" | "changes_requested" | "rejected";
 type FontSubmission = {
@@ -18,6 +19,11 @@ type FontSubmission = {
 	method: "manual" | "github";
 	repository: string | null;
 	release_tag: string | null;
+	github_asset_name: string | null;
+	github_zip_path: string | null;
+	auto_update: 0 | 1;
+	sync_status: string | null;
+	can_toggle_sync: 0 | 1;
 	filename: string;
 	state: ReviewState;
 	review_note: string;
@@ -36,8 +42,6 @@ type AuthorClaimRow = {
 };
 type Target = { id: string; weight: number };
 type Submissions = { fonts: FontSubmission[]; claims: AuthorClaimRow[]; targets: Target[] };
-type Release = { repository: string; tag: string; assets: { id: number; name: string; size: number }[] };
-
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 	const response = await fetch("/api" + path, { cache: "no-store", ...init });
 	const result = await response.json().catch(() => null);
@@ -60,32 +64,86 @@ function Status({ state, label }: { state: ReviewState; label?: string }) {
 }
 
 function useSubmissions() {
+	const userId = account(s => s.user?.id);
 	const { key } = useLocation();
-	const [snapshot, set] = useState<{ key: string; data?: Submissions; error?: string }>();
-	useEffect(() => {
-		const run = new AbortController();
-		request<Submissions>("/me/submissions", { signal: run.signal })
-			.then(data => {
-				if (!run.signal.aborted) set({ key, data });
-			})
-			.catch(error => {
-				if (!run.signal.aborted) set({ key, error: errorText(error) });
+	const snapshot = useQuery({
+		queryKey: ["my-submissions", userId, key],
+		queryFn: ({ signal }) => request<Submissions>("/me/submissions", { signal }),
+		gcTime: 0,
+		refetchOnWindowFocus: false,
+		refetchOnReconnect: false,
+		retry: false
+	});
+	if (snapshot.isLoading) return;
+	return { data: snapshot.data, error: snapshot.error?.message, refresh: snapshot.refetch };
+}
+
+function SyncControl({ row, refresh }: { row: FontSubmission; refresh: () => Promise<unknown> }) {
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState("");
+	async function toggle() {
+		setBusy(true);
+		setError("");
+		try {
+			await request("/me/font-submissions/" + row.id + "/auto-update", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ autoUpdate: !row.auto_update, revision: row.revision })
 			});
-		return () => run.abort();
-	}, [key]);
-	return snapshot?.key === key ? snapshot : undefined;
+			await refresh();
+			notify(row.auto_update ? "已停止自動更新" : "已開啟自動更新");
+		} catch (error) {
+			setError(errorText(error));
+		} finally {
+			setBusy(false);
+		}
+	}
+	return (
+		<>
+			{Boolean(row.can_toggle_sync) && (
+				<button type="button" className="syncToggle" role="switch" aria-checked={!!row.auto_update} aria-label={row.name + " 自動更新"} disabled={busy} onClick={toggle}>
+					自動更新
+				</button>
+			)}
+			{editable(row.state) && !row.sync_status && <p>{row.auto_update ? "通過後自動追蹤正式版" : "手動更新"}</p>}
+			{row.sync_status && <p>{row.sync_status}</p>}
+			{error && (
+				<p role="alert">
+					{error} <Go to="/settings#github">檢查授權 ↗</Go>
+				</p>
+			)}
+		</>
+	);
+}
+
+type Draft = { saved: number; project?: string; familyId?: string; fields: Record<string, string>; autoUpdate: boolean };
+const draftKey = () => "github-import:" + account.getState().user?.id;
+function readDraft(): Draft | undefined {
+	try {
+		const draft = JSON.parse(sessionStorage.getItem(draftKey()) || "null");
+		if (draft?.fields && Date.now() - draft.saved < 15 * 60 * 1000) return draft;
+	} catch {
+		return;
+	}
 }
 
 export function LiveProjects() {
 	const { pathname } = useLocation();
-	const { project } = useParams();
+	const params = useParams();
 	const [query] = useSearchParams();
+	const fromGithub = pathname.endsWith("/new") && ["installed", "linked", "failed"].includes(query.get("github") ?? "");
+	const [restored] = useState(() => (fromGithub ? readDraft() : undefined));
+	const draft = fromGithub ? restored : undefined;
+	useEffect(() => {
+		if (draft) sessionStorage.removeItem(draftKey());
+	}, [draft]);
+	const project = params.project ?? draft?.project;
 	const snapshot = useSubmissions();
 	if (!snapshot) return <p role="status">正在載入字型投稿…</p>;
 	if (!snapshot.data) return <p role="alert">{snapshot.error}</p>;
 	const { fonts, claims, targets } = snapshot.data;
 	const prior = project ? fonts.find(row => row.id === project) : undefined;
-	const familyId = query.get("family");
+	const familyId = query.get("family") ?? draft?.familyId;
 	const previous = familyId ? fonts.find(row => row.family_id === familyId && row.state === "approved") : undefined;
 	const target = targets.find(row => row.id === (familyId ?? prior?.family_id));
 
@@ -97,7 +155,7 @@ export function LiveProjects() {
 			</div>
 		);
 	}
-	if (pathname.endsWith("/new") || prior) return <FontForm key={pathname + (familyId ?? "")} prior={prior} previous={previous} target={target} />;
+	if (pathname.endsWith("/new") || prior) return <FontForm key={pathname + (familyId ?? "")} draft={draft} fromGithub={fromGithub} prior={prior} previous={previous} target={target} />;
 	const submitted = new Set(fonts.filter(row => row.state === "approved").map(row => row.family_id));
 	return (
 		<div className="stack mb-16">
@@ -124,16 +182,22 @@ export function LiveProjects() {
 						</div>
 					))}
 				{fonts.map(row => (
-					<article key={row.id} className="projectRow claimRow">
+					<article key={row.id} className="projectRow claimRow fontProject">
 						<div>
 							<h2>{row.name}</h2>
 							<small>
-								{row.family_id} · {row.version} · {row.weight} · {row.method === "github" ? "GitHub Release" : "手動上傳"}
+								{row.family_id} · {row.version} · {row.weight} · {row.method === "github" ? row.repository : "手動上傳"}
 							</small>
+							{row.method === "github" && (
+								<div>
+									<small>{row.github_zip_path ?? row.github_asset_name ?? row.filename}</small>
+								</div>
+							)}
 						</div>
 						<div>
 							<Status state={row.state} label={row.job_state ? conversionLabel[row.job_state] : undefined} />
 							{row.review_note && <p>{row.review_note}</p>}
+							{row.method === "github" && <SyncControl row={row} refresh={snapshot.refresh} />}
 							{row.job_state === "failed" && <p>{row.published_version ? "線上仍提供版本 " + row.published_version + "。" : "此字型尚未發佈。"}</p>}
 						</div>
 						<div className="line flex-wrap">
@@ -183,34 +247,28 @@ export function LiveProjects() {
 	);
 }
 
-function FontForm({ prior, previous, target }: { prior?: FontSubmission; previous?: FontSubmission; target?: Target }) {
+function FontForm({ prior, previous, target, draft, fromGithub }: { prior?: FontSubmission; previous?: FontSubmission; target?: Target; draft?: Draft; fromGithub: boolean }) {
 	const go = useNavigate();
-	const location = useLocation();
-	const github = useGithub();
+	const formRef = useRef<HTMLFormElement>(null);
 	const base = prior ?? previous;
-	const [method, setMethod] = useState<"manual" | "github">(base?.method ?? "manual");
-	const [repository, setRepository] = useState(base?.repository ?? "");
-	const [keepSource, keep] = useState(Boolean(prior));
-	const [release, setRelease] = useState<Release>();
-	const [assetId, setAssetId] = useState("");
+	const [method, setMethod] = useState<"manual" | "github">(fromGithub ? "github" : (base?.method ?? "manual"));
+	const [autoUpdate, setAutoUpdate] = useState(draft?.autoUpdate ?? (base?.method === "github" ? !!base.auto_update : true));
+	const [keepSource, keep] = useState(!!prior && !fromGithub);
 	const [file, setFile] = useState<File>();
 	const [loading, setLoading] = useState(false);
-	const [checking, setChecking] = useState(false);
 	const [error, setError] = useState("");
 	const retained = keepSource && prior?.method === method;
 	const familyId = base?.family_id ?? target?.id;
-	const fieldWeight = target?.weight ?? base?.weight ?? 400;
-	async function checkRelease() {
-		setChecking(true);
-		setError("");
-		setRelease(undefined);
-		setAssetId("");
+	const fieldWeight = target?.weight ?? draft?.fields.weight ?? base?.weight ?? 400;
+	function saveDraft() {
+		if (!formRef.current) return;
+		const form = new FormData(formRef.current);
+		const fields = Object.fromEntries(["name", "family", "weight", "description", "licenseUrl"].map(k => [k, String(form.get(k) ?? "")]));
+		const data: Draft = { saved: Date.now(), project: prior?.id, familyId: prior ? undefined : familyId, fields, autoUpdate };
 		try {
-			setRelease(await request<Release>("/me/font-release?repository=" + encodeURIComponent(repository)));
-		} catch (error) {
-			setError(errorText(error));
-		} finally {
-			setChecking(false);
+			sessionStorage.setItem(draftKey(), JSON.stringify(data));
+		} catch {
+			notify("暫時無法保留草稿");
 		}
 	}
 	async function send(event: FormEvent<HTMLFormElement>) {
@@ -218,13 +276,11 @@ function FontForm({ prior, previous, target }: { prior?: FontSubmission; previou
 		setError("");
 		const form = new FormData(event.currentTarget);
 		form.set("method", method);
+		if (method === "github") form.set("autoUpdate", autoUpdate ? "1" : "0");
 		if (retained) form.set("reuseSource", "yes");
 		else if (method === "manual" && file) form.set("file", file);
-		else if (method === "github" && release && assetId) {
-			form.set("repository", release.repository);
-			form.set("releaseTag", release.tag);
-			form.set("assetId", assetId);
-		} else return setError("請選擇要送審的字檔。");
+		else if (!form.get("assetId") || (form.has("archive") && !form.get("zipPath"))) return setError("請選擇要送審的字檔。");
+		form.delete("archive");
 		if (prior) form.set("revision", String(prior.revision));
 		setLoading(true);
 		try {
@@ -242,29 +298,7 @@ function FontForm({ prior, previous, target }: { prior?: FontSubmission; previou
 			<Go to="/dashboard">← 我的字型</Go>
 			<Head title={prior ? "編輯送審資料" : familyId ? "送出新版" : "新增字型"} />
 			{prior?.review_note && <p className="surface mb-4">{prior.review_note}</p>}
-			<form onSubmit={send} className="stack">
-				<section className="surface stack">
-					<Field label="字型名稱">
-						<input name="name" autoComplete="off" defaultValue={base?.name ?? (target && font(target.id)?.name)} maxLength={100} required />
-					</Field>
-					<div className="projectFields">
-						<Field label="字型識別碼">
-							<input name="family" defaultValue={familyId} readOnly={Boolean(familyId)} placeholder="IslandMincho" maxLength={80} pattern={"[A-Za-z0-9][A-Za-z0-9_\\-]*"} required />
-						</Field>
-						<Field label="字重">
-							<input type="number" name="weight" min={1} max={1000} defaultValue={fieldWeight} readOnly={Boolean(target)} required />
-						</Field>
-					</div>
-					<Field label="版本號">
-						<input name="version" defaultValue={prior?.version} placeholder="1.0.0" maxLength={80} required />
-					</Field>
-					<Field label="字型介紹">
-						<textarea name="description" defaultValue={base?.description} rows={4} maxLength={3000} required />
-					</Field>
-					<Field label="授權來源網址">
-						<input name="licenseUrl" type="url" placeholder="https://" defaultValue={base?.license_url} maxLength={2048} required />
-					</Field>
-				</section>
+			<form ref={formRef} onSubmit={send} className="stack">
 				<section className="surface stack">
 					<h2>字檔來源</h2>
 					<div className="methodGrid">
@@ -281,57 +315,73 @@ function FontForm({ prior, previous, target }: { prior?: FontSubmission; previou
 							<span>沿用 {prior.filename}</span>
 						</label>
 					)}
-					{retained ? null : method === "manual" ? (
-						<div className="fileField">
-							<FileButton label="選擇字檔" accept=".ttf,.otf" disabled={loading} onFile={setFile} />
-							<small>{file?.name ?? "TTF 或 OTF，最大 32 MiB"}</small>
-						</div>
-					) : github.linked ? (
-						<div className="stack">
-							<Field label="GitHub 儲存庫">
-								<Dropdown
-									label="GitHub 儲存庫"
-									searchable
-									value={repository}
-									options={github.repositories.map(repo => ({ value: repo.fullName, label: repo.fullName }))}
-									onChange={value => {
-										setRepository(value);
-										setRelease(undefined);
-										setAssetId("");
-									}}
-								/>
+					{method === "manual" ? (
+						<>
+							{!retained && (
+								<div className="fileField">
+									<FileButton label="選擇字檔" accept=".ttf,.otf" disabled={loading} onFile={setFile} />
+									<small>{file?.name ?? "TTF 或 OTF，最大 32 MiB"}</small>
+								</div>
+							)}
+							<Field label="版本號">
+								<input name="version" defaultValue={prior?.version} placeholder="1.0.0" maxLength={80} required />
 							</Field>
-							<button className="pill self-start" type="button" disabled={!repository || checking || loading} onClick={checkRelease}>
-								{checking ? "正在查詢…" : "查詢最新正式發行版"}
-							</button>
-							{release &&
-								(release.assets.length ? (
-									<Field label={release.tag + " 的字檔"}>
-										<Dropdown label="發行版字檔" value={assetId} options={release.assets.map(asset => ({ value: String(asset.id), label: asset.name }))} onChange={setAssetId} />
-									</Field>
-								) : (
-									<p>此發行版沒有 32 MiB 以下的獨立 TTF 或 OTF 附件。</p>
-								))}
-						</div>
+						</>
 					) : (
-						<div className="bindPrompt">
-							<p>請先在帳號設定連結 GitHub。</p>
-							<Go className="pill" to="/settings#github" state={{ fromProject: location.pathname + location.search }}>
-								前往設定 ↗
-							</Go>
-						</div>
+						<>
+							{!retained && <GithubRelease initialRepository={base?.repository} onLeave={saveDraft} />}
+							<div className="spread">
+								<strong>版本更新</strong>
+								<div role="group" aria-label="版本更新" className="segmented">
+									<button type="button" aria-pressed={autoUpdate} onClick={() => setAutoUpdate(true)}>
+										自動追蹤
+									</button>
+									<button type="button" aria-pressed={!autoUpdate} onClick={() => setAutoUpdate(false)}>
+										手動更新
+									</button>
+								</div>
+							</div>
+							<small>{autoUpdate ? "審核通過後，自動追蹤新正式版。找不到相符字檔時，請到「我的字型」確認。" : "只匯入這次選取的版本。日後可在「我的字型」送出新版。"}</small>
+						</>
 					)}
-					<label className="flex items-start gap-3">
-						<input className="mt-1 shrink-0" type="checkbox" name="rightsConfirmed" value="yes" required />
-						<span>我確認這份字檔可依所附授權轉製及公開散布。</span>
-					</label>
 				</section>
+				<section className="surface stack">
+					<Field label="字型名稱">
+						<input name="name" autoComplete="off" defaultValue={draft?.fields.name ?? base?.name ?? (target && font(target.id)?.name)} maxLength={100} required />
+					</Field>
+					<div className="projectFields">
+						<Field label="字型識別碼">
+							<input
+								name="family"
+								defaultValue={familyId ?? draft?.fields.family}
+								readOnly={Boolean(familyId)}
+								placeholder="IslandMincho"
+								maxLength={80}
+								pattern={"[A-Za-z0-9][A-Za-z0-9_\\-]*"}
+								required
+							/>
+						</Field>
+						<Field label="字重">
+							<input type="number" name="weight" min={1} max={1000} defaultValue={fieldWeight} readOnly={Boolean(target)} required />
+						</Field>
+					</div>
+					<Field label="字型介紹">
+						<textarea name="description" defaultValue={draft?.fields.description ?? base?.description} rows={4} maxLength={3000} required />
+					</Field>
+					<Field label="授權來源網址">
+						<input name="licenseUrl" type="url" placeholder="https://" defaultValue={draft?.fields.licenseUrl ?? base?.license_url} maxLength={2048} required />
+					</Field>
+				</section>
+				<label className="flex items-start gap-3">
+					<input className="mt-1 shrink-0" type="checkbox" name="rightsConfirmed" value="yes" required />
+					<span>我確認這份字檔可依所附授權轉製及公開散布。</span>
+				</label>
 				{error && <p role="alert">{error}</p>}
 				<div className="line justify-end">
 					<Go className="pill" to="/dashboard">
 						取消
 					</Go>
-					<button className="pill ink" disabled={loading || checking}>
+					<button className="pill ink" disabled={loading}>
 						{loading ? "正在送審…" : "送出審核"}
 					</button>
 				</div>
