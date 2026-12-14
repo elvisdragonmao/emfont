@@ -3,6 +3,7 @@ research
 .claude
 **/build
 **/dist
+**/target
 **/public
 **/.react-router
 **/.wrangler
