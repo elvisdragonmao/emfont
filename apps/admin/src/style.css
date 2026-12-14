@@ -436,3 +436,29 @@
 		grid-template-columns: 1fr;
 	}
 }
+.members .dropdown {
+	min-width: 102px;
+}
+@media (max-width: 740px) {
+	.members :is(td, th) {
+		padding: 10px 6px;
+	}
+	.members .dropdown {
+		min-width: 82px;
+	}
+	.members .dropdownTrigger {
+		gap: 5px;
+		padding: 8px;
+	}
+	.members .avatar {
+		display: none;
+	}
+	.members .line {
+		flex-direction: column;
+		align-items: start;
+		gap: 2px;
+	}
+	.members .pill {
+		padding-inline: 10px;
+	}
+}

@@ -87,7 +87,13 @@ export function reviewState(p: Submission) {
 	if (p.type === "案例" && p.review) return p.review;
 	return p.state === "已公開" ? "已審查" : p.state;
 }
-export type Member = { id: string; name: string; role: "會員" | "設計師" | "管理員"; active: boolean };
+export const roles = ["會員", "管理員"] as const;
+export type Member = { id: string; name: string; role: (typeof roles)[number]; active: boolean };
+// Local fixture for admin@example.com. Same SHA-256 identifier as the login form.
+const demoAdmin: Member = { id: "258d8dc916db8cea2cafb6c3cd0cb0246efe061421dbd83ec3a350428cabda4f", name: "admin", role: "管理員", active: true };
+export function isAdmin({ members, hash, member }: Model) {
+	return !!member && members.some(m => m.id === (hash || "guest") && m.active && m.role === "管理員");
+}
 export const seed: Submission[] = [
 	{
 		id: "avenue",
@@ -164,7 +170,8 @@ const blank: Model = {
 	webhook: "",
 	deliveries: [],
 	members: [
-		{ id: "yu", name: "周禾宇", role: "設計師", active: true },
+		demoAdmin,
+		{ id: "yu", name: "周禾宇", role: "會員", active: true },
 		{ id: "lin", name: "林沐", role: "會員", active: true },
 		{ id: "ning", name: "安寧", role: "管理員", active: true },
 		{ id: "sen", name: "森一", role: "會員", active: true },
@@ -193,7 +200,15 @@ const blank: Model = {
 export const useDemo = create<Model & { save: (data: Partial<Model>) => void; submit: (p: Submission) => void; reset: () => void }>()(
 	persist(set => ({ ...blank, save: data => set(data), reset: () => set(blank), submit: p => set(s => ({ posts: [p, ...s.posts.filter(x => x.id !== p.id)] })) }), {
 		name: "emfont-demo-v1",
-		skipHydration: true
+		skipHydration: true,
+		version: 1,
+		migrate: raw => {
+			const data = raw as Partial<Model>;
+			const members = (data.members ?? blank.members).map((m): Member => ({ ...m, role: m.role === "管理員" ? "管理員" : "會員" }));
+			if (!members.some(m => m.id === demoAdmin.id)) members.unshift(demoAdmin);
+			// A generic webhook was never opted into Discord events.
+			return { ...blank, ...data, members, webhook: "", deliveries: [] };
+		}
 	})
 );
 export const published = (posts: Submission[]) => [

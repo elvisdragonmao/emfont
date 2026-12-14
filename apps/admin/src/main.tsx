@@ -1,4 +1,4 @@
-import { reviewState, useDemo } from "@emfont/catalog";
+import { isAdmin, reviewState, useDemo } from "@emfont/catalog";
 import { Go } from "@emfont/ui";
 import { ArrowUpRight, Pulse, SquaresFour, TextAa, Users } from "@phosphor-icons/react";
 import { createRoot } from "react-dom/client";
@@ -16,6 +16,19 @@ const pages = [
 function Admin() {
 	const path = useLocation().pathname.replace(/\/$/, "") || "/";
 	const count = useDemo(s => s.posts.filter(p => reviewState(p) === "待審").length);
+	const allowed = useDemo(isAdmin);
+	const signedIn = useDemo(s => !!s.member);
+	if (!allowed)
+		return (
+			<main className="adminDesk">
+				<div className="empty stack">
+					<h1>需要管理員權限</h1>
+					<a className="pill" href={signedIn ? "/" : "/login"}>
+						{signedIn ? "回到公開站" : "登入"}
+					</a>
+				</div>
+			</main>
+		);
 	const active = pages.find(p => p.to === path || path.startsWith(p.to + "/")) ?? pages[0];
 	const View = path === "/fonts/edit" ? Edit : active.View;
 	return (

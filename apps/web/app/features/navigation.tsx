@@ -1,4 +1,4 @@
-import { authors, family, fonts, published, useDemo } from "@emfont/catalog";
+import { authors, family, fonts, isAdmin, published, useDemo } from "@emfont/catalog";
 import { Dialog, Go } from "@emfont/ui";
 import { ArrowUpRight, CaretDown, List, MagnifyingGlass, Moon, Sun, X } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
@@ -30,7 +30,8 @@ const profile = [
 export function Header() {
 	const { pathname: path, key } = useLocation(),
 		home = path === "/",
-		{ member } = useDemo();
+		{ member } = useDemo(),
+		admin = useDemo(isAdmin);
 	const [active, show] = useState(""),
 		[mobile, expand] = useState(false);
 	const header = useRef<HTMLElement>(null);
@@ -61,6 +62,11 @@ export function Header() {
 						{label}
 					</Go>
 				))}
+				{admin && (
+					<a href="/admin/" onClick={close}>
+						管理後台
+					</a>
+				)}
 				<button
 					onClick={() => {
 						useDemo.setState({ member: "" });
@@ -270,8 +276,7 @@ const footer: Groups = [
 		"服務",
 		[
 			["服務狀態", "/status"],
-			["資料與隱私", "/docs/privacy"],
-			["管理後台", "/admin"]
+			["資料與隱私", "/docs/privacy"]
 		]
 	]
 ];
@@ -282,7 +287,7 @@ function Directory({ items }: { items: Groups }) {
 				<div key={group}>
 					<strong>{group}</strong>
 					{children.map(([name, path]) =>
-						path.startsWith("https") || path === "/admin" ? (
+						path.startsWith("https") ? (
 							<a key={path} href={path}>
 								{name}
 							</a>

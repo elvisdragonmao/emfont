@@ -1,5 +1,5 @@
-import { dispatchUpload, endpoint, reviewState, useDemo, type Member } from "@emfont/catalog";
-import { Field, Go } from "@emfont/ui";
+import { dispatchUpload, endpoint, reviewState, roles, useDemo, type Member } from "@emfont/catalog";
+import { Dropdown, Field, Go } from "@emfont/ui";
 import { Cpu, Images, Queue, Users } from "@phosphor-icons/react";
 import { useState } from "react";
 
@@ -17,16 +17,11 @@ export function Members() {
 		<>
 			<div className="line toolbar">
 				<input type="search" value={query} aria-label="搜尋使用者" placeholder="搜尋使用者" onChange={e => search(e.target.value)} />
-				<select value={role} aria-label="篩選角色" onChange={e => filter(e.target.value)}>
-					<option value="">所有角色</option>
-					<option>會員</option>
-					<option>設計師</option>
-					<option>管理員</option>
-				</select>
+				<Dropdown label="篩選角色" value={role} onChange={filter} options={[{ value: "", label: "所有角色" }, ...roles]} />
 				<small>{result.length} 位使用者</small>
 			</div>
 			<div className="tableWrap">
-				<table>
+				<table className="members">
 					<thead>
 						<tr>
 							<th>使用者</th>
@@ -48,11 +43,7 @@ export function Members() {
 										</div>
 									</td>
 									<td>
-										<select aria-label={m.name + "的角色"} value={m.role} onChange={e => update(m, { role: e.target.value as Member["role"] })}>
-											<option>會員</option>
-											<option>設計師</option>
-											<option>管理員</option>
-										</select>
+										<Dropdown label={m.name + "的角色"} value={m.role} disabled={self} onChange={role => update(m, { role: role as Member["role"] })} options={roles} />
 									</td>
 									<td>
 										<span className={"flag " + (m.active ? "on" : "")}>{m.active ? "使用中" : "已停用"}</span>
