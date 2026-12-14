@@ -1,0 +1,23 @@
+[Unit]
+Description=emfont conversion worker
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+User=emfont-runner
+SupplementaryGroups=docker
+EnvironmentFile=/opt/emfont-production/runner.env
+StateDirectory=emfont-runner
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 -I -u /opt/emfont-production/runner.py
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
