@@ -45,6 +45,46 @@ export async function endSession(c: AccountContext) {
 			.run();
 	clearCookie(c, sessionName);
 }
+// Store only coarse, user-facing hints. Two browsers on the same device are separate sessions.
+function deviceName(agent: string) {
+	const browsers: [RegExp, string][] = [
+		[/Edg(?:e|A|iOS)?\//, "Edge"],
+		[/Firefox\/|FxiOS\//, "Firefox"],
+		[/OPR\//, "Opera"],
+		[/Chrome\/|CriOS\//, "Chrome"],
+		[/Safari\//, "Safari"]
+	];
+	const platforms: [RegExp, string][] = [
+		[/iPhone|iPod/, "iPhone"],
+		[/iPad/, "iPad"],
+		[/Android/, "Android"],
+		[/Windows/, "Windows"],
+		[/Macintosh/, "macOS"],
+		[/CrOS/, "ChromeOS"],
+		[/Linux/, "Linux"]
+	];
+	const label = (rules: [RegExp, string][]) => rules.find(([pattern]) => pattern.test(agent))?.[1];
+	return [label(browsers), label(platforms)].filter(Boolean).join(" · ") || "未識別的裝置";
+}
+export async function listSessions(c: AccountContext) {
+	const user = await getUser(c);
+	if (!user) return c.json({ message: "請先登入。" }, 401);
+	const { results } = await c.env.DB.prepare(
+		`SELECT device_id AS id, device, issued_at AS issuedAt, expires_at AS expiresAt, digest=? AS isCurrent
+ FROM account_sessions WHERE account_id=? AND expires_at>unixepoch() ORDER BY isCurrent DESC,issued_at DESC`
+	)
+		.bind(await digest(getCookie(c, sessionName)!), user.id)
+		.all<{ id: string; device: string; issuedAt: number; expiresAt: number; isCurrent: number }>();
+	return c.json({ sessions: results.map(row => ({ ...row, isCurrent: !!row.isCurrent })) });
+}
+export async function revokeSession(c: AccountContext) {
+	const user = await getUser(c);
+	if (!user) return c.json({ message: "請先登入。" }, 401);
+	const session = await c.env.DB.prepare("DELETE FROM account_sessions WHERE account_id=? AND device_id=? RETURNING digest").bind(user.id, c.req.param("id")).first<{ digest: string }>();
+	const current = session?.digest === (await digest(getCookie(c, sessionName)!));
+	if (current) clearCookie(c, sessionName);
+	return c.json({ current });
+}
 export async function startSession(c: AccountContext, id: string) {
 	const token = nonce(),
 		ttl = 30 * 86400;
@@ -52,7 +92,12 @@ export async function startSession(c: AccountContext, id: string) {
 	const db = c.env.DB;
 	const [, created] = await db.batch([
 		db.prepare("DELETE FROM account_sessions WHERE expires_at<=unixepoch() OR digest=?").bind(previous ? await digest(previous) : ""),
-		db.prepare("INSERT INTO account_sessions(digest,account_id,expires_at) SELECT ?,id,unixepoch()+? FROM accounts WHERE id=? AND active=1").bind(await digest(token), ttl, id)
+		db
+			.prepare(
+				`INSERT INTO account_sessions(digest,account_id,expires_at,device_id,device,issued_at)
+ SELECT ?,id,unixepoch()+?,lower(hex(randomblob(16))),?,unixepoch() FROM accounts WHERE id=? AND active=1`
+			)
+			.bind(await digest(token), ttl, deviceName(c.req.header("user-agent") || ""), id)
 	]);
 	if (!created.meta.changes) return false;
 	setCookie(c, sessionName, token, { ...cookie, maxAge: ttl });

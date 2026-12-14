@@ -12,6 +12,7 @@ import "../fonts/type.css";
 import { Login, ProfileImage } from "../navigation";
 import { account, accountRequest, applyAccount, logout, notify, openPanel, production, trial } from "../state";
 import "./account.css";
+import { AccountExport, Devices } from "./devices";
 import { GithubSettings } from "./github";
 import { Passkeys } from "./passkeys";
 import { Projects } from "./projects";
@@ -132,22 +133,25 @@ function Settings() {
 						<p>{user.email}</p>
 					</section>
 					<Passkeys />
+					<Devices />
 				</>
 			)}
 			<GithubSettings />
-			<section className="surface stack">
-				<h2>帳號與資料</h2>
-				<div className="spread">
-					<div>
-						登入狀態<p className="muted">{production ? "登出這台裝置後，收藏與作品仍會保留在帳號中。" : "登出後仍會保留這台裝置上的資料。"}</p>
+			{production ? (
+				<AccountExport />
+			) : (
+				<section className="surface stack">
+					<h2>帳號與資料</h2>
+					<div className="spread">
+						<div>
+							登入狀態<p className="muted">登出後仍會保留這台裝置上的資料。</p>
+						</div>
+						<button className="pill" onClick={() => void logout()}>
+							登出
+						</button>
 					</div>
-					<button className="pill" onClick={() => void logout()}>
-						登出
-					</button>
-				</div>
-				<div className="spread">
-					<Go to="/docs/privacy">資料與隱私 ↗</Go>
-					{!production && (
+					<div className="spread">
+						<Go to="/docs/privacy">資料與隱私 ↗</Go>
 						<button
 							className="danger"
 							onClick={() => {
@@ -161,9 +165,9 @@ function Settings() {
 						>
 							清除本機資料
 						</button>
-					)}
-				</div>
-			</section>
+					</div>
+				</section>
+			)}
 		</div>
 	);
 }

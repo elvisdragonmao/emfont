@@ -2,9 +2,10 @@ import type { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { Bindings } from "../bindings";
 import { sendCode, verifyCode } from "./email";
+import { exportAccount } from "./export";
 import { beginGithub, finishGithub, repositories } from "./github";
 import { registerPasskeys } from "./passkey";
-import { endSession, getUser, providers, snapshot } from "./session";
+import { endSession, getUser, listSessions, providers, revokeSession, snapshot } from "./session";
 export { getUser, type User } from "./session";
 
 export function registerAccount(app: Hono<{ Bindings: Bindings }>) {
@@ -15,6 +16,9 @@ export function registerAccount(app: Hono<{ Bindings: Bindings }>) {
 	app.use("/api/account/*", bodyLimit({ maxSize: 512000, onError: c => c.json({ message: "資料過大。" }, 413) }));
 	registerPasskeys(app);
 	app.get("/api/account", snapshot);
+	app.get("/api/account/sessions", listSessions);
+	app.delete("/api/account/sessions/:id", revokeSession);
+	app.get("/api/account/export", exportAccount);
 	app.post("/api/account/code", sendCode);
 	app.post("/api/account/verify", verifyCode);
 	app.post("/api/account/github", beginGithub);
@@ -70,6 +74,17 @@ export function registerAccount(app: Hono<{ Bindings: Bindings }>) {
 		const input = await c.req.json().catch(() => null);
 		if (!["font", "work"].includes(input?.kind) || typeof input?.item !== "string" || !input.item.trim() || input.item.length > 128 || typeof input?.saved !== "boolean")
 			return c.json({ message: "收藏項目錯誤。" }, 400);
+		if (input.kind === "work" && input.saved) {
+			// Check visibility in the write so a concurrent deletion cannot leave an orphaned bookmark.
+			const result = await c.env.DB.prepare(
+				`INSERT INTO account_favorites(account_id,kind,item) SELECT ?, 'work', id FROM community_works
+ WHERE id=? AND review!='hidden' ON CONFLICT DO UPDATE SET item=excluded.item`
+			)
+				.bind(user.id, input.item)
+				.run();
+			if (!result.meta.changes) return c.json({ message: "作品已下架或無法查看。" }, 404);
+			return c.json({ saved: true });
+		}
 		const sql = input.saved ? "INSERT OR IGNORE INTO account_favorites(account_id,kind,item) VALUES(?,?,?)" : "DELETE FROM account_favorites WHERE account_id=? AND kind=? AND item=?";
 		await c.env.DB.prepare(sql).bind(user.id, input.kind, input.item).run();
 		return c.json({ saved: input.saved });
