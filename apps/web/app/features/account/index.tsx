@@ -1,13 +1,15 @@
-import { authors, font, fonts, useDemo, type Submission } from "@emfont/catalog";
+import { authors, font, fonts, published, useDemo, type Submission } from "@emfont/catalog";
 import { CopyButton, Go, Head } from "@emfont/ui";
 import { useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import "../community/community.css";
+import { Gallery } from "../community/gallery";
 import { Actions, Sample, TrialBar } from "../fonts/common";
 import "../fonts/type.css";
 import { Login, ProfileImage } from "../navigation";
 import { notify, openPanel, trial } from "../state";
 import "./account.css";
+import { GithubSettings } from "./github";
 import { MyWorks, Projects } from "./projects";
 export default function Account() {
 	const { pathname: path } = useLocation(),
@@ -34,14 +36,44 @@ export default function Account() {
 	if (path === "/settings") return <Settings />;
 	if (path === "/explore/submit" || slug) return <Submit type={slug ? "認領" : "案例"} slug={slug} />;
 	if (path === "/dashboard/works") return <MyWorks />;
+	if (path === "/dashboard/favorites") return <Favorites />;
+	return <Projects />;
+}
+function Favorites() {
+	const { bookmarks, favorites, posts } = useDemo();
+	const [q, update] = useSearchParams();
+	const showArt = q.get("tab") === "works";
+	const saved = published(posts).filter(x => bookmarks.includes(x.id));
 	return (
-		<Projects>
-			<Collection />
-		</Projects>
+		<>
+			<Head title="我的收藏">
+				<div className="segmented">
+					<button aria-pressed={!showArt} onClick={() => update({}, { preventScrollReset: true })}>
+						字型　{favorites.length}
+					</button>
+					<button aria-pressed={showArt} onClick={() => update({ tab: "works" }, { preventScrollReset: true })}>
+						作品　{saved.length}
+					</button>
+				</div>
+			</Head>
+			<div key={String(showArt)} className="localChange">
+				{showArt ? (
+					saved.length ? (
+						<Gallery items={saved} />
+					) : (
+						<div className="empty">
+							<Go to="/explore">還沒有收藏，去看看設計作品 ↗</Go>
+						</div>
+					)
+				) : (
+					<Collection />
+				)}
+			</div>
+		</>
 	);
 }
 function Settings() {
-	const { member, save, reset, hash } = useDemo(),
+	const { member, save, reset } = useDemo(),
 		[name, edit] = useState(member);
 	return (
 		<div className="settingsPage">
@@ -49,7 +81,7 @@ function Settings() {
 			<div className="surface stack">
 				<h2>個人檔案</h2>
 				<Avatar />
-				<small>{hash ? "預設使用 Gravatar，可隨時換回原本的頭像。" : "以 Email 登入即可使用 Gravatar。"}　支援 PNG、JPEG、WebP，最大 5 MB。</small>
+				<small>支援 PNG、JPEG、WebP，最大 5 MB。</small>
 				<form
 					className="stack"
 					onSubmit={e => {
@@ -69,11 +101,12 @@ function Settings() {
 					</button>
 				</form>
 			</div>
+			<GithubSettings />
 			<section className="surface stack">
 				<h2>帳號與資料</h2>
 				<div className="spread">
 					<div>
-						此裝置的登入狀態<p className="muted">登出後仍會保留這台裝置上的資料。</p>
+						登入狀態<p className="muted">登出後仍會保留這台裝置上的資料。</p>
 					</div>
 					<button className="pill" onClick={() => save({ member: "" })}>
 						登出
@@ -126,14 +159,14 @@ function Collection({ guest = false, id }: { guest?: boolean; id?: string }) {
 							</>
 						)}
 					</div>
-					<small>分享僅供同一瀏覽器的分頁預覽，可登出後查看。</small>
+					<small>開啟分享後，即使登出也能在這個瀏覽器查看清單。</small>
 				</>
 			)}
 			{favorites.length ? <TrialBar /> : <Go to="/fonts">還沒有收藏，先去挑字 ↗</Go>}
 			{favorites.map(id => {
 				const f = font(id)!;
 				return (
-					<div key={id} className="stack">
+					<div key={id} className="surface stack favoriteSpecimen">
 						<div className="spread">
 							<Go to={"/fonts/" + id}>{f.name} ↗</Go>
 							{!guest && <Actions f={f} />}

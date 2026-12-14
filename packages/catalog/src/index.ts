@@ -81,8 +81,19 @@ export const seed: Submission[] = [
 	{ id: "sample", type: "案例", title: "店內指標", target: "jfOpenHuninn", state: "待審", note: "字裡行間咖啡館", images: [{ src: "/cafe/preview/ddetail3.jpg", tag: "jfOpenHuninn", x: 50, y: 40 }] },
 	{ id: "return", type: "認領", target: "but-ko", title: "But Ko", state: "補件", note: "", reply: "請附上專案維護者連結。" }
 ];
-export type Project = { id: string; name: string; version: string; method: "manual" | "github"; repo: string; file: string; description: string; owner?: string };
+export type Project = {
+	history?: { version: string; file: string }[];
+	id: string;
+	name: string;
+	version: string;
+	method: "manual" | "github";
+	repo: string;
+	file: string;
+	description: string;
+	owner?: string;
+};
 type Model = {
+	connections: Record<string, string>;
 	projects: Project[];
 	hash: string;
 	displayName: string;
@@ -99,6 +110,7 @@ type Model = {
 	reports: string[];
 };
 const blank: Model = {
+	connections: {},
 	hash: "",
 	displayName: "",
 	projects: [

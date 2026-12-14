@@ -17,6 +17,7 @@ export default [
 		"designer/:slug/claim",
 		"dashboard",
 		"dashboard/works",
+		"dashboard/favorites",
 		"dashboard/fonts/new",
 		"dashboard/fonts/:project",
 		"dashboard/fonts/:project/edit",

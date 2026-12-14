@@ -127,3 +127,67 @@
 		display: grid;
 	}
 }
+
+.manualFields {
+	grid-template-columns: minmax(120px, 1fr) minmax(0, 2fr);
+}
+.manualFields > label {
+	min-width: 0;
+}
+.settingsPage select,
+.versionFields label input {
+	display: block;
+	padding: 12px;
+	background: var(--wash);
+	color: var(--ink);
+	width: 100%;
+	border-radius: 10px;
+	margin-block: 10px;
+	max-width: 100%;
+}
+.versionFields label input {
+	position: static;
+}
+.sheet .versionFields input[type="file"] {
+	padding: 12px;
+}
+.claimTag {
+	display: inline-block;
+	font-size: 13px;
+	font-weight: 600;
+	color: #a03724;
+	background: #f7ded7;
+	padding: 3px 12px;
+	border-radius: 30px;
+}
+.claimTag.approved {
+	color: #315343;
+	background: #d7e7da;
+}
+.claimRow p {
+	color: var(--sub);
+	font-size: 13px;
+	margin-top: 8px;
+}
+.favoriteSpecimen.surface {
+	padding: 14px 22px;
+	gap: 6px;
+}
+.favoriteSpecimen .specimen {
+	line-height: 1.2;
+}
+.bindPrompt {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 16px;
+	padding: 18px;
+	border-radius: 14px;
+	background: var(--wash);
+}
+@media (max-width: 600px) {
+	.manualFields {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

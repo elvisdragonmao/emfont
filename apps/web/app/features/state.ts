@@ -25,7 +25,7 @@ export function saveFont(id: string) {
 	if (!member) return openPanel("登入", id);
 	const has = favorites.includes(id);
 	save({ favorites: has ? favorites.filter(x => x !== id) : [...favorites, id] });
-	notify(has ? "已移出收藏" : "已加入我的字型");
+	notify(has ? "已移出收藏" : "已加入我的收藏");
 }
 export function compare(id: string) {
 	const { compare, set } = trial.getState();

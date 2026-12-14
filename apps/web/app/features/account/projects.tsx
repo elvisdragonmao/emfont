@@ -1,14 +1,17 @@
 import { font, useDemo, type Project } from "@emfont/catalog";
 import { Dialog, Go, Head } from "@emfont/ui";
-import { ArrowUpRight, FileArrowUp, GithubLogo, Plus } from "@phosphor-icons/react";
-import { useState, type ReactNode } from "react";
+import { ArrowUpRight, FileArrowUp, Plus } from "@phosphor-icons/react";
+import { useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
+import { GithubIcon as GithubLogo } from "../github";
 import Missing from "../not-found";
 import { notify } from "../state";
+import { useGithub } from "./github";
+import { NewVersion } from "./versions";
 
 const methodName = (p: Project) => (p.method === "manual" ? "手動更新" : "GitHub Release");
 const route = (p: Project) => "/dashboard/fonts/" + p.id;
-export function Projects({ children }: { children: ReactNode }) {
+export function Projects() {
 	const { hash, projects, posts } = useDemo();
 	const { project } = useParams(),
 		{ pathname } = useLocation();
@@ -22,9 +25,12 @@ export function Projects({ children }: { children: ReactNode }) {
 			<div className="settingsPage">
 				<Go to="/dashboard">← 我的字型</Go>
 				<Head title={current.name}>
-					<Go className="pill ink" to={route(current) + "/edit"}>
-						編輯字型
-					</Go>
+					<div className="line">
+						{current.method === "manual" && <NewVersion project={current} />}
+						<Go className="pill ink" to={route(current) + "/edit"}>
+							編輯字型
+						</Go>
+					</div>
 				</Head>
 				<div className="surface stack">
 					{current.description && <p className="text-xl">{current.description}</p>}
@@ -45,12 +51,23 @@ export function Projects({ children }: { children: ReactNode }) {
 						) : (
 							<li>
 								<span>專案來源</span>
-								<a href={current.repo + "/releases"} target="_blank" rel="noreferrer">
-									{current.repo.replace("https://github.com/", "")} ↗
-								</a>
+								<b>{current.repo.replace("https://github.com/", "")}</b>
 							</li>
 						)}
 					</ul>
+					{current.method === "manual" && !!current.history?.length && (
+						<details>
+							<summary>先前版本</summary>
+							<ul className="facts">
+								{current.history.map(v => (
+									<li key={v.version}>
+										<b>{v.version}</b>
+										<span>{v.file}</span>
+									</li>
+								))}
+							</ul>
+						</details>
+					)}
 				</div>
 			</div>
 		);
@@ -83,31 +100,41 @@ export function Projects({ children }: { children: ReactNode }) {
 						</div>
 					</div>
 				))}
-			</div>
-			<details className="surface mt-8">
-				<summary>收藏字型</summary>
-				<div className="mt-6">{children}</div>
-			</details>
-			{claims.length > 0 && (
-				<details className="surface mt-4">
-					<summary>認領紀錄</summary>
-					{claims.map(p => (
-						<div className="spread mt-5" key={p.id}>
-							{p.title} · {p.state}
-							<small>{p.reply}</small>
-							{p.state === "補件" && <Go to={"/designer/" + p.target + "/claim?edit=" + p.id}>補件 ↗</Go>}
+				{claims.map(p => (
+					<div className="projectRow claimRow" key={p.id}>
+						<Go to={"/designer/" + p.target}>
+							<h2>{p.title}</h2>
+							<small>作者認領</small>
+						</Go>
+						<div>
+							<span className={"claimTag " + (p.state === "已公開" ? "approved" : "")}>{p.state === "已公開" ? "已認領" : p.state}</span>
+							{p.reply && <p>{p.reply}</p>}
 						</div>
-					))}
-				</details>
-			)}
+						<div className="line">
+							{(p.state === "補件" || p.state === "失敗") && (
+								<Go className="pill" to={"/designer/" + p.target + "/claim?edit=" + p.id}>
+									補件
+								</Go>
+							)}
+							<Go className="pill" to={"/designer/" + p.target}>
+								查看 <ArrowUpRight />
+							</Go>
+						</div>
+					</div>
+				))}
+			</div>
 		</>
 	);
 }
 function EditProject({ initial }: { initial?: Project }) {
 	const { projects, save, hash } = useDemo(),
 		go = useNavigate();
-	const [p, update] = useState<Project>(initial ?? { name: "", id: "", version: "", description: "", repo: "", file: "", method: "manual" });
+	const github = useGithub();
+	const { pathname, state } = useLocation();
+	const [p, update] = useState<Project>(state?.draft ?? initial ?? { name: "", id: "", version: "", description: "", repo: "", file: "", method: "manual" });
 	const [error, report] = useState("");
+	const chosen = github.repositories.find(r => r.url === p.repo);
+	const auto = p.method === "github";
 	function patch(change: Partial<Project>) {
 		update({ ...p, ...change });
 		report("");
@@ -120,29 +147,28 @@ function EditProject({ initial }: { initial?: Project }) {
 				className="stack"
 				onSubmit={e => {
 					e.preventDefault();
-					const repo = p.repo
-						.trim()
-						.replace(/\/+$/, "")
-						.replace(/\.git$/, "");
-					if (!p.name.trim() || !p.version.trim()) return report("請填寫字型名稱和版本。");
-					if (p.method === "github" && !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(repo)) return report("請輸入完整的 GitHub 專案網址。");
-					const next = { ...p, name: p.name.trim(), version: p.version.trim(), repo, id: p.id || crypto.randomUUID(), owner: hash || "guest" };
+					if (!p.name.trim()) return report("請填寫字型名稱。");
+					if (!auto && !p.version.trim()) return report("請填寫版本號。");
+					if (auto && !chosen) return report("請選擇綁定帳號下的儲存庫。");
+					const next: Project = {
+						...p,
+						name: p.name.trim(),
+						version: auto ? chosen!.tag : p.version.trim(),
+						repo: auto ? chosen!.url : "",
+						file: auto ? "" : p.file,
+						id: initial?.id ?? crypto.randomUUID(),
+						owner: hash || "guest"
+					};
 					save({ projects: initial ? projects.map(x => (x.id === initial.id ? next : x)) : [next, ...projects] });
 					notify("已儲存字型專案");
 					go(route(next), { viewTransition: true });
 				}}
 			>
 				<section className="surface stack">
-					<div className="projectFields">
-						<label>
-							字型名稱
-							<input required maxLength={64} value={p.name} onChange={e => patch({ name: e.target.value })} placeholder="例　島嶼明朝" />
-						</label>
-						<label>
-							版本
-							<input required maxLength={32} value={p.version} onChange={e => patch({ version: e.target.value })} placeholder="1.0" />
-						</label>
-					</div>
+					<label>
+						字型名稱
+						<input required maxLength={64} value={p.name} onChange={e => patch({ name: e.target.value })} placeholder="例　島嶼明朝" />
+					</label>
 					<label>
 						字型介紹
 						<textarea rows={3} maxLength={800} value={p.description} onChange={e => patch({ description: e.target.value })} />
@@ -160,18 +186,46 @@ function EditProject({ initial }: { initial?: Project }) {
 							手動更新<small>自行選擇每一版的字檔</small>
 						</button>
 					</div>
-					{p.method === "github" ? (
-						<label>
-							GitHub 專案網址
-							<input type="url" value={p.repo} required onChange={e => patch({ repo: e.target.value })} placeholder="https://github.com/owner/repo" />
-							<small>儲存發行來源，尚未啟用自動同步。</small>
-						</label>
+					{auto ? (
+						github.linked ? (
+							<label>
+								選擇儲存庫
+								<select
+									value={chosen?.url ?? ""}
+									required
+									onChange={e => {
+										patch({ repo: e.target.value });
+									}}
+								>
+									<option value="">選擇 @{github.login} 的公開儲存庫</option>
+									{github.repositories.map(r => (
+										<option key={r.url} value={r.url}>
+											{r.fullName}
+										</option>
+									))}
+								</select>
+								{chosen && <small>最新 Release　{chosen.tag}</small>}
+							</label>
+						) : (
+							<div className="bindPrompt">
+								<p>請先到帳號設定綁定 GitHub，再選擇你擁有的公開儲存庫。</p>
+								<Go className="pill" to="/settings#github" state={{ fromProject: pathname, draft: p }}>
+									前往綁定 ↗
+								</Go>
+							</div>
+						)
 					) : (
-						<label>
-							選擇字檔
-							<input type="file" accept=".ttf,.otf,.woff2,.woff" onChange={e => patch({ file: e.target.files?.[0]?.name || p.file })} />
-							<small>{p.file && p.file + "　"}僅記錄檔名，可稍後補上。</small>
-						</label>
+						<div className="projectFields manualFields">
+							<label>
+								版本號
+								<input required maxLength={32} value={p.version} onChange={e => patch({ version: e.target.value })} placeholder="1.0.0" />
+							</label>
+							<label>
+								選擇字檔
+								<input type="file" accept=".ttf,.otf,.woff2,.woff" onChange={e => patch({ file: e.target.files?.[0]?.name || p.file })} />
+								<small>{p.file || "可稍後補上字檔"}</small>
+							</label>
+						</div>
 					)}
 				</section>
 				{error && <p role="alert">{error}</p>}
@@ -179,7 +233,9 @@ function EditProject({ initial }: { initial?: Project }) {
 					<Go className="pill" to={initial ? route(initial) : "/dashboard"}>
 						取消
 					</Go>
-					<button className="pill ink">儲存專案</button>
+					<button disabled={auto && !chosen} className="pill ink">
+						儲存專案
+					</button>
 				</div>
 			</form>
 		</div>

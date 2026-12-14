@@ -22,6 +22,7 @@ const sections: Record<string, string[][]> = {
 const profile = [
 	["我的字型", "/dashboard"],
 	["我的作品", "/dashboard/works"],
+	["我的收藏", "/dashboard/favorites"],
 	["帳號設定", "/settings"]
 ];
 export function Header() {
@@ -379,7 +380,7 @@ export function Login({ done }: { done: () => void }) {
 		>
 			<h2>把喜歡的字留下來。</h2>
 			<input type="email" placeholder="Email" aria-label="Email" autoComplete="email" value={name} onChange={e => set(e.target.value)} required />
-			<small>使用 Email 取得 Gravatar 頭像。資料只儲存在這台裝置，無須驗證信。</small>
+			<small>登入後可以收藏字型與作品。</small>
 			<button className="pill ink" disabled={busy}>
 				登入
 			</button>

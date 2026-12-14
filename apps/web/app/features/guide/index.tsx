@@ -5,7 +5,7 @@ import { useLocation, useParams } from "react-router";
 import Missing from "../not-found";
 import { useViewParams } from "../useViewParams";
 import { Article, StoryIndex } from "./article";
-import { guides, stories } from "./content";
+import { guides, privacySections, stories } from "./content";
 import { PageCopy } from "./copy";
 export function loader({ params, request }: { params: { slug?: string }; request: Request }) {
 	if (params.slug && !(new URL(request.url).pathname.startsWith("/docs") ? guides : stories).some(e => e[0] === params.slug)) throw new Response(null, { status: 404 });
@@ -110,8 +110,21 @@ function Documentation({ slug, f, w }: { slug?: string; f: (typeof fonts)[number
 	};
 	const [a, b] = headings[slug || ""] || [];
 	const reactExample = 'import "./style.css"\n\nexport function Title() {\n  return <h1 className="title">字裡行間</h1>\n}';
+	const extra = slug === "privacy" ? privacySections : [];
 	const markdown = slug
-		? ["# " + title, sub, "## " + a, p1, code && "~~~css\n" + code + "\n~~~", "## " + b, slug === "react" && "~~~tsx\n" + reactExample + "\n~~~", p2].filter(Boolean).join("\n\n")
+		? [
+				"# " + title,
+				sub,
+				"## " + a,
+				p1,
+				code && "~~~css\n" + code + "\n~~~",
+				"## " + b,
+				slug === "react" && "~~~tsx\n" + reactExample + "\n~~~",
+				p2,
+				...extra.map(([, title, body]) => "## " + title + "\n\n" + body)
+			]
+				.filter(Boolean)
+				.join("\n\n")
 		: [
 				"# 使用文件",
 				"選好字型後，從一行 CSS 開始。",
@@ -190,6 +203,14 @@ function Documentation({ slug, f, w }: { slug?: string; f: (typeof fonts)[number
 						<h2 id="next">{b}</h2>
 						{slug === "react" && <pre>{reactExample}</pre>}
 						<p>{p2}</p>
+						{extra.map(([id, title, body]) => (
+							<section key={id} className="stack">
+								<h2 id={id}>{title}</h2>
+								<p>{body}</p>
+								{id === "storage" && <Go to="/settings">帳號設定 ↗</Go>}
+								{id === "contact" && <Go to="/about#contact">聯絡團隊 ↗</Go>}
+							</section>
+						))}
 						<div className="spread mt-10">
 							{i > 0 ? (
 								<Go className="surface" to={"/docs/" + guides[i - 1][0]}>
@@ -216,6 +237,11 @@ function Documentation({ slug, f, w }: { slug?: string; f: (typeof fonts)[number
 						<b>本頁內容</b>
 						<a href="#intro">{a}</a>
 						<a href="#next">{b}</a>
+						{extra.map(([id, title]) => (
+							<a key={id} href={"#" + id}>
+								{title}
+							</a>
+						))}
 					</div>
 				)}
 				<div>
