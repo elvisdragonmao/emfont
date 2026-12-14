@@ -42,7 +42,7 @@ export async function finishGithub(c: AccountContext) {
 			method: "POST",
 			headers: { Accept: "application/json", "Content-Type": "application/json" },
 			body: JSON.stringify({ client_id: c.env.GITHUB_APP_CLIENT_ID, client_secret: c.env.GITHUB_APP_CLIENT_SECRET, code, redirect_uri: callback(c), code_verifier: verifier }),
-			redirect: "error",
+			redirect: "manual",
 			signal: AbortSignal.timeout(10000)
 		});
 		const token = (await response.json<{ access_token?: string }>()).access_token;

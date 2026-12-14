@@ -36,7 +36,7 @@ function payload(event: DiscordEvent, site: string) {
 	return JSON.stringify({ allowed_mentions: { parse: [] }, embeds: [embed] });
 }
 
-async function queueDiscord(env: Bindings, event: DiscordEvent) {
+export async function queueDiscord(env: Bindings, event: DiscordEvent) {
 	const result = await env.DB.prepare("INSERT OR IGNORE INTO discord_notifications (id,kind,payload) VALUES (?,?,?)").bind(event.id, event.kind, payload(event, env.SITE_URL)).run();
 	if (result.meta.changes) await drainDiscord(env);
 }

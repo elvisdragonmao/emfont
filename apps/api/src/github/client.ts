@@ -28,7 +28,7 @@ async function request<T>(path: string, token: string, payload?: unknown): Promi
 			method: payload ? "POST" : "GET",
 			headers: { Accept: "application/vnd.github+json", "User-Agent": "emfont", "X-GitHub-Api-Version": "2026-03-10", Authorization: "Bearer " + token, "Content-Type": "application/json" },
 			body: payload ? JSON.stringify(payload) : undefined,
-			redirect: "error",
+			redirect: "manual",
 			signal: AbortSignal.timeout(10000)
 		});
 	} catch {

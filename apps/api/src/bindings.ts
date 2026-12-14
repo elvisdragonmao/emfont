@@ -7,6 +7,9 @@ export type Bindings = {
 	DISCORD_WEBHOOK_URL?: string;
 	MAILTRAP_API_TOKEN?: string;
 	MAILTRAP_FROM_EMAIL?: string;
-	GITHUB_CLIENT_ID?: string;
-	GITHUB_CLIENT_SECRET?: string;
+	GITHUB_APP_ID?: string;
+	GITHUB_APP_CLIENT_ID?: string;
+	GITHUB_APP_CLIENT_SECRET?: string;
+	GITHUB_APP_PRIVATE_KEY?: string;
+	GITHUB_APP_WEBHOOK_SECRET?: string;
 };

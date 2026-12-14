@@ -9,6 +9,8 @@ import { drainDiscord, scheduleDiscord } from "./admin/notifications";
 import type { Bindings } from "./bindings";
 import { drainCommunityImages, getPublicWork, registerCommunity } from "./community";
 import { registerFonts } from "./fonts";
+import { syncGithub } from "./github/sync";
+import { registerGithub } from "./github/webhook";
 import { registerSelection } from "./selection";
 import { registerSubmission } from "./submission";
 import { registerTools } from "./tools";
@@ -23,7 +25,7 @@ app.onError((err, c) => {
 app.use("/api/*", async (c, next) => {
 	c.header("Cache-Control", "private, no-store");
 	c.header("X-Content-Type-Options", "nosniff");
-	if (!["GET", "HEAD", "OPTIONS"].includes(c.req.method) && !c.req.path.startsWith("/api/runner/")) {
+	if (!["GET", "HEAD", "OPTIONS"].includes(c.req.method) && !c.req.path.startsWith("/api/runner/") && !(c.req.method === "POST" && c.req.path === "/api/github/webhook")) {
 		const origin = c.req.header("Origin");
 		if (origin !== new URL(c.req.url).origin) return c.json({ message: "請從本站送出表單。" }, 403);
 	}
@@ -34,6 +36,7 @@ app.get("/api/ready", async c => {
 	await Promise.all([database(c.env.DB).select({ id: families.id }).from(families).limit(1), c.env.FILES.head("health")]);
 	return c.json({ ready: true });
 });
+registerGithub(app);
 registerFonts(app);
 registerSelection(app);
 registerAccount(app);
@@ -54,6 +57,7 @@ export default {
 	fetch: app.fetch,
 	scheduled(_event: ScheduledController, env: Bindings, ctx: ExecutionContext) {
 		ctx.waitUntil(drainCommunityImages(env));
+		if (env.GITHUB_APP_PRIVATE_KEY) ctx.waitUntil(syncGithub(env));
 		if (env.DISCORD_WEBHOOK_URL) ctx.waitUntil(drainDiscord(env));
 	}
 };
