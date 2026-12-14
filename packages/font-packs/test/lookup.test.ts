@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { positioningGroups, positioningRanges } from "../plans/zh-Hant/v3/plan.ts";
 import { createPackLookup, PACK_PLAN_HASH, PACK_PLAN_VERSION } from "../src/index.ts";
 
 const plan = readFileSync(new URL("../generated/zh-Hant.bin", import.meta.url));
 const packId = createPackLookup(plan);
 
 test("the committed plan has one sorted little-endian record per scalar", () => {
-	assert.equal(PACK_PLAN_VERSION, "zh-Hant-v2");
+	assert.equal(PACK_PLAN_VERSION, "zh-Hant-v3");
 	assert.equal(createHash("sha256").update(plan).digest("hex"), PACK_PLAN_HASH);
 	assert.ok(plan.byteLength > 0);
 	let previous = -1;
@@ -41,6 +42,17 @@ test("Google CSS groups retain snapshot order and the first group owns overlaps"
 test("the 臺灣 positioning pair shares the pack of 臺", () => {
 	assert.equal(packId(0x81fa), 101);
 	assert.equal(packId(0x7063), 101);
+});
+
+test("Latin and Kana positioning groups each stay in one pack", () => {
+	assert.equal(packId("A".codePointAt(0)!), 1);
+	assert.equal(packId("あ".codePointAt(0)!), 100);
+	for (const [anchor, members] of positioningGroups) {
+		for (const member of members) assert.equal(packId(member.codePointAt(0)!), packId(anchor), member);
+	}
+	for (const [anchor, start, end] of positioningRanges) {
+		for (let codePoint = start; codePoint <= end; codePoint++) assert.equal(packId(codePoint), packId(anchor));
+	}
 });
 
 test("unmapped scalars use stable blocks across supplementary planes and private use", () => {
