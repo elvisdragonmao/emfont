@@ -1,0 +1,6 @@
+*
+!Cargo.toml
+!Cargo.lock
+!build.rs
+!src/
+!src/**
