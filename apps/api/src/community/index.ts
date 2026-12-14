@@ -98,6 +98,22 @@ function imageKey(id: string, digest: string) {
 	return "community/works/" + id + "/" + crypto.randomUUID() + "/" + digest;
 }
 
+async function deleteWorkImage(env: Pick<Bindings, "DB" | "FILES">, workId: string, key: string) {
+	await env.FILES.delete(key);
+	await env.DB.prepare("DELETE FROM community_image_cleanup WHERE work_id = ?").bind(workId).run();
+}
+
+export async function drainCommunityImages(env: Pick<Bindings, "DB" | "FILES">) {
+	const { results } = await env.DB.prepare("SELECT work_id, image_key FROM community_image_cleanup ORDER BY queued_at, work_id LIMIT 25").all<{ work_id: string; image_key: string }>();
+	for (const { work_id, image_key } of results) {
+		try {
+			await deleteWorkImage(env, work_id, image_key);
+		} catch {
+			console.error("Community image cleanup could not be completed");
+		}
+	}
+}
+
 const invalidWork = "請檢查作品欄位、字型標記及圖片格式。";
 const missingWork = "找不到這件作品。";
 const authRequired = "請先登入。";
@@ -216,6 +232,22 @@ export function registerCommunity(app: Hono<{ Bindings: Bindings }>) {
 		if (replacement) {
 			await c.env.FILES.delete(prior.image_key).catch(() => undefined);
 			scheduleDiscord(c, { id: crypto.randomUUID(), kind: "work", title, workId: id, fontId: font || undefined });
+		}
+		return c.json({ id });
+	});
+
+	app.delete("/api/works/:id", async c => {
+		const user = await getUser(c);
+		if (!user) return c.json({ message: authRequired }, 401);
+
+		const id = c.req.param("id");
+		const key = await c.env.DB.prepare("DELETE FROM community_works WHERE id = ? AND owner_id = ? RETURNING image_key").bind(id, user.id).first<string>("image_key");
+		if (!key) return c.json({ message: missingWork }, 404);
+
+		try {
+			await deleteWorkImage(c.env, id, key);
+		} catch {
+			console.error("Community image cleanup will be retried");
 		}
 		return c.json({ id });
 	});

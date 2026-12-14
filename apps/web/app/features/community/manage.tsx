@@ -18,8 +18,47 @@ const reviewText = {
 
 export function MyWorks() {
 	const { works, loading, error } = useMyWorks();
+	const client = useQueryClient();
 	const [activeId, setActive] = useState("");
+	const [confirming, setConfirming] = useState(false);
+	const [deleting, setDeleting] = useState(false);
+	const [deleteError, setDeleteError] = useState("");
 	const active = works.find(work => work.id === activeId);
+
+	function close() {
+		setActive("");
+		setConfirming(false);
+		setDeleteError("");
+	}
+
+	async function remove(id: string) {
+		setDeleting(true);
+		setDeleteError("");
+		try {
+			if (productionSite) await communityFetch<{ id: string }>("/api/works/" + encodeURIComponent(id), { method: "DELETE" });
+			const { bookmarks, comments, posts, save } = useDemo.getState();
+			const remaining = bookmarks.filter(bookmark => bookmark !== id);
+			if (productionSite) {
+				save({ bookmarks: remaining });
+				for (const key of ["works", "mine"]) {
+					client.setQueriesData<{ works: Work[] }>({ queryKey: ["community", key] }, prior => prior && { works: prior.works.filter(work => work.id !== id) });
+				}
+				client.removeQueries({ queryKey: ["community", "detail", id] });
+				client.removeQueries({ queryKey: ["community", "comments", "work", id] });
+				void client.invalidateQueries({ queryKey: ["community"] });
+			} else {
+				const nextComments = { ...comments };
+				delete nextComments[id];
+				save({ bookmarks: remaining, comments: nextComments, posts: posts.filter(post => post.id !== id) });
+			}
+			close();
+			notify("作品已刪除");
+		} catch (cause) {
+			setDeleteError(cause instanceof Error ? cause.message : "無法刪除作品，請稍後再試。");
+		} finally {
+			setDeleting(false);
+		}
+	}
 	return (
 		<>
 			<Head title="我的作品">
@@ -56,7 +95,12 @@ export function MyWorks() {
 				))}
 			</div>
 			{active && (
-				<Dialog label={active.title} close={() => setActive("")}>
+				<Dialog
+					label={active.title}
+					close={() => {
+						if (!deleting) close();
+					}}
+				>
 					<div className="stack">
 						<h2>{active.title}</h2>
 						<p className="whitespace-pre-wrap">{active.note}</p>
@@ -67,10 +111,40 @@ export function MyWorks() {
 								<figcaption>{font(active.font)?.name || "待辨識"}</figcaption>
 							</figure>
 						)}
-						{active.review !== "hidden" && <Go to={"/explore/" + active.id}>查看公開作品 ↗</Go>}
-						<Go className="pill" to={"/explore/submit?edit=" + active.id}>
-							編輯作品
-						</Go>
+						{confirming ? (
+							<div className="stack">
+								<p>確定刪除這件作品？圖片、留言和收藏紀錄會一併移除，刪除後無法復原。</p>
+								{deleteError && <p role="alert">{deleteError}</p>}
+								<div className="line">
+									<button
+										className="pill"
+										type="button"
+										disabled={deleting}
+										onClick={() => {
+											setConfirming(false);
+											setDeleteError("");
+										}}
+									>
+										取消
+									</button>
+									<button className="pill danger" type="button" disabled={deleting} onClick={() => void remove(active.id)}>
+										{deleting ? "刪除中…" : "確定刪除"}
+									</button>
+								</div>
+							</div>
+						) : (
+							<>
+								{active.review !== "hidden" && <Go to={"/explore/" + active.id}>查看公開作品 ↗</Go>}
+								<div className="line">
+									<Go className="pill" to={"/explore/submit?edit=" + active.id}>
+										編輯作品
+									</Go>
+									<button className="pill danger" type="button" onClick={() => setConfirming(true)}>
+										刪除作品
+									</button>
+								</div>
+							</>
+						)}
 					</div>
 				</Dialog>
 			)}
