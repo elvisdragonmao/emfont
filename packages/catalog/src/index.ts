@@ -23,7 +23,8 @@ export const fonts = [
 	face("ChenYuLuoYanMono", "辰宇落雁等寬", "手寫", "劉韋辰、王令裕", "chenyu", "Chenyu-otf/chenyuluoyan_thin", "將手寫的線條排進規整的格子，讓每一行的節奏一致。", 100, 100),
 	face("IBMPlexSansJP", "IBM Plex Sans JP", "黑體", "IBM", "ibm", "IBM/plex", "在日文假名、漢字與拉丁字母之間，觀察字面的疏密。"),
 	face("FusionPixelFont12pxMono", "縫合像素等寬", "像素", "TakWolf", "fusion", "TakWolf/fusion-pixel-font", "用等寬點陣讓中日韓文字在小尺寸顯示器上排得整齊。"),
-	face("GenRyuMinTW", "源流明體", "明體", "But Ko", "but-ko", "ButTaiwan/genryu-font", "稍窄的字面配上明體的細橫畫，適合排成緊湊而清晰的直行。")
+	face("GenRyuMinTW", "源流明體", "明體", "But Ko", "but-ko", "ButTaiwan/genryu-font", "稍窄的字面配上明體的細橫畫，適合排成緊湊而清晰的直行。"),
+	face("GenYoGothicTW", "源樣黑體", "黑體", "But Ko", "but-ko", "ButTaiwan/genyog-font", "沿用思源黑體的骨架，將筆畫調整成台灣印刷品裡常見的字形。")
 ];
 export type Font = (typeof fonts)[number];
 export const font = (id?: string | null) => fonts.find(f => f.id === id);

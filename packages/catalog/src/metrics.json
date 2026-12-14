@@ -14,5 +14,6 @@
 	"GenYoMinTW": { "count": 35349, "size": 9730880, "version": "2.100", "serviceWeights": [400] },
 	"GenRyuMinTW": { "count": 35349, "size": 7838632, "version": "2.100", "serviceWeights": [400] },
 	"IBMPlexSansJP": { "count": 8316, "size": 1096984, "version": "1.001", "serviceWeights": [400] },
-	"BoutiqueBitmap7x7": { "count": 15369, "size": 272332, "version": "1.700", "serviceWeights": [400] }
+	"BoutiqueBitmap7x7": { "count": 15369, "size": 272332, "version": "1.700", "serviceWeights": [400] },
+	"GenYoGothicTW": { "count": 35382, "size": 7065824, "version": "2.100", "serviceWeights": [400] }
 }

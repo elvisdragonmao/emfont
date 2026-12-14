@@ -6,7 +6,7 @@ import "./base.css";
 import { titles } from "./features/guide/content";
 import { Footer, Header, Overlays } from "./features/navigation";
 import Missing from "./features/not-found";
-import { openPanel, trial } from "./features/state";
+import { defaultComparison, openPanel, trial } from "./features/state";
 import "./fonts.css";
 export function Layout({ children }: { children: ReactNode }) {
 	const { pathname: path } = useLocation(),
@@ -77,6 +77,7 @@ export default function Root() {
 				.filter(id => font(id));
 		if (q.has("text")) trial.setState({ text: q.get("text")!.slice(0, 1000) });
 		if (ids) trial.setState({ compare: [...new Set(ids)] });
+		else if (loc.pathname === "/tools/compare" && !trial.getState().compare.length) trial.setState({ compare: defaultComparison });
 	}, [loc.key]);
 	return (
 		<QueryClientProvider client={client}>

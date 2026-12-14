@@ -14,5 +14,6 @@
 	"BoutiqueBitmap7x7": ["繁中", "簡中", "日文", "西文"],
 	"GenSenRoundedTW": ["繁中", "簡中", "日文", "西文"],
 	"ChenYuLuoYan": ["繁中", "西文"],
-	"FusionPixelFont12pxMono": ["繁中", "簡中", "日文", "韓文", "西文"]
+	"FusionPixelFont12pxMono": ["繁中", "簡中", "日文", "韓文", "西文"],
+	"GenYoGothicTW": ["繁中", "簡中", "日文", "西文"]
 }

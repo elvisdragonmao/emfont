@@ -2,7 +2,7 @@ import { family, font, type Font } from "@emfont/catalog";
 import { Go, Head } from "@emfont/ui";
 import { useViewParams } from "../useViewParams";
 const groups = [
-	["思源黑體", "NotoSansTC", "ChironHeiHK", "ChironGoRoundTC", "GenSenRoundedTW"],
+	["思源黑體", "NotoSansTC", "ChironHeiHK", "ChironGoRoundTC", "GenSenRoundedTW", "GenYoGothicTW"],
 	["思源宋體", "NotoSerifTC", "ChironSungHK", "GenYoMinTW", "GenRyuMinTW"],
 	["Klee One", "Iansui", "LXGWWenKaiTC"],
 	["Kosugi Maru", "jfOpenHuninn"],

@@ -155,6 +155,18 @@
 	src: url(/type/GenYoMinTW.woff2) format("woff2");
 }
 @font-face {
+	font-family: GenYoGothicTW_sample;
+	font-weight: 400;
+	font-display: swap;
+	src: url(/type/GenYoGothicTW-small.woff2) format("woff2");
+}
+@font-face {
+	font-family: GenYoGothicTW;
+	font-weight: 400;
+	font-display: swap;
+	src: url(/type/GenYoGothicTW.woff2) format("woff2");
+}
+@font-face {
 	font-family: GenRyuMinTW_sample;
 	font-weight: 400;
 	font-display: swap;

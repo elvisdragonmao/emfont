@@ -2,7 +2,7 @@
 
 讓好字型，走進更多人的故事。
 
-[預覽首頁](https://emfont-prototype.elvismao.workers.dev/) · [探索字型](https://emfont-prototype.elvismao.workers.dev/fonts) · [兩套字的比較](https://emfont-prototype.elvismao.workers.dev/tools/compare?ids=Iansui,NotoSerifTC) · [文件](https://emfont-prototype.elvismao.workers.dev/docs) · [規格](SPEC.md)
+[預覽首頁](https://emfont-prototype.elvismao.workers.dev/) · [探索字型](https://emfont-prototype.elvismao.workers.dev/fonts) · [兩套字的比較](https://emfont-prototype.elvismao.workers.dev/tools/compare?ids=NotoSansTC,GenYoGothicTW) · [文件](https://emfont-prototype.elvismao.workers.dev/docs) · [規格](SPEC.md)
 
 預覽站獨立部署，設定為不收錄。首頁使用 Three.js，沒有 WebGL 時顯示同一組鏡頭的靜幀。咖啡館與作品是虛構案例。
 
@@ -59,7 +59,7 @@ pnpm --filter @emfont/api preview
 
 ### 字型與樣張
 
-- 目前包含 16 套字型的本機展示檔。為方便測試長列表，目錄重複顯示十輪。字型檔的授權與來源見各字型詳情及 `apps/web/public/type/*-OFL.txt`。程式授權見 LICENSE。
+- 目前包含 17 套字型的本機展示檔。為方便測試長列表，目錄重複顯示十輪。字型檔的授權與來源見各字型詳情及 `apps/web/public/type/*-OFL.txt`。程式授權見 LICENSE。
 - 預設樣張先使用小型子集，其他試排字元可觸發對應完整展示檔下載。缺字依這批 WOFF2 的 Unicode cmap 檢查，沒有判斷組字、連字或變體序列。CSS 選單只列出展示字檔與現有服務共同提供的字重，複製的樣式連至既有 font.emtech.cc。
 - apps/web/app/features/fonts/dates.json 記錄各個 WOFF2 字檔的 head.modified 日期。首頁的 30 MB 與 0.27 MB 是敘事示意。
 

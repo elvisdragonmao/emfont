@@ -3,7 +3,7 @@ import { CopyButton, Go } from "@emfont/ui";
 import { MagnifyingGlass, X } from "@phosphor-icons/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Sample, Share, Weight } from "../fonts/common";
-import { compare, trial } from "../state";
+import { compare, defaultComparison, trial } from "../state";
 
 function Picker({ ids }: { ids: string[] }) {
 	const [query, search] = useState(""),
@@ -106,8 +106,8 @@ function Overlay({ layers, text }: { layers: { f: Font; weight: number; color: s
 				</span>
 			))}
 			{!layers.length && (
-				<button className="pill" onClick={() => trial.setState({ compare: ["Iansui", "NotoSerifTC", "NotoSansTC"] })}>
-					比較芫荽、思源宋體與思源黑體
+				<button className="pill" onClick={() => trial.setState({ compare: defaultComparison })}>
+					比較思源黑體與源樣黑體
 				</button>
 			)}
 		</div>
