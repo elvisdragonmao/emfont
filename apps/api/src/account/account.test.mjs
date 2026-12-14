@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import assert from "node:assert/strict";
+import { generateKeyPairSync, verify } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { DatabaseSync } from "node:sqlite";
@@ -8,16 +9,17 @@ import { test } from "node:test";
 // Node's type stripping requires explicit extensions for the Worker's TS imports.
 const hook = registerHooks({
 	resolve(specifier, context, next) {
-		return next(specifier.startsWith("./") && context.parentURL?.startsWith(new URL(".", import.meta.url).href) && !specifier.endsWith(".ts") ? specifier + ".ts" : specifier, context);
+		return next(specifier.startsWith(".") && context.parentURL?.startsWith(new URL("../", import.meta.url).href) && !specifier.endsWith(".ts") ? specifier + ".ts" : specifier, context);
 	}
 });
 const { registerAccount } = await import("./index.ts");
+const { resolveRepository } = await import("../github/client.ts");
 hook.deregister();
 test("account creation, profile, sharing, GitHub binding and logout with local provider doubles", async t => {
 	const app = new Hono();
 	registerAccount(app);
 	const sqlite = new DatabaseSync(":memory:");
-	for (const migration of ["0002_accounts", "0003_community", "0004_admin", "0005_submission", "0006_passkeys", "0007_submission_revision", "0008_session_devices"])
+	for (const migration of ["0002_accounts", "0003_community", "0004_admin", "0005_submission", "0006_passkeys", "0007_submission_revision", "0008_session_devices", "0010_github_installations"])
 		sqlite.exec(readFileSync(new URL("../../../../packages/db/migrations/" + migration + ".sql", import.meta.url), "utf8"));
 	const DB = {
 		prepare(sql) {
@@ -49,7 +51,7 @@ test("account creation, profile, sharing, GitHub binding and logout with local p
 	const jar = new Map();
 	async function request(path = "", method = "GET", body, status = 200) {
 		const headers = { "content-type": "application/json", "user-agent": "Mozilla/5.0 (Macintosh; testUA) Firefox/150.0", cookie: Array.from(jar.values()).join("; ") };
-		const r = await app.request(env.SITE_URL + "/api/account" + path, { headers, method, body: body ? JSON.stringify(body) : undefined }, env);
+		const r = await app.request(env.SITE_URL + (path.startsWith("/api/") ? "" : "/api/account") + path, { headers, method, body: body ? JSON.stringify(body) : undefined }, env);
 		for (const data of r.headers.getSetCookie()) {
 			const cookie = data.split(";")[0];
 			jar.set(cookie.split("=")[0], cookie);
@@ -69,7 +71,17 @@ test("account creation, profile, sharing, GitHub binding and logout with local p
 	await request("/export", "GET", undefined, 401);
 	await request("/sessions", "GET", undefined, 401);
 	const email = "example@example.test";
-	Object.assign(env, { MAILTRAP_API_TOKEN: "test", MAILTRAP_FROM_EMAIL: "login@example.test", GITHUB_CLIENT_ID: "test", GITHUB_CLIENT_SECRET: "test" });
+	const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+	Object.assign(env, {
+		MAILTRAP_API_TOKEN: "test",
+		MAILTRAP_FROM_EMAIL: "login@example.test",
+		GITHUB_APP_ID: "314",
+		GITHUB_APP_CLIENT_ID: "local-app",
+		GITHUB_APP_CLIENT_SECRET: "test",
+		GITHUB_APP_PRIVATE_KEY: privateKey.export({ format: "pem", type: "pkcs8" })
+	});
+	const installation = { id: 70, app_id: 314, suspended_at: null, account: { id: 140, login: "test", type: "User" } };
+	const repo = { id: 1234, name: "font", full_name: "test/font", owner: { id: 140 }, private: false, html_url: "https://github.com/test/font" };
 	let code;
 	t.mock.method(globalThis, "fetch", async (url, options) => {
 		if (url.startsWith("https://send.api.mailtrap.io/")) {
@@ -78,6 +90,26 @@ test("account creation, profile, sharing, GitHub binding and logout with local p
 		}
 		if (url === "https://github.com/login/oauth/access_token") return Response.json({ access_token: "local-stub" });
 		if (url === "https://api.github.com/user") return Response.json({ id: 140, login: "test" });
+		if (url.startsWith("https://api.github.com/")) {
+			const { pathname } = new URL(url);
+			if (options.headers.Authorization === "Bearer local-installation") {
+				if (pathname === "/installation/repositories") return Response.json({ total_count: 3, repositories: [repo, { ...repo, private: true }, { ...repo, owner: { id: 141 } }] });
+				if (pathname === "/repos/test/font") return Response.json(repo);
+			} else {
+				const [header, claims, signature] = options.headers.Authorization.slice(7).split(".");
+				assert.equal(verify("RSA-SHA256", Buffer.from(header + "." + claims), publicKey, Buffer.from(signature, "base64url")), true);
+				assert.equal(JSON.parse(Buffer.from(claims, "base64url")).iss, "local-app");
+				if (pathname === "/users/test/installation") return new Response(null, { status: 404 });
+				if (pathname === "/app") return Response.json({ slug: "emfont-test" });
+				if (pathname === "/app/installations/71") return Response.json({ ...installation, id: 71, account: { ...installation.account, id: 141 } });
+				if (pathname === "/app/installations/70" || pathname === "/repos/test/font/installation") return Response.json(installation);
+				if (pathname === "/app/installations/70/access_tokens") {
+					const scope = JSON.parse(options.body);
+					assert.deepEqual(scope, scope.repositories ? { repositories: ["font"], permissions: { contents: "read", metadata: "read" } } : { permissions: { metadata: "read" } });
+					return Response.json({ token: "local-installation" });
+				}
+			}
+		}
 		throw Error("unhandled provider");
 	});
 	await request("/code", "POST", { email });
@@ -103,10 +135,32 @@ test("account creation, profile, sharing, GitHub binding and logout with local p
 	await request("/list", "PUT", { list: "字型", shared: false });
 	await request("/list/" + list.shareId, "GET", null, 404);
 	const { url } = await request("/github", "POST");
-	const state = new URL(url).searchParams.get("state");
+	const params = new URL(url).searchParams;
+	assert.equal(params.get("client_id"), "local-app");
+	assert.equal(params.get("code_challenge_method"), "S256");
+	assert.equal(params.get("redirect_uri"), env.SITE_URL + "/api/account/github/callback");
+	const state = params.get("state");
 	assert.equal(await request("/github/callback?state=" + state + "&code=stub", "GET", null, 302), "/settings?github=linked#github");
 	assert.equal((await request()).user.githubLogin, "test");
+	assert.equal(await request("/github/callback?state=" + state + "&code=stub", "GET", null, 302), "/settings?github=failed#github");
+	assert.deepEqual(await request("/github/repos"), { installed: false, installUrl: "https://github.com/apps/emfont-test/installations/new", repositories: [] });
+	const setup = id => request("/api/github/setup?installation_id=" + id, "GET", null, 302);
+	assert.equal(await setup(71), "/dashboard/fonts/new?github=failed");
+	assert.equal(sqlite.prepare("SELECT count(*) AS n FROM github_installations").get().n, 0);
+	assert.equal(await setup(70), "/dashboard/fonts/new?github=installed");
+	assert.deepEqual(await request("/github/repos"), {
+		installed: true,
+		installUrl: "https://github.com/settings/installations/70",
+		repositories: [{ name: "font", fullName: "test/font", url: repo.html_url, tag: "" }]
+	});
+	const resolved = await resolveRepository(env, "140", "test/font");
+	assert.equal(resolved.id, 1234);
+	assert.equal(resolved.installationId, 70);
+	repo.private = true;
+	await assert.rejects(resolveRepository(env, "140", "test/font"), { status: 403 });
+	repo.private = false;
 	await request("/github", "DELETE");
+	await assert.rejects(resolveRepository(env, "140", "test/font"), { status: 403 });
 	assert.equal((await request()).user.githubId, null);
 
 	const options = await request("/passkeys/register/options", "POST");

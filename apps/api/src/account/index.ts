@@ -3,7 +3,7 @@ import { bodyLimit } from "hono/body-limit";
 import type { Bindings } from "../bindings";
 import { sendCode, verifyCode } from "./email";
 import { exportAccount } from "./export";
-import { beginGithub, finishGithub, repositories } from "./github";
+import { beginGithub, finishGithub, finishSetup, repositories } from "./github";
 import { registerPasskeys } from "./passkey";
 import { endSession, getUser, listSessions, providers, revokeSession, snapshot } from "./session";
 export { getUser, type User } from "./session";
@@ -24,6 +24,7 @@ export function registerAccount(app: Hono<{ Bindings: Bindings }>) {
 	app.post("/api/account/github", beginGithub);
 	app.get("/api/account/github/callback", finishGithub);
 	app.get("/api/account/github/repos", repositories);
+	app.get("/api/github/setup", finishSetup);
 	app.post("/api/account/logout", async c => {
 		await endSession(c);
 		return c.json({ user: null, providers: providers(c) });
@@ -32,7 +33,10 @@ export function registerAccount(app: Hono<{ Bindings: Bindings }>) {
 		const user = await getUser(c);
 		if (!user) return c.json({ message: "請先登入。" }, 401);
 
-		await c.env.DB.prepare("UPDATE accounts SET github_login=NULL,github_id=NULL WHERE id=?").bind(user.id).run();
+		await c.env.DB.batch([
+			c.env.DB.prepare("UPDATE github_installations SET active=0 WHERE github_id=?").bind(user.githubId),
+			c.env.DB.prepare("UPDATE accounts SET github_login=NULL,github_id=NULL WHERE id=?").bind(user.id)
+		]);
 		return snapshot(c);
 	});
 	app.patch("/api/account/profile", async c => {

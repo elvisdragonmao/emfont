@@ -104,7 +104,10 @@ export async function startSession(c: AccountContext, id: string) {
 	return true;
 }
 export function providers(c: AccountContext) {
-	return { email: Boolean(c.env.MAILTRAP_API_TOKEN && c.env.MAILTRAP_FROM_EMAIL), github: Boolean(c.env.GITHUB_CLIENT_ID && c.env.GITHUB_CLIENT_SECRET) };
+	return {
+		email: Boolean(c.env.MAILTRAP_API_TOKEN && c.env.MAILTRAP_FROM_EMAIL),
+		github: Boolean(c.env.GITHUB_APP_CLIENT_ID && c.env.GITHUB_APP_CLIENT_SECRET && c.env.GITHUB_APP_ID && c.env.GITHUB_APP_PRIVATE_KEY)
+	};
 }
 
 export async function snapshot(c: AccountContext) {
