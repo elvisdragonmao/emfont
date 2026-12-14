@@ -8,7 +8,7 @@ const tests = [
 	{ mode: "靜態載入", label: "CSS 分包", id: "Iansui", name: "芫荽", text: "山海之間", weight: 400 },
 	{ mode: "靜態載入", label: "指定字重", id: "NotoSansTC", name: "思源黑體", text: "城市日常", weight: 700 },
 	{ mode: "動態載入", label: "按需載入", id: "jfOpenHuninn", name: "粉圓", text: "一杯咖啡", weight: 400 },
-	{ mode: "動態載入", label: "指定文字切字", id: "NotoSerifTC", name: "思源宋體", text: "月光如水", weight: 400 }
+	{ mode: "動態載入", label: "指定文字切字", id: "NotoSerifTC", name: "思源宋體", text: "月光如水", weight: 400, subset: true }
 ];
 type Result = { state: "測試中" | "通過" | "失敗" | "逾時"; ms?: number; family?: string };
 async function measure(n: number, signal: AbortSignal, faces: FontFace[]) {
@@ -37,7 +37,7 @@ async function measure(n: number, signal: AbortSignal, faces: FontFace[]) {
 		const res = await fetch(host + "/g/" + id, {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ words: text + " ", min: n === 3, weight: String(weight), format: "woff2" }),
+			body: JSON.stringify({ words: text + " ", min: !!tests[n].subset, weight: String(weight), format: "woff2" }),
 			signal
 		});
 		if (!res.ok) throw Error();

@@ -530,3 +530,66 @@ html[data-theme="dark"] .walk #world {
 	filter: invert(1) hue-rotate(180deg) contrast(0.65) sepia(0.07);
 	opacity: 0.76;
 }
+html[data-theme="dark"] .walk .button.light {
+	background: #514f48;
+	color: var(--ink);
+}
+.architecture {
+	margin: 38px auto 0;
+	border-top: 1px solid var(--line);
+	padding-top: 22px;
+	scroll-margin-top: 20px;
+}
+.architecture summary {
+	display: flex;
+	align-items: center;
+	width: fit-content;
+	gap: 10px;
+	font-size: 15px;
+}
+.architecture summary::-webkit-details-marker {
+	display: none;
+}
+.architecture summary svg {
+	transition: transform 0.25s;
+}
+.architecture[open] summary svg {
+	transform: rotate(180deg);
+}
+.architecture .stack {
+	padding: 30px 0;
+	gap: 18px;
+}
+.architecture .line {
+	margin: 0;
+	gap: 8px;
+}
+.architecture .line .pill {
+	min-height: 34px;
+	padding: 6px 14px;
+}
+.architecture h2 {
+	font-size: clamp(23px, 3vw, 38px);
+}
+.architecture .diagram {
+	display: grid;
+	position: relative;
+	place-items: center;
+	padding: clamp(10px, 2vw, 28px);
+	background: #fffefa;
+	border-radius: 18px;
+}
+.walk + footer.wrap .architecture .diagram img {
+	width: 100%;
+	height: auto;
+	max-height: min(62svh, 760px);
+	object-fit: contain;
+	filter: none;
+}
+.diagram svg {
+	position: absolute;
+	right: 10px;
+	top: 10px;
+	color: #333;
+	font-size: 18px;
+}

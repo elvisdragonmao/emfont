@@ -34,6 +34,7 @@ for (const [path, title] of Object.entries({
 	assert.ok(html.includes("<title>" + title), path);
 	assert.ok(html.includes('rel="canonical"'), path);
 	assert.doesNotMatch(html, /靜態原型|本機示範|體驗帳號/);
+	if (path === "/") assert.ok(html.includes('id="architecture"'));
 	if (path === "/status") for (const label of ["CSS 分包", "指定字重", "按需載入", "指定文字切字"]) assert.ok(html.includes(label), label);
 	if (path === "/fonts") {
 		assert.ok((html.match(/<article/g) ?? []).length >= 100);
@@ -73,4 +74,8 @@ for (const id of ["island", "alley"]) {
 for (const path of ["/dashboard/fonts/island", "/fonts/no-such-family", "/tools/check", "/tools/size", "/no-such-page", "/api/no-such-route"]) await check(path, 404);
 assert.equal((await (await check("/api/health")).json()).mode, "prototype");
 assert.equal((await (await check("/api/ready")).json()).ready, true);
+
+const architecture = await (await check("/architecture.md")).text();
+assert.equal((architecture.match(/```mermaid/g) ?? []).length, 6);
+for (let i = 1; i <= 6; i++) assert.match((await check("/architecture/" + i + ".svg")).headers.get("content-type"), /^image\/svg/);
 console.log("Passed", count, "HTTP checks on", base.origin);

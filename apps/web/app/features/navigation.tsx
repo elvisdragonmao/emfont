@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { GithubStars, projectUrl } from "./github";
 import { guides, links, nav, titles, tools } from "./guide/content";
+import { Architecture } from "./home/architecture";
 import { notify, openPanel, panel, saveFont, trial } from "./state";
 const sections: Record<string, string[][]> = {
 	"/explore": [
@@ -321,6 +322,7 @@ function Theme() {
 	);
 }
 export function Footer() {
+	const { pathname } = useLocation();
 	return (
 		<footer className="wrap">
 			<div className="footerBrand">
@@ -330,6 +332,7 @@ export function Footer() {
 				<GithubStars />
 			</div>
 			<Directory items={footer} />
+			{pathname === "/" && <Architecture />}
 		</footer>
 	);
 }
