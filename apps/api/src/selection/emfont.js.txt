@@ -1,0 +1,155 @@
+function installEmfont(baseURL) {
+	const variantPattern = /^(?:emfont-|✏️)([A-Za-z0-9][A-Za-z0-9_-]*)$/u;
+	const ignore = "script,style,template,textarea,input";
+	const displayValues = new Set(["auto", "block", "swap", "fallback", "optional"]);
+
+	class Emfont {
+		fonts = Object.create(null);
+		faces = new Map();
+		styles = new Map();
+
+		constructor(config = {}) {
+			this.config = { autoApply: true, cache: true, fontDisplay: "swap", ...config };
+		}
+
+		setConfig(config = {}) {
+			this.config = { ...this.config, ...config };
+		}
+
+		async init(options = {}) {
+			this.setConfig(options);
+			const config = { ...this.config };
+			const root = config.root || document.documentElement;
+			const groups = new Map();
+
+			const add = (element, text) => {
+				if (!text) return;
+				let variant;
+				for (let parent = element; parent && !variant; parent = parent.parentElement) {
+					for (const label of parent.classList) {
+						variant = variantPattern.exec(label)?.[1];
+						if (variant) break;
+					}
+				}
+				if (!variant) return;
+				if (config.colorTest) {
+					element.style.color = "red";
+					return;
+				}
+				const style = getComputedStyle(element);
+				if (style.textTransform === "uppercase") text = text.toUpperCase();
+				if (style.textTransform === "lowercase") text = text.toLowerCase();
+				if (style.textTransform === "capitalize") text = text.replace(/\b\w/g, character => character.toUpperCase());
+				const withoutMin = variant.replace(/-min(?=-\d+$|$)/, "");
+				const explicit = /-(\d+)$/.exec(withoutMin)?.[1];
+				const family = explicit ? withoutMin.slice(0, -explicit.length - 1) : withoutMin;
+				if (!family) return;
+				const useMin = !!config.forceMin || withoutMin !== variant;
+				const weight = this.weight(explicit || config.weight || style.fontWeight);
+				const declaredWeight = explicit || config.weight ? weight : null;
+				const name = explicit ? variant : variant + "-" + weight;
+				if (!groups.has(name)) groups.set(name, { name, variant, family, weight, declaredWeight, useMin, words: new Set([" "]) });
+				const group = groups.get(name);
+				for (const character of text) group.words.add(character);
+			};
+
+			if (root.nodeType === Node.ELEMENT_NODE && root.matches("input,textarea")) {
+				this.addInput(root, add);
+			} else {
+				const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, node => {
+					if (node.nodeType === Node.TEXT_NODE) return NodeFilter.FILTER_ACCEPT;
+					if (node.matches("input,textarea")) return NodeFilter.FILTER_ACCEPT;
+					return node.matches(ignore) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP;
+				});
+				for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+					if (node.nodeType === Node.TEXT_NODE) {
+						if (node.parentElement && !node.parentElement.matches(ignore)) add(node.parentElement, node.nodeValue);
+					} else this.addInput(node, add);
+				}
+			}
+			const results = await Promise.all([...groups.values()].map(group => this.load(group, config)));
+			if (config.log) for (const result of results) console.log("emfont", result);
+			return results;
+		}
+
+		addInput(input, add) {
+			if (input.type !== "hidden" && input.type !== "password") add(input, [input.placeholder, input.value].filter(Boolean).join(" "));
+		}
+
+		weight(value) {
+			if (value === "bold") return "700";
+			const weight = Number(value);
+			return Number.isFinite(weight) && weight >= 1 && weight <= 1000 ? String(weight) : "400";
+		}
+
+		async load({ name, variant, family, weight, declaredWeight, useMin, words }, config) {
+			const loaded = new Set(this.fonts[name] || "");
+			const pending = [...words].filter(character => !config.cache || !loaded.has(character)).sort();
+			if (!pending.length) {
+				if (config.autoApply) this.apply(variant, family, declaredWeight, config);
+				return { name, status: "skipped", reason: "Already loaded" };
+			}
+			try {
+				const reply = await fetch(baseURL + "/g/" + encodeURIComponent(family), {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ words: pending.join(""), min: useMin, weight, format: config.format || "woff2" })
+				});
+				const data = await reply.json();
+				if (!reply.ok || data.status !== "success") throw new Error(data.message || "Font request failed");
+				const packs = data.packs || data.location.map(url => ({ url }));
+				const display = displayValues.has(config.fontDisplay) ? config.fontDisplay : "swap";
+				await Promise.all(packs.map(pack => this.loadFace(data.name, weight, display, pack)));
+				if (config.autoApply) this.apply(variant, data.name, declaredWeight, config);
+				this.fonts[name] = [...new Set([...(this.fonts[name] || ""), ...pending])].join("");
+				return { name, status: "fulfilled" };
+			} catch (error) {
+				return { name, status: "rejected", reason: error.message };
+			}
+		}
+
+		loadFace(family, weight, display, pack) {
+			const key = JSON.stringify([family, weight, display, pack.url, pack.unicodeRange]);
+			if (!this.faces.has(key)) {
+				const face = new FontFace(family, "url(" + JSON.stringify(pack.url) + ') format("woff2")', { weight, display, unicodeRange: pack.unicodeRange });
+				this.faces.set(
+					key,
+					face
+						.load()
+						.then(font => document.fonts.add(font))
+						.catch(error => {
+							this.faces.delete(key);
+							throw error;
+						})
+				);
+			}
+			return this.faces.get(key);
+		}
+
+		apply(variant, family, weight, config) {
+			const container = config.applyAt || document.head;
+			const important = config.important ? " !important" : "";
+			const fallbacks = config.tofu ? ",'Tofu',sans-serif" : ",sans-serif";
+			if (!this.styles.has(container)) {
+				const element = document.createElement("style");
+				element.className = "emfontStyles";
+				container.appendChild(element);
+				this.styles.set(container, { element, rules: new Map() });
+			}
+			const { element, rules } = this.styles.get(container);
+			const selector = "." + CSS.escape("emfont-" + variant) + ",." + CSS.escape("✏️" + variant);
+			const weightRule = weight ? "font-weight:" + weight + important + ";" : "";
+			const rule = selector + "{font-family:'" + family + "'" + fallbacks + important + ";" + weightRule + "}";
+			if (rules.get(variant) !== rule) {
+				rules.set(variant, rule);
+				element.textContent = [...rules.values()].join("\n");
+			}
+		}
+	}
+
+	const emfont = new Emfont();
+	emfont.Emfont = Emfont;
+	if (typeof define === "function" && define.amd) define([], () => emfont);
+	else if (typeof module === "object" && module.exports) module.exports = emfont;
+	else globalThis.emfont = emfont;
+}
