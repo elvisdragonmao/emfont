@@ -3,6 +3,7 @@ import { Dialog, Go } from "@emfont/ui";
 import { ArrowUpRight, CaretDown, List, MagnifyingGlass, Moon, Sun, X } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { GithubStars, projectUrl } from "./github";
 import { guides, links, nav, titles, tools } from "./guide/content";
 import { notify, openPanel, panel, saveFont, trial } from "./state";
 const sections: Record<string, string[][]> = {
@@ -260,7 +261,7 @@ const footer: Groups = [
 			["關於 emfont", "/about"],
 			["聯絡", "/about#contact"],
 			["贊助 ↗", "https://www.buymeacoffee.com/elvismao"],
-			["GitHub ↗", "https://github.com/elvisdragonmao/emfont"],
+			["GitHub ↗", projectUrl],
 			["加入社群 ↗", "https://t.me/emfont"]
 		]
 	],
@@ -322,10 +323,11 @@ function Theme() {
 export function Footer() {
 	return (
 		<footer className="wrap">
-			<div className="spread">
+			<div className="footerBrand">
 				<Go to="/">
 					<img src="/cafe/logo.svg" width="128" alt="emfont" />
 				</Go>
+				<GithubStars />
 			</div>
 			<Directory items={footer} />
 		</footer>

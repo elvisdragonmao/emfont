@@ -1,6 +1,39 @@
 @import "tailwindcss";
 @source "../../../packages/ui/src";
 @import "../../../packages/ui/src/style.css";
+.footerBrand {
+	display: flex;
+	align-items: center;
+	gap: clamp(12px, 2vw, 28px);
+}
+.footerBrand img {
+	width: clamp(80px, 26vw, 128px);
+}
+.footerBrand .githubStars {
+	gap: 7px;
+	min-height: 36px;
+	padding: 7px 13px;
+	font-size: 13px;
+	font-weight: 500;
+}
+.githubStars span {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	border-left: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+	margin-left: 3px;
+	padding-left: 10px;
+	font-variant-numeric: tabular-nums;
+}
+.githubStars span svg {
+	font-size: 14px;
+}
+@media (max-width: 360px) {
+	.footerBrand .githubStars {
+		padding-inline: 9px;
+		font-size: 12px;
+	}
+}
 .docGrid {
 	display: grid;
 	grid-template-columns: 220px minmax(0, 760px) 180px;
