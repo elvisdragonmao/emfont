@@ -314,23 +314,6 @@
 	}
 }
 
-.cover .print {
-	aspect-ratio: 1.75 !important;
-}
-.cover .p-book span {
-	top: 26%;
-	font-size: 10cqw;
-}
-.cover .p-forest span {
-	left: 17%;
-	top: 50%;
-	bottom: auto;
-	font-size: 11cqw;
-}
-.cover .p-tea span {
-	top: 37%;
-	font-size: 8cqw;
-}
 .cover img {
 	height: 100%;
 	object-fit: cover;
@@ -402,8 +385,87 @@
 		display: none;
 	}
 }
-.updateRow .cover .print {
+
+.blogEmpty {
+	padding: 4rem 1rem;
+	text-align: center;
+	color: var(--sub);
+}
+.storyCard small,
+.updateRow small {
+	color: var(--sub);
+	font-size: 14px;
+}
+.storyCard h2 {
+	text-wrap: balance;
+	line-height: 1.4;
+}
+.storyCard p {
+	line-height: 1.85;
+}
+.stories .storyCard:only-child {
+	max-width: 1180px;
+}
+@media (min-width: 840px) {
+	.stories .storyCard:only-child {
+		display: grid;
+		grid-template-columns: 1.1fr 1fr;
+		align-items: stretch;
+	}
+	.storyCard:only-child .cover {
+		aspect-ratio: auto;
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.storyCard:only-child .cover img {
+		min-height: 100%;
+		object-fit: cover;
+	}
+	.storyCard:only-child > div + div {
+		justify-content: center;
+		padding: clamp(28px, 4vw, 62px);
+	}
+	.storyCard:only-child p {
+		flex: 0;
+	}
+}
+.reading .markProof {
+	max-width: 100%;
+}
+.markProof a {
+	display: block;
+	cursor: zoom-in;
+}
+.markProof img {
 	width: 100%;
-	height: 100%;
-	aspect-ratio: auto !important;
+	height: auto;
+}
+[data-theme="dark"] .markProof img,
+[data-theme="dark"] .storyCard .cover img {
+	filter: invert(1) brightness(0.88);
+}
+.reading .tableScroll :is(td, th):not(:first-child) {
+	text-align: right;
+}
+.reading .tableScroll :is(td, th):first-child {
+	white-space: normal;
+	min-width: 9em;
+}
+.reading li + li {
+	margin-top: 0.6em;
+}
+@media (max-width: 650px) {
+	.reading .tableScroll :is(td, th) {
+		padding: 10px 6px;
+		font-size: 13px;
+		white-space: normal;
+	}
+	.reading .tableScroll :is(td, th):first-child {
+		min-width: 5em;
+	}
+	.reading .tableScroll table {
+		overflow-wrap: normal;
+	}
+	.journal h1 {
+		font-size: clamp(32px, 8.5vw, 42px);
+	}
 }

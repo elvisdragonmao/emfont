@@ -16,6 +16,6 @@ export default {
 		"/about",
 		...tools.map(t => "/tools/" + t[0]),
 		...guides.map(t => "/docs/" + t[0]),
-		...stories.map(t => "/blog/" + t[0])
+		...stories.map(t => "/blog/" + t.slug)
 	]
 } satisfies Config;

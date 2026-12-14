@@ -551,6 +551,13 @@ main.wrap:has(.catalogue, .gallery-head) {
 	line-height: 1.8;
 	font-size: 13px;
 }
+.tagGuide summary {
+	cursor: pointer;
+	font-weight: 500;
+}
+.tagGuide p {
+	margin-top: 0.8em;
+}
 .faces article {
 	content-visibility: auto;
 	contain-intrinsic-block-size: auto 160px;

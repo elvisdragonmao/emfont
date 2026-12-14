@@ -1,20 +1,28 @@
 import { css, font, fonts } from "@emfont/catalog";
 import { CopyButton, Go, Head, Row } from "@emfont/ui";
-import { useLocation, useParams } from "react-router";
+import { useLoaderData, useLocation, useParams } from "react-router";
 import Missing from "../not-found";
 import { useViewParams } from "../useViewParams";
 import { Article, StoryIndex } from "./article";
 import { guides, privacySections, stories } from "./content";
 import { PageCopy } from "./copy";
+import { renderStory } from "./posts.server";
 import { Status } from "./status";
-export function loader({ params, request }: { params: { slug?: string }; request: Request }) {
-	if (params.slug && !(new URL(request.url).pathname.startsWith("/docs") ? guides : stories).some(e => e[0] === params.slug)) throw new Response(null, { status: 404 });
-	return null;
+export async function loader({ params, request }: { params: { slug?: string }; request: Request }) {
+	if (!params.slug) return null;
+	if (new URL(request.url).pathname.startsWith("/docs")) {
+		if (!guides.some(g => g[0] === params.slug)) throw new Response(null, { status: 404 });
+		return null;
+	}
+	const story = stories.find(s => s.slug === params.slug);
+	if (!story) throw new Response(null, { status: 404 });
+	return { story, html: await renderStory(story.slug) };
 }
 export function ErrorBoundary() {
 	return <Missing />;
 }
 export default function Guide() {
+	const post = useLoaderData<typeof loader>();
 	const { pathname } = useLocation(),
 		{ slug } = useParams(),
 		[q] = useViewParams(),
@@ -47,7 +55,8 @@ export default function Guide() {
 	if (pathname === "/status") return <Status />;
 	if (docs) return <Documentation slug={slug} f={f} w={w} />;
 	if (!slug) {
-		const category = q.get("category") === "選字筆記" ? "字裡行間" : q.get("category");
+		const filter = q.get("category");
+		const category = filter === "更新公告" ? filter : filter === "字裡行間" || filter === "選字筆記" ? "字裡行間" : null;
 		return (
 			<>
 				<Head title="部落格">
@@ -63,7 +72,7 @@ export default function Guide() {
 			</>
 		);
 	}
-	return <Article slug={slug} />;
+	return post ? <Article {...post} /> : <Missing />;
 }
 function Documentation({ slug, f, w }: { slug?: string; f: (typeof fonts)[number]; w: number }) {
 	const i = guides.findIndex(x => x[0] === slug);

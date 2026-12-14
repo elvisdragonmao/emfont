@@ -19,9 +19,8 @@ for (const [path, title] of Object.entries({
 	"/dashboard/favorites": "我的收藏",
 	"/dashboard/fonts/new": "新增字型",
 	"/designer": "設計師",
-	"/blog/typesetting": "把一頁書",
-	"/blog/tags": "黑體",
-	"/blog/first": "從一個",
+	"/blog": "部落格",
+	"/blog/font-subsetting": "切中文字型",
 	"/designer/but-ko": "But Ko",
 	"/tree": "字型關係樹",
 	"/explore": "設計作品",
@@ -53,7 +52,15 @@ for (const [path, title] of Object.entries({
 	if (path === "/tree") assert.match(html, /class="rootFace"[^>]*href="\/fonts\/NotoSansTC"/);
 	if (path === "/designer/but-ko") assert.ok(html.includes("字型作品") && html.includes("設計作品"));
 	if (path === "/docs/start") assert.ok(html.includes("複製頁面") && html.includes("在 GitHub 編輯"));
-	if (path === "/blog/typesetting") for (const tag of ["h1", "h2", "h3", "h4", "h5", "h6", "table", "blockquote", "figure", "details"]) assert.ok(html.includes("<" + tag), tag);
+	if (path === "/blog") {
+		assert.match(html, /href="\/blog\/font-subsetting"/);
+		assert.doesNotMatch(html, /href="\/blog\/(first|tags|typesetting)"/);
+	}
+	if (path === "/blog/font-subsetting") {
+		for (const tag of ["h1", "h2", "h3", "table", "blockquote", "figure"]) assert.ok(html.includes("<" + tag), tag);
+		assert.ok(html.includes("接下來的工作順序") && html.includes("HarfBuzz"));
+		assert.doesNotMatch(html, /href="\/blog\/font-subsetting"/);
+	}
 
 	assert.ok(html.includes('name="robots" content="noindex'), path);
 }
@@ -77,7 +84,8 @@ for (const id of ["island", "alley"]) {
 	const html = await (await check("/fonts/" + id)).text();
 	assert.ok(html.includes('class="bookPage"') && html.includes("試排文字") && html.includes("詳細資訊"));
 }
-for (const path of ["/dashboard/fonts/island", "/fonts/no-such-family", "/tools/check", "/tools/size", "/no-such-page", "/api/no-such-route"]) await check(path, 404);
+for (const path of ["/blog/first", "/blog/tags", "/blog/typesetting", "/dashboard/fonts/island", "/fonts/no-such-family", "/tools/check", "/tools/size", "/no-such-page", "/api/no-such-route"])
+	await check(path, 404);
 assert.equal((await (await check("/api/health")).json()).mode, "prototype");
 assert.equal((await (await check("/api/ready")).json()).ready, true);
 

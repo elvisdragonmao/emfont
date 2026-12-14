@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1050 600" width="1050" height="600" lang="zh-Hant">
+  <title>臺與灣之間的空白</title>
+  <rect width="1050" height="600" fill="#e8e5dc"/>
+  <g stroke="#afa99c" stroke-width="1.5" fill="none">
+    <path d="M0 155H1050M0 445H1050M90 0V600M380 0V600M670 0V600M960 0V600"/>
+    <path d="M0 300H1050M235 0V600M525 0V600M815 0V600M90 155L380 445M90 445L380 155M670 155L960 445M670 445L960 155" stroke-dasharray="6 9"/>
+  </g>
+  <rect x="380" y="155" width="290" height="290" fill="#faf9f4"/>
+  <g fill="#262521" font-family="Songti TC, Noto Serif TC, serif" font-weight="600" font-size="260" text-anchor="middle">
+    <text x="235" y="392">臺</text>
+    <text x="815" y="392">灣</text>
+  </g>
+  <path d="M455 343v26h140v-26" fill="none" stroke="#817c70" stroke-width="6"/>
+  <g font-family="Menlo, monospace" font-size="24" letter-spacing="1" fill="#5c584f">
+    <text x="114" y="118">U+81FA</text>
+    <text x="404" y="118">U+0020</text>
+    <text x="694" y="118">U+7063</text>
+  </g>
+  <g stroke="#4e4a41" stroke-width="2">
+    <path d="M380 138v34m-17-17h34M670 138v34m-17-17h34M380 428v34m-17-17h34M670 428v34m-17-17h34"/>
+  </g>
+</svg>

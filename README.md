@@ -8,7 +8,7 @@
 
 ## 服務架構與資料流
 
-[查看完整 Mermaid Markdown](apps/web/public/architecture.md) · [在預覽站切換六張圖](https://emfont-prototype.elvismao.workers.dev/#architecture)
+[靜態字型分包與發布規格](docs/font-packs.md) · [查看完整 Mermaid Markdown](apps/web/public/architecture.md) · [在預覽站切換六張圖](https://emfont-prototype.elvismao.workers.dev/#architecture)
 
 下圖為上線規劃。預覽站的 D1、R2 已供連線檢查，VM Runner、Mailtrap 和 GitHub 版本同步尚待串接。
 
@@ -230,7 +230,7 @@ pnpm --filter @emfont/api preview
 | packages/catalog | 字型、作者、案例、字重與原型狀態。與字檔一起更新                                                                             |
 | packages/db      | Drizzle D1 schema、SQL migrations、轉換任務型別                                                                              |
 
-首頁、目錄、工具、文章、更新公告和文件在建置時預先產生。字型和作者詳情等動態網址可直接請求 SSR，頁面載入後使用 CSR 與 View Transitions。文件沿用同網域的 `/docs`，公告在 `/blog/first`。不需要另一個內容框架或額外的網域。SSR 不讀取會員資料，不處理字型轉換。
+首頁、目錄、工具、文章、更新公告和文件在建置時預先產生。字型和作者詳情等動態網址可直接請求 SSR，頁面載入後使用 CSR 與 View Transitions。文件沿用同網域的 `/docs`，部落格文章寫在 `apps/web/app/features/guide/posts/<slug>.md`，在同層的 `content.ts` 登記標題、日期、分類、摘要與封面，建置時便會預先產生文章。只使用版本庫內已審閱的 Markdown，因為內文允許 HTML。首篇[字型分包研究筆記](apps/web/app/features/guide/posts/font-subsetting.md)也記錄了下一版的工作順序。不需要另一個內容框架或額外的網域。SSR 不讀取會員資料，不處理字型轉換。
 
 目前只有 `/api/health` 和 `/api/ready` 提供運行檢查。後者確認可讀取 D1 字型表與 R2 物件資訊。沒有公開寫入介面。前端內容來自靜態資料與本機狀態，跟正式 emfont 服務分開。
 

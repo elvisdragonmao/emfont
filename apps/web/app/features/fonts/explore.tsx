@@ -79,13 +79,12 @@ export default function Explore() {
 					))}
 				</fieldset>
 			))}
-			<div className="tagGuide">
-				不知道這些標籤什麼意思嗎？歡迎閱讀
-				<Go to="/blog/tags" className="underline">
-					說明部落格文章
-				</Go>
-				。
-			</div>
+			<details className="tagGuide">
+				<summary>怎麼看字型標籤？</summary>
+				<p>黑體、明體和圓體描述筆畫造形。看「永」的收筆，最容易分辨尖角與圓角。</p>
+				<p>等寬表示字元佔用固定寬度。調和字則將不同來源的字形配成一套字型。</p>
+				<p>寄物室裡的可變字型能沿著字重等軸線調整，彩色字體則能在一個字形裡呈現多種顏色。</p>
+			</details>
 		</div>
 	);
 	return (
