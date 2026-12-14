@@ -1,12 +1,12 @@
-import { css, family, font, fonts } from "@emfont/catalog";
+import { css, font, fonts } from "@emfont/catalog";
 import { CopyButton, Go, Head, Row } from "@emfont/ui";
-import { useState } from "react";
 import { useLocation, useParams } from "react-router";
 import Missing from "../not-found";
 import { useViewParams } from "../useViewParams";
 import { Article, StoryIndex } from "./article";
 import { guides, privacySections, stories } from "./content";
 import { PageCopy } from "./copy";
+import { Status } from "./status";
 export function loader({ params, request }: { params: { slug?: string }; request: Request }) {
 	if (params.slug && !(new URL(request.url).pathname.startsWith("/docs") ? guides : stories).some(e => e[0] === params.slug)) throw new Response(null, { status: 404 });
 	return null;
@@ -46,50 +46,24 @@ export default function Guide() {
 		);
 	if (pathname === "/status") return <Status />;
 	if (docs) return <Documentation slug={slug} f={f} w={w} />;
-	if (!slug)
+	if (!slug) {
+		const category = q.get("category") === "選字筆記" ? "字裡行間" : q.get("category");
 		return (
 			<>
 				<Head title="部落格">
 					<div className="line">
-						{["全部文章", "選字筆記", "更新公告"].map(c => (
-							<Go key={c} className={"pill " + ((q.get("category") || "全部文章") === c ? "ink" : "")} to={c === "全部文章" ? "/blog" : "/blog?category=" + c}>
+						{["全部文章", "字裡行間", "更新公告"].map(c => (
+							<Go key={c} className={"pill " + ((category || "全部文章") === c ? "ink" : "")} to={c === "全部文章" ? "/blog" : "/blog?category=" + c}>
 								{c}
 							</Go>
 						))}
 					</div>
 				</Head>
-				<StoryIndex category={q.get("category")} />
+				<StoryIndex category={category} />
 			</>
 		);
-	return <Article slug={slug} />;
-}
-function Status() {
-	const [state, set] = useState("未測試");
-	async function run() {
-		set("載入中…");
-		try {
-			const loaded = await document.fonts.load("400 32px Iansui_sample", "永");
-			set(loaded.length ? "芫荽樣張已成功載入" : "找不到樣張");
-		} catch {
-			set("載入失敗，請重試");
-		}
 	}
-	return (
-		<>
-			<Head title="服務狀態" />
-			<div className="chapter" id="selftest">
-				<h2>字型自我測試</h2>
-				<div className="stack">
-					<p style={{ fontFamily: family(fonts[0]), fontSize: 48 }}>永，字裡行間。</p>
-					<button onClick={run} className="pill ink">
-						開始測試
-					</button>
-					<div role="status">{state}</div>
-					<small>只檢查此瀏覽器能否載入字型樣張。</small>
-				</div>
-			</div>
-		</>
-	);
+	return <Article slug={slug} />;
 }
 function Documentation({ slug, f, w }: { slug?: string; f: (typeof fonts)[number]; w: number }) {
 	const i = guides.findIndex(x => x[0] === slug);

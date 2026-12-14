@@ -518,3 +518,15 @@ body:has(.walk) .homeTop {
 		font-size: 12px;
 	}
 }
+html[data-theme="dark"]:has(.walk) body {
+	color: var(--ink);
+	background: var(--paper);
+	--paper: #373631;
+	--ink: #ece8de;
+	--wash: #403f39;
+	--sub: #c9c5ba;
+}
+html[data-theme="dark"] .walk #world {
+	filter: invert(1) hue-rotate(180deg) contrast(0.65) sepia(0.07);
+	opacity: 0.76;
+}

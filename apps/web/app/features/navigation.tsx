@@ -16,7 +16,7 @@ const sections: Record<string, string[][]> = {
 	"/docs": guides.map(([key, name]) => [name, "/docs/" + key]),
 	"/blog": [
 		["全部文章", "/blog"],
-		["選字筆記", "/blog?category=選字筆記"],
+		["字裡行間", "/blog?category=字裡行間"],
 		["更新公告", "/blog?category=更新公告"]
 	]
 };

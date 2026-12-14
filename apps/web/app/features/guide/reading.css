@@ -338,3 +338,72 @@
 .cover {
 	grid-template-rows: minmax(0, 1fr);
 }
+.updates {
+	display: grid;
+	gap: 14px;
+	max-width: 1160px;
+}
+.updateRow {
+	display: grid;
+	align-items: center;
+	grid-template-columns: clamp(165px, 20vw, 250px) 1fr auto;
+	gap: clamp(20px, 3vw, 42px);
+	border-radius: 20px;
+	padding: 14px 3vw 14px 14px;
+	background: var(--surface);
+}
+.updateRow .cover {
+	aspect-ratio: 1.65;
+	border-radius: 12px;
+	overflow: hidden;
+	display: grid;
+	align-content: center;
+}
+.updateRow .cover > * {
+	transition: transform 0.5s var(--ease);
+}
+.updateRow:hover .cover > * {
+	transform: scale(1.04);
+}
+.updateRow:hover {
+	transform: translateY(-3px);
+	color: var(--ink);
+}
+.updateRow h2 {
+	font-size: clamp(22px, 2.2vw, 32px);
+	line-height: 1.35;
+}
+.updateRow p {
+	margin-top: 10px;
+	color: var(--sub);
+	max-width: 37em;
+}
+.updateRow span[aria-hidden] {
+	font-size: 24px;
+}
+@media (max-width: 650px) {
+	.updateRow {
+		grid-template-columns: 26% 1fr;
+		gap: 14px;
+		padding: 12px;
+	}
+	.updateRow .cover {
+		aspect-ratio: 0.83;
+	}
+	.updateRow h2 {
+		font-size: 18px;
+	}
+	.updateRow p {
+		font-size: 13px;
+		line-height: 1.55;
+		margin-top: 5px;
+	}
+	.updateRow > span {
+		display: none;
+	}
+}
+.updateRow .cover .print {
+	width: 100%;
+	height: 100%;
+	aspect-ratio: auto !important;
+}

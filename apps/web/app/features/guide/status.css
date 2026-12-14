@@ -1,0 +1,68 @@
+.serviceTests {
+	max-width: 1040px;
+	margin: auto;
+	padding-bottom: 2rem;
+}
+.serviceTests .heading {
+	margin: clamp(32px, 5vw, 74px) 0 40px;
+}
+.serviceTests section {
+	margin-bottom: 30px;
+}
+.serviceTests h2 {
+	font: 600 18px system-ui;
+	margin: 0 0 14px;
+}
+.testRow {
+	display: grid;
+	grid-template-columns: 1fr 1.4fr 1fr auto;
+	align-items: center;
+	gap: 16px;
+	padding: 20px clamp(16px, 2.4vw, 32px);
+	border-radius: 16px;
+	background: var(--surface);
+	margin-bottom: 8px;
+}
+.testRow strong {
+	font-size: 17px;
+	font-weight: 550;
+	display: block;
+}
+.testSample {
+	font-size: clamp(25px, 2.65vw, 38px);
+	letter-spacing: 0.04em;
+}
+.testOutcome {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	color: var(--sub);
+	font-variant-numeric: tabular-nums;
+}
+.testOutcome small {
+	white-space: nowrap;
+}
+@media (max-width: 700px) {
+	.testRow {
+		grid-template-columns: 1fr auto;
+		gap: 12px 8px;
+	}
+	.testSample,
+	.testRow button {
+		justify-self: end;
+	}
+	.testRow button {
+		padding: 5px 14px;
+		min-height: 36px;
+	}
+	.testOutcome {
+		font-size: 14px;
+	}
+	.serviceTests .heading h1 {
+		font-size: clamp(29px, 8vw, 40px);
+	}
+	.serviceTests .heading button {
+		font-size: 13px;
+		padding-inline: 12px;
+	}
+}

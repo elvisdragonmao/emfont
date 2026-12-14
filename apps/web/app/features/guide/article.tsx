@@ -3,12 +3,43 @@ import { Go } from "@emfont/ui";
 import { Print } from "../community/gallery";
 import { stories } from "./content";
 import "./reading.css";
-const covers: Record<string, string> = { typesetting: "isle", tags: "forest", punctuation: "letters", shop: "light", cafe: "menu", first: "grid", vertical: "oolong", album: "swing" };
+const covers: Record<string, string> = {
+	spacing: "press",
+	collection: "tide",
+	checks: "moon",
+	typesetting: "isle",
+	tags: "forest",
+	punctuation: "letters",
+	shop: "light",
+	cafe: "menu",
+	first: "grid",
+	vertical: "oolong",
+	album: "swing"
+};
 function Cover({ id }: { id: string }) {
 	const work = works.find(x => x.id === covers[id])!;
 	return <Print x={{ ...work, photo: undefined }} />;
 }
 export function StoryIndex({ category }: { category: string | null }) {
+	if (category === "更新公告")
+		return (
+			<div className="updates localChange">
+				{stories
+					.filter(s => s[2] === category)
+					.map(([id, title, , lead]) => (
+						<Go key={id} className="updateRow" to={"/blog/" + id}>
+							<div className="cover">
+								<Cover id={id} />
+							</div>
+							<div>
+								<h2>{title}</h2>
+								<p>{lead}</p>
+							</div>
+							<span aria-hidden>↗</span>
+						</Go>
+					))}
+			</div>
+		);
 	return (
 		<div className="stories localChange" key={category}>
 			{stories
@@ -35,7 +66,7 @@ export function Article({ slug }: { slug: string }) {
 	return (
 		<article className="journal">
 			<div className="spread">
-				<Go to="/blog">← 部落格</Go>
+				<Go to={sub === "更新公告" ? "/blog?category=更新公告" : "/blog"}>← {sub === "更新公告" ? "更新公告" : "部落格"}</Go>
 				<small>{sub}</small>
 			</div>
 			<h1>{title}</h1>
@@ -62,6 +93,11 @@ export function Article({ slug }: { slug: string }) {
 					</>
 				)}
 				<p>{end}</p>
+				{sub === "更新公告" && (
+					<Go className="pill w-fit" to={slug === "spacing" ? "/fonts/Iansui#try" : slug === "checks" ? "/status" : "/tools/compare"}>
+						{slug === "spacing" ? "試排文字" : slug === "checks" ? "開始測試" : "比較字型"} ↗
+					</Go>
+				)}
 			</div>
 			<div className="nextReads">
 				<h2>延伸閱讀</h2>
