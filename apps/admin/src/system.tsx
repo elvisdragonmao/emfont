@@ -1,25 +1,55 @@
-import { dispatchNotification, endpoint, reviewState, roles, useDemo, type Member } from "@emfont/catalog";
-import { Dropdown, Field, Go } from "@emfont/ui";
+import { Dropdown, Go } from "@emfont/ui";
 import { Cpu, Images, Queue, Users } from "@phosphor-icons/react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { api, useAccount, useDashboard } from "./api";
+
+type Member = { id: string; name: string; email: string; active: number; role: "admin" | "member" };
+const roles = [
+	{ value: "member", label: "會員" },
+	{ value: "admin", label: "管理員" }
+];
 
 export function Members() {
-	const { members, save, hash, member } = useDemo();
-	const [query, search] = useState(""),
-		[role, filter] = useState(""),
-		[status, setStatus] = useState("");
-	const result = members.filter(m => (!role || role === m.role) && m.name.toLowerCase().includes(query.trim().toLowerCase()));
-	function update(m: Member, data: Partial<Member>) {
-		save({ members: members.map(x => (x.id === m.id ? { ...x, ...data } : x)) });
-		setStatus(m.name + " 的設定已更新");
-	}
+	const cache = useQueryClient();
+	const { data: account } = useAccount();
+	const [query, search] = useState("");
+	const [role, filter] = useState("");
+	const [offset, setOffset] = useState(0);
+	const members = useQuery({
+		queryKey: ["members", query, role, offset],
+		queryFn: () => api<{ users: Member[]; more: boolean }>(`/api/admin/users?${new URLSearchParams({ q: query.trim(), role, offset: String(offset) })}`)
+	});
+	const update = useMutation({
+		mutationFn: ({ member, data }: { member: Member; data: { role?: string; active?: boolean } }) => api(`/api/admin/users/${encodeURIComponent(member.id)}`, data, "PATCH"),
+		onSuccess: () => cache.invalidateQueries({ queryKey: ["members"] })
+	});
+	const result = members.data?.users ?? [];
 	return (
 		<>
 			<div className="line toolbar">
-				<input type="search" value={query} aria-label="搜尋使用者" placeholder="搜尋使用者" onChange={e => search(e.target.value)} />
-				<Dropdown label="篩選角色" value={role} onChange={filter} options={[{ value: "", label: "所有角色" }, ...roles]} />
-				<small>{result.length} 位使用者</small>
+				<input
+					type="search"
+					value={query}
+					aria-label="搜尋使用者"
+					placeholder="搜尋名稱或電子郵件"
+					onChange={e => {
+						search(e.target.value);
+						setOffset(0);
+					}}
+				/>
+				<Dropdown
+					label="篩選角色"
+					value={role}
+					onChange={value => {
+						filter(value);
+						setOffset(0);
+					}}
+					options={[{ value: "", label: "所有角色" }, ...roles]}
+				/>
 			</div>
+			{members.error && <p role="alert">{members.error.message}</p>}
+			{members.isPending && <p role="status">正在載入使用者</p>}
 			<div className="tableWrap">
 				<table className="members">
 					<thead>
@@ -31,26 +61,29 @@ export function Members() {
 						</tr>
 					</thead>
 					<tbody>
-						{result.map(m => {
-							const self = !!member && m.id === (hash || "guest");
+						{result.map(member => {
+							const self = member.id === account?.user?.id;
 							return (
-								<tr key={m.id}>
+								<tr key={member.id}>
 									<td>
 										<div className="line">
-											<span className="avatar">{m.name[0]}</span>
-											{m.name}
-											{self && <small>我的帳號</small>}
+											<span className="avatar">{[...member.name][0]}</span>
+											<div>
+												{member.name}
+												{self && <small>　我的帳號</small>}
+												<small className="block">{member.email}</small>
+											</div>
 										</div>
 									</td>
 									<td>
-										<Dropdown label={m.name + "的角色"} value={m.role} disabled={self} onChange={role => update(m, { role: role as Member["role"] })} options={roles} />
+										<Dropdown label={`${member.name}的角色`} value={member.role} disabled={self || update.isPending} onChange={role => update.mutate({ member, data: { role } })} options={roles} />
 									</td>
 									<td>
-										<span className={"flag " + (m.active ? "on" : "")}>{m.active ? "使用中" : "已停用"}</span>
+										<span className={`flag ${member.active ? "on" : ""}`}>{member.active ? "使用中" : "已停用"}</span>
 									</td>
 									<td>
-										<button className="pill" disabled={self} onClick={() => update(m, { active: !m.active })}>
-											{m.active ? "停用" : "啟用"}
+										<button className="pill" disabled={self || update.isPending} onClick={() => update.mutate({ member, data: { active: !member.active } })}>
+											{member.active ? "停用" : "啟用"}
 										</button>
 									</td>
 								</tr>
@@ -58,42 +91,51 @@ export function Members() {
 						})}
 					</tbody>
 				</table>
-				{!result.length && <div className="blank">找不到使用者</div>}
+				{!members.isPending && !members.error && !result.length && <div className="blank">找不到使用者</div>}
 			</div>
-			<small role="status">{status}</small>
+			{(offset > 0 || members.data?.more) && (
+				<div className="line">
+					<button className="pill" disabled={offset === 0} onClick={() => setOffset(offset - 50)}>
+						上一頁
+					</button>
+					<button className="pill" disabled={!members.data?.more} onClick={() => setOffset(offset + 50)}>
+						下一頁
+					</button>
+				</div>
+			)}
+			{update.isSuccess && <small role="status">{update.variables.member.name} 的設定已更新</small>}
+			{update.error && <small role="alert">{update.error.message}</small>}
 		</>
 	);
 }
 
-const initial = [
-	{ task: "思源黑體 · 700", step: "WOFF2 分包", progress: 68 },
-	{ task: "源樣黑體 · 400", step: "建立字元索引", progress: 35 },
-	{ task: "昭源宋體 · 500", step: "驗證字檔", progress: 0 },
-	{ task: "芫荽 · 400", step: "產生樣張", progress: 100 }
-];
-function advance(jobs: typeof initial) {
-	const next = jobs.map(job => (job.progress ? { ...job, progress: Math.min(100, job.progress + 25) } : job));
-	let slots = 2 - next.filter(j => j.progress > 0 && j.progress < 100).length;
-	return next.map(job => {
-		if (job.progress || slots <= 0) return job;
-		slots--;
-		return { ...job, progress: 15 };
-	});
+const jobStates = { queued: "排隊中", working: "轉檔中", ready: "已完成", failed: "失敗" };
+const deliveryStates = { pending: "待送達", sent: "已送達", failed: "送達失敗" };
+function date(seconds: number) {
+	return new Date(seconds * 1000).toLocaleString("zh-TW");
 }
+
 export function System() {
-	const { members, posts, reports } = useDemo();
-	const [jobs, set] = useState(initial);
-	const busy = jobs.filter(j => j.progress > 0 && j.progress < 100).length;
-	const stats = [
-		{ title: "使用者", value: members.length, Icon: Users, to: "/users" },
-		{ title: "設計作品", value: posts.filter(p => p.type === "案例").length, Icon: Images, to: "/" },
-		{ title: "待審項目", value: posts.filter(p => reviewState(p) === "待審").length, Icon: Queue, to: "/" },
-		{ title: "缺字回報", value: reports.length, Icon: Cpu, to: "#reports" }
+	const cache = useQueryClient();
+	const dashboard = useDashboard();
+	const retry = useMutation({
+		mutationFn: (id: string) => api(`/api/admin/jobs/${encodeURIComponent(id)}/retry`, {}),
+		onSuccess: () => cache.invalidateQueries({ queryKey: ["dashboard"] })
+	});
+	if (dashboard.error) return <p role="alert">{dashboard.error.message}</p>;
+	if (!dashboard.data) return <p role="status">正在載入系統狀態</p>;
+	const { stats, jobs, runner, discord, reports } = dashboard.data;
+	const online = !!runner && Date.now() - runner.seenAt * 1000 < 90_000;
+	const metrics = [
+		{ title: "使用者", value: stats.users, Icon: Users, to: "/users" },
+		{ title: "設計作品", value: stats.works, Icon: Images, to: "/" },
+		{ title: "待審項目", value: stats.pending, Icon: Queue, to: "/" },
+		{ title: "缺字回報", value: stats.reports, Icon: Cpu, to: "#reports" }
 	];
 	return (
 		<>
 			<div className="metrics">
-				{stats.map(({ title, value, Icon, to }) => (
+				{metrics.map(({ title, value, Icon, to }) => (
 					<Go key={title} to={to} className="box">
 						<div className="spread">
 							<small>{title}</small>
@@ -107,117 +149,74 @@ export function System() {
 				<div className="spread">
 					<div>
 						<h2>轉檔 Runner</h2>
-						<small>vm-01　／　模擬資料</small>
+						<small>{runner ? `上次連線　${date(runner.seenAt)}` : "尚無連線紀錄"}</small>
 					</div>
-					<span className="flag on">運作中　{busy} / 2</span>
+					<span className={`flag ${online ? "on" : ""}`}>{online ? "已連線" : "離線"}</span>
 				</div>
 				<div className="jobs">
-					{jobs.map(j => (
-						<div key={j.task}>
-							<b>{j.task}</b>
-							<small>{j.step}</small>
-							<progress max="100" value={j.progress} aria-label={j.task} />
-							<span>{j.progress === 100 ? "已完成" : j.progress ? j.progress + "%" : "排隊中"}</span>
+					{jobs.map(job => (
+						<div key={job.id}>
+							<b>
+								{job.family} · {job.weight}
+							</b>
+							<small>
+								{job.version}
+								{job.attempts ? ` · 第 ${job.attempts} 次執行` : ""}
+							</small>
+							<span>
+								{jobStates[job.state]}
+								{job.state === "failed" && job.lastError && <small className="block">{job.lastError}</small>}
+							</span>
+							{job.state === "failed" && (
+								<button className="pill" disabled={retry.isPending} onClick={() => retry.mutate(job.id)}>
+									重試
+								</button>
+							)}
 						</div>
 					))}
 				</div>
-				<button className="pill self-start" onClick={() => set(busy ? advance(jobs) : initial)}>
-					{busy ? "模擬下一步" : "重新模擬"}
-				</button>
+				{!jobs.length && <small>尚無轉檔任務</small>}
+				{retry.error && <small role="alert">{retry.error.message}</small>}
 			</section>
-			<Webhook />
-			<section className="box" id="reports">
+			<section className="box stack" id="webhook">
+				<div className="spread">
+					<h2>Discord 通知</h2>
+					<span className={`flag ${discord.enabled ? "on" : ""}`}>{discord.enabled ? "已設定" : "未設定"}</span>
+				</div>
+				<div className="jobs">
+					{discord.deliveries.map(delivery => (
+						<div key={delivery.id}>
+							<b>{delivery.kind === "work" ? "作品審查" : "系統錯誤"}</b>
+							<time>{date(delivery.updated_at)}</time>
+							<span>{deliveryStates[delivery.state]}</span>
+							<small>
+								{delivery.attempts ? `${delivery.attempts} 次` : ""}
+								{delivery.last_result ? ` · ${delivery.last_result}` : ""}
+							</small>
+						</div>
+					))}
+				</div>
+				{!discord.deliveries.length && <small>尚無送達紀錄</small>}
+			</section>
+			<section className="box stack" id="reports">
 				<h2>缺字回報</h2>
-				{reports.length ? reports.map(r => <p key={r}>{r}</p>) : <small>尚無回報</small>}
+				{reports.length ? (
+					<div className="jobs">
+						{reports.map(report => (
+							<div key={`${report.family}:${report.character}`}>
+								<b>{report.family}</b>
+								<span>
+									{report.character} · U+{report.character.codePointAt(0)?.toString(16).toUpperCase()}
+								</span>
+								<time>{date(report.latest)}</time>
+								<small>{report.count} 次</small>
+							</div>
+						))}
+					</div>
+				) : (
+					<small>尚無回報</small>
+				)}
 			</section>
 		</>
-	);
-}
-function Webhook() {
-	const { webhook, save, deliveries } = useDemo();
-	const [value, change] = useState(""),
-		[status, report] = useState(""),
-		[busy, wait] = useState(false);
-	return (
-		<section className="box stack" id="webhook">
-			<div className="spread">
-				<h2>新作品審核 Webhook</h2>
-				<span className={"flag " + (webhook ? "on" : "")}>{webhook ? "已啟用" : "未設定"}</span>
-			</div>
-			<form
-				className="stack"
-				onSubmit={e => {
-					e.preventDefault();
-					const url = endpoint(value.trim());
-					if (!url) return report("請貼上 Discord 頻道的 Webhook 網址。");
-					save({ webhook: url, deliveries: [] });
-					change("");
-					report("已儲存並啟用");
-				}}
-			>
-				<Field label="Discord Webhook 網址">
-					<input
-						type="password"
-						autoComplete="off"
-						placeholder={webhook ? "已設定，貼上新網址即可更換" : "https://discord.com/api/webhooks/…"}
-						value={value}
-						required
-						onChange={e => {
-							change(e.target.value);
-							report("");
-						}}
-					/>
-				</Field>
-				<small>新作品發佈、更換作品圖片或發生系統錯誤時，會通知同一個 Discord 頻道。網址只儲存在這個瀏覽器，請使用測試頻道。</small>
-				<div className="line">
-					<button className="pill ink" disabled={!value.trim() || value === webhook || busy}>
-						儲存並啟用
-					</button>
-					{webhook && (
-						<>
-							<button
-								type="button"
-								className="pill"
-								disabled={busy || !!value.trim()}
-								onClick={async () => {
-									wait(true);
-									report("");
-									try {
-										report((await dispatchNotification({ kind: "test" })) ?? "");
-									} finally {
-										wait(false);
-									}
-								}}
-							>
-								{busy ? "傳送中…" : "傳送測試"}
-							</button>
-							<button
-								type="button"
-								disabled={busy}
-								onClick={() => {
-									save({ webhook: "", deliveries: [] });
-									change("");
-									report("已停用並移除網址");
-								}}
-							>
-								停用
-							</button>
-						</>
-					)}
-					<small role="status">{status}</small>
-				</div>
-			</form>
-			{!!deliveries.length && (
-				<div className="jobs">
-					{deliveries.map((d, i) => (
-						<div key={i}>
-							<span>{d.kind}</span>
-							<time>{new Date(d.time).toLocaleString("zh-TW")}</time>
-							<small>{d.result}</small>
-						</div>
-					))}
-				</div>
-			)}
-		</section>
 	);
 }
