@@ -8,7 +8,7 @@ const plan = readFileSync(new URL("../generated/zh-Hant.bin", import.meta.url));
 const packId = createPackLookup(plan);
 
 test("the committed plan has one sorted little-endian record per scalar", () => {
-	assert.equal(PACK_PLAN_VERSION, "zh-Hant-v1");
+	assert.equal(PACK_PLAN_VERSION, "zh-Hant-v2");
 	assert.equal(createHash("sha256").update(plan).digest("hex"), PACK_PLAN_HASH);
 	assert.ok(plan.byteLength > 0);
 	let previous = -1;
@@ -36,6 +36,11 @@ test("Google CSS groups retain snapshot order and the first group owns overlaps"
 	assert.equal(packId(0x4e00), 105);
 	assert.equal(packId(0x2212), 80);
 	assert.equal(packId(0xfffd), 90);
+});
+
+test("the 臺灣 positioning pair shares the pack of 臺", () => {
+	assert.equal(packId(0x81fa), 101);
+	assert.equal(packId(0x7063), 101);
 });
 
 test("unmapped scalars use stable blocks across supplementary planes and private use", () => {

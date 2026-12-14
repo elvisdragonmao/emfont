@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
-import { coreRanges, cssGroupCount, cssHash, version } from "../plans/zh-Hant/v1/plan.ts";
+import { coreRanges, cssGroupCount, cssHash, samePackPairs, version } from "../plans/zh-Hant/v2/plan.ts";
 import { isUnicodeScalar, PACK_ID_BITS, PACK_ID_LIMIT } from "../src/lookup.ts";
 
 function sha256(bytes: Buffer): string {
@@ -31,6 +31,12 @@ for (const [index, [, ranges]] of groups.entries()) {
 			if (!packs.has(codePoint)) packs.set(codePoint, packId);
 		}
 	}
+}
+
+for (const [base, related] of samePackPairs) {
+	const id = packs.get(base);
+	if (!id || !packs.has(related)) throw new Error(`Missing code point in shared pack pair: ${base}, ${related}`);
+	packs.set(related, id);
 }
 
 const entries = [...packs.entries()].sort(([a], [b]) => a - b);
