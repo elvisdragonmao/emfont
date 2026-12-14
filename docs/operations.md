@@ -15,16 +15,18 @@ pnpm --filter @emfont/api exec wrangler dev --local -c wrangler.production.jsonc
 
 ## 正式站設定
 
-| 設定                                        | 位置與用途                                                                                                                                        |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `VITE_SITE_URL`                             | 前端建置時使用。正式指令已指定 https://emfont.com。切勿在 VITE 變數放憑證。                                                                       |
-| `SITE_URL`                                  | 正式 Worker 的網站與 WebAuthn 來源，須和瀏覽器網址一致。                                                                                          |
-| `DB`、`FILES`、`ASSETS`                     | Wrangler 正式配置連接 emfont-production、emfont-production-assets 與 React Router 建置目錄。                                                      |
-| `RUNNER_TOKEN`                              | Worker Secret 與 VM 的 /opt/emfont-production/runner.env 必須一致。既有值已建立，輪替時先暫停領件。                                               |
-| `EMFONT_URL`                                | VM 連線的正式 Worker origin，使用獨立 workers.dev 別名讓站點轉址不干擾領件。                                                                      |
-| `MAILTRAP_API_TOKEN`、`MAILTRAP_FROM_EMAIL` | Mailtrap Email Sending 寄件權限及已驗證網域的寄件地址。新會員收信驗證後才能建立 Passkey。                                                         |
-| `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET`  | 專案綁定使用 GitHub OAuth App，回呼為 https://emfont.com/api/account/github/callback 。僅處理本人公開 repo 的最新正式 Release 中獨立 TTF 或 OTF。 |
-| `DISCORD_WEBHOOK_URL`                       | Discord 頻道 Webhook，供新作品、換圖與系統錯誤使用。未設定時略過發送。                                                                            |
+| 設定                                                                | 位置與用途                                                                                          |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `VITE_SITE_URL`                                                     | 前端建置時使用。正式指令已指定 https://emfont.com。切勿在 VITE 變數放憑證。                         |
+| `SITE_URL`                                                          | 正式 Worker 的網站與 WebAuthn 來源，須和瀏覽器網址一致。                                            |
+| `DB`、`FILES`、`ASSETS`                                             | Wrangler 正式配置連接 emfont-production、emfont-production-assets 與 React Router 建置目錄。        |
+| `RUNNER_TOKEN`                                                      | Worker Secret 與 VM 的 /opt/emfont-production/runner.env 必須一致。既有值已建立，輪替時先暫停領件。 |
+| `EMFONT_URL`                                                        | VM 連線的正式 Worker origin，使用獨立 workers.dev 別名讓站點轉址不干擾領件。                        |
+| `MAILTRAP_API_TOKEN`、`MAILTRAP_FROM_EMAIL`                         | Mailtrap Email Sending 寄件權限及已驗證網域的寄件地址。新會員收信驗證後才能建立 Passkey。           |
+| `GITHUB_APP_ID`、`GITHUB_APP_CLIENT_ID`、`GITHUB_APP_CLIENT_SECRET` | GitHub App 識別碼與帳號授權。                                                                       |
+| `GITHUB_APP_PRIVATE_KEY`                                            | Worker 用於簽署 App JWT 的 RSA 私鑰，須為完整 PKCS#8 PEM，保留換行。                                |
+| `GITHUB_APP_WEBHOOK_SECRET`                                         | 與 GitHub App Webhook 設定一致，用於核對收到的原始請求。                                            |
+| `DISCORD_WEBHOOK_URL`                                               | Discord 頻道 Webhook，供新作品、換圖與系統錯誤使用。未設定時略過發送。                              |
 
 在 Cloudflare 的 **Workers & Pages → emfont-production → Settings → Variables and Secrets** 分別加入所需的 Secret。也可在根目錄執行下列指令，每次只輸入一個值，替換成表內對應名稱。請勿將值寫入提交、前端或聊天紀錄。
 
@@ -33,6 +35,22 @@ pnpm --filter @emfont/api exec wrangler secret put MAILTRAP_API_TOKEN -c wrangle
 ```
 
 第一次建立管理員前，先在正式網域完成 Email 驗證。在 D1 的 emfont-production 核對該帳號，再對該筆已驗證的 ID 執行 `UPDATE accounts SET role='admin' WHERE id=? AND active=1`。核對只更新一筆。之後從頭像進入後台管理角色。沒有預設帳號。
+
+## GitHub App 維護
+
+- 帳號綁定回呼為 `https://emfont.com/api/account/github/callback`。安裝後回到 `https://emfont.com/api/github/setup`，啟用 Redirect on update。關閉安裝時自動進行 OAuth、萬用字元與 Device Flow。
+- Webhook 使用 `https://emfont.com/api/github/webhook`。Repository 的 Contents、Metadata 皆唯讀，訂閱 Release、Repository，另建議勾選 Installation target 以追蹤帳號改名。安裝及專案存取異動由 GitHub 預設發送。
+- GitHub 下載的私鑰若以 `BEGIN RSA PRIVATE KEY` 開頭，請在本機轉成 PKCS#8 再交給 Worker。以下指令直接傳至 Wrangler，不會列印私鑰或寫入新的檔案。執行前將檔名改為實際路徑，輪替後先驗證能選取 Repository，再撤銷舊金鑰。
+
+```sh
+openssl pkcs8 -topk8 -nocrypt -in /path/to/github-app.pem | pnpm --filter @emfont/api exec wrangler secret put GITHUB_APP_PRIVATE_KEY -c wrangler.production.jsonc
+```
+
+只有本人擁有、已授權的公開 Repository 能作為自動來源。申請時選最新正式 Release 的單一 TTF 或 OTF，也可選 ZIP 內的一個字檔。附件及選取的字檔各限 32 MiB。ZIP 最多 2,048 個項目，支援 UTF-8 路徑、Stored 與 Deflate。Release 標籤直接當版本號，限 80 字元內，英數開頭，僅英數、句點、連字號與底線。
+
+初次由管理員審查，核准後才開始追蹤。收到正式 Release 時，Worker 重新向 GitHub 查詢最新版本，依已核准的檔名與壓縮檔路徑匹配。每五分鐘的排程也會領取一筆到期工作，正常核對間隔為十二小時。授權和字集比對僅涵蓋檔案內的資料，上游網頁另行公布的條款仍需人工核對。
+
+若版本沒更新，先在 GitHub 的 Recent deliveries 確認回應碼，再查 `font_submissions` 的 `github_current`、`auto_update`、`sync_status` 和 `github_next_check`。同一 delivery ID 會保留三十天去重。不要靠重送相同的成功事件強制更新。附件未就緒時會重試，無法確定來源時暫停，授權或字型資料異常時送審。舊版維持可用，確認來源後可從「我的字型」重新啟用。切換至手動版本、移除專案權限或解除帳號連結會停止既有來源的自動更新。
 
 ## 發布及回復
 
