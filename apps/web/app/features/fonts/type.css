@@ -563,7 +563,7 @@ main.wrap:has(.catalogue, .gallery-head) {
 .rights svg {
 	position: absolute;
 	left: calc(50% + 0.28em);
-	top: 8%;
+	bottom: 8%;
 	font-size: 1.65em;
 	opacity: 0.74;
 	transform: rotate(-11deg);
