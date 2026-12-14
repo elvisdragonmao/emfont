@@ -1,4 +1,4 @@
-import { font, fonts, type Font } from "@emfont/catalog";
+import { font, fontCssFamily, fontDownload, fontEmbedUrl, fontLicense, fonts, pilotInfo, regularWeight, type Font } from "@emfont/catalog";
 import { CopyButton, Go } from "@emfont/ui";
 import { DownloadSimple, X } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
@@ -7,14 +7,13 @@ import "./install.css";
 import { SelectFont } from "./select";
 
 type Selection = { face: Font; weights: number[] };
-const regular = (f: Font) => (f.available.includes(400) ? 400 : f.min);
 
 export function embed(items: Selection[], html: boolean) {
-	const urls = items.flatMap(({ face, weights }) => weights.map(w => "https://font.emtech.cc/css/" + face.id + "/" + w + ".css"));
+	const urls = items.flatMap(({ face, weights }) => weights.map(w => fontEmbedUrl(face, w)));
 	const rules = items
 		.map(({ face, weights }) => {
 			const selector = items.length === 1 ? "body" : "." + face.id;
-			return selector + ' {\n  font-family: "' + face.id + '", sans-serif;\n  font-weight: ' + (weights.includes(400) ? 400 : weights[0]) + ";\n}";
+			return selector + ' {\n  font-family: "' + fontCssFamily(face) + '", sans-serif;\n  font-weight: ' + (weights.includes(400) ? 400 : weights[0]) + ";\n}";
 		})
 		.join("\n\n");
 	if (!html) return urls.map(url => '@import url("' + url + '");').join("\n") + "\n\n" + rules;
@@ -25,7 +24,7 @@ export function embed(items: Selection[], html: boolean) {
 export function Install({ faces, initialWeight, onFaces }: { faces: Font[]; initialWeight?: number; onFaces?: (f: Font[]) => void }) {
 	const [selected, pick] = useState<Record<string, number[]>>({}),
 		[html, toggle] = useState(true);
-	const items = faces.map(face => ({ face, weights: selected[face.id] ?? [initialWeight ?? regular(face)] }));
+	const items = faces.map(face => ({ face, weights: selected[face.id] ?? [initialWeight ?? regularWeight(face)] }));
 	const code = embed(items, html);
 	return (
 		<div className="install">
@@ -35,17 +34,18 @@ export function Install({ faces, initialWeight, onFaces }: { faces: Font[]; init
 			</div>
 			{items.map(({ face: f, weights }) => {
 				const all = weights.length === f.available.length;
+				const source = pilotInfo(f.id);
 				const select = (values: number[]) => pick({ ...selected, [f.id]: f.available.filter(w => values.includes(w)) });
 				return (
 					<div key={f.id} className="installFace">
 						<div className="spread">
 							{onFaces && faces.length === 1 ? <SelectFont label="目前字型" value={f.id} change={id => onFaces([font(id)!])} /> : <strong>{f.name}</strong>}
 							<div className="line">
-								<a className="line" download href={"/type/" + f.id + ".woff2"}>
+								<a className="line" download href={fontDownload(f)}>
 									<DownloadSimple />
-									下載 WOFF2
+									下載 {source ? `原始 ${source.format}` : "WOFF2"}
 								</a>
-								<a download href={"/type/" + f.id + "-OFL.txt"}>
+								<a download href={fontLicense(f)}>
 									授權條款 ↓
 								</a>
 								{onFaces && faces.length > 1 && (
@@ -55,11 +55,12 @@ export function Install({ faces, initialWeight, onFaces }: { faces: Font[]; init
 								)}
 							</div>
 						</div>
+						{source && source.cssFamily !== f.id && <small>本站的網頁字型以 {source.cssFamily} 名稱提供。</small>}
 						<fieldset className="installWeights">
 							<legend>網頁字重</legend>
 							{f.available.length > 1 && (
 								<label>
-									<input type="checkbox" checked={all} onChange={() => select(all ? [regular(f)] : f.available)} />
+									<input type="checkbox" checked={all} onChange={() => select(all ? [regularWeight(f)] : f.available)} />
 									全部
 								</label>
 							)}

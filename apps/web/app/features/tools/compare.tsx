@@ -1,4 +1,4 @@
-import { css, family, font, type Font } from "@emfont/catalog";
+import { css, family, font, regularWeight, type Font } from "@emfont/catalog";
 import { CopyButton, Go } from "@emfont/ui";
 import { X } from "@phosphor-icons/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -33,7 +33,11 @@ function Overlay({ layers, text }: { layers: { f: Font; weight: number; color: s
 			))}
 			{!layers.length && (
 				<button className="pill" onClick={() => trial.setState({ compare: defaultComparison })}>
-					比較思源黑體與源樣黑體
+					比較
+					{defaultComparison
+						.map(id => font(id)?.name)
+						.filter(Boolean)
+						.join("與")}
 				</button>
 			)}
 		</div>
@@ -50,7 +54,7 @@ export function Compare() {
 	}, [ids, colors]);
 	const layers = ids.flatMap(id => {
 		const f = font(id);
-		return f ? [{ f, color: resolved[id], weight: weights[id] ?? (f.available.includes(400) ? 400 : f.min) }] : [];
+		return f ? [{ f, color: resolved[id], weight: weights[id] ?? regularWeight(f) }] : [];
 	});
 	const copy = text.trim() || "永";
 	return (

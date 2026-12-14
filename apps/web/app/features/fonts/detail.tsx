@@ -1,13 +1,16 @@
-import { family, font, fontInfo, published, useDemo, weights, type Font, type Project } from "@emfont/catalog";
+import { family, font, fontInfo, fontLicense, pilotInfo, productionSite, published, regularWeight, useDemo, weights, type Font, type Project } from "@emfont/catalog";
 import { CopyButton, Go } from "@emfont/ui";
 import { ArrowDown, Circle, X } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useParams } from "react-router";
+import { useWorks } from "../community/client";
+import { CommentThread } from "../community/comments";
 import { Author, Gallery } from "../community/gallery";
 import { Tree } from "../community/tree";
 import { GithubLink } from "../github";
+import { useFontMetadata } from "../metadata";
 import Missing from "../not-found";
-import { notify, trial } from "../state";
+import { notify, openPanel, trial } from "../state";
 import { Actions, Sample, Share, TrialBar, Weight, hex, missing, useMap } from "./common";
 import { Coverage } from "./coverage";
 
@@ -15,7 +18,7 @@ import { Install } from "./install";
 import "./type.css";
 export function loader({ params }: { params: { id?: string } }) {
 	// Personal projects are stored in the browser. Resolve their UUIDs after hydration.
-	if (!font(params.id) && !useDemo.getInitialState().projects.some(p => p.id === params.id) && !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(params.id ?? ""))
+	if (!font(params.id) && (productionSite || (!useDemo.getInitialState().projects.some(p => p.id === params.id) && !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(params.id ?? ""))))
 		throw new Response(null, { status: 404 });
 	return null;
 }
@@ -26,7 +29,7 @@ export default function Detail() {
 	const { id } = useParams(),
 		f = font(id),
 		glyphs = useLocation().pathname.endsWith("/glyphs");
-	const project = useDemo(s => s.projects.find(p => p.id === id && (!p.owner || p.owner === (s.hash || "guest"))));
+	const project = useDemo(s => (productionSite ? undefined : s.projects.find(p => p.id === id && (!p.owner || p.owner === (s.hash || "guest")))));
 	if (glyphs) return f ? <Glyphs f={f} key={id} /> : <Missing />;
 	if (!f && !project) return <Missing />;
 	return <Book key={id} f={f} project={project} />;
@@ -75,18 +78,50 @@ function Book({ f, project }: { f?: Font; project?: Project }) {
 	const item = f ?? project!;
 	const typeface = f ? family(f) : '"project-' + item.id + '", ' + (item.id === "island" ? "var(--serif)" : "system-ui");
 	const [leading, setLeading] = useState(String(spacing.leading.initial)),
-		[tracking, setTracking] = useState(String(spacing.tracking.initial));
+		[tracking, setTracking] = useState(String(spacing.tracking.initial)),
+		[reporting, setReporting] = useState(false);
 	const { text, size, set, compare } = trial(),
-		[w, weigh] = useState(!f || f.available.includes(400) ? 400 : f.min),
+		[w, weigh] = useState(f ? regularWeight(f) : 400),
 		{ member, posts, edits, metadata, reports, save } = useDemo(),
-		{ data, isError, refetch } = useMap(f),
+		publicMetadata = useFontMetadata(),
+		{ data, isError, refetch } = useMap(f, w),
 		lost = missing(data, text);
 	const [limit, more] = useState(4),
 		all = published(posts),
 		examples = all.filter(p => p.font === item.id),
-		versions = posts.filter(p => p.type === "版本" && p.target === item.id && p.state === "已公開");
-	const info = f ? fontInfo(f, metadata[f.id], edits[f.id]) : undefined;
-	const license = "/type/" + item.id + "-OFL.txt";
+		versions = productionSite ? [] : posts.filter(p => p.type === "版本" && p.target === item.id && p.state === "已公開");
+	const info = f ? fontInfo(f, (productionSite ? publicMetadata : metadata)[f.id], edits[f.id]) : undefined;
+	const pilot = f && pilotInfo(f.id);
+	const showFamily = !productionSite || f?.id === "GenYoGothicTW";
+	const bookSections = showFamily ? sections : sections.filter(([id]) => id !== "family");
+	async function reportMissing() {
+		if (!f || !lost?.length) return;
+		if (!productionSite) {
+			save({ reports: [...new Set([...reports, ...lost.map(c => f.id + " · " + c + " " + hex(c))])] });
+			notify("已加入本機缺字需求");
+			return;
+		}
+		const characters = lost.filter(c => !/^[\s\p{C}]$/u.test(c));
+		if (!characters.length) return notify("請輸入可回報的缺字");
+		if (!member) return openPanel("登入");
+		setReporting(true);
+		try {
+			for (let i = 0; i < characters.length; i += 100) {
+				const result = await fetch("/api/font-reports", {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ family: f.id, characters: characters.slice(i, i + 100).join("") })
+				});
+				if (result.status === 401) return openPanel("登入");
+				if (!result.ok) throw Error();
+			}
+			notify("已送出缺字回報");
+		} catch {
+			notify("無法送出缺字回報，請再試一次");
+		} finally {
+			setReporting(false);
+		}
+	}
 	return (
 		<div className="bookPage">
 			<div className="spread mt-7">
@@ -111,7 +146,7 @@ function Book({ f, project }: { f?: Font; project?: Project }) {
 								))
 							: member}
 					</div>
-					<h1 style={{ fontFamily: typeface }}>{project?.name ?? item.name}</h1>
+					<h1 style={{ fontFamily: typeface, fontWeight: productionSite ? w : undefined }}>{project?.name ?? item.name}</h1>
 					{f ? (
 						<small>
 							{f.id}　／　{info?.kind.join("、")}　／　{f.available.length} 種字重
@@ -183,14 +218,8 @@ function Book({ f, project }: { f?: Font; project?: Project }) {
 										<span>
 											缺 {lost.length} 字　{lost.map(c => c + " " + hex(c)).join("、")}
 										</span>
-										<button
-											className="pill"
-											onClick={() => {
-												save({ reports: [...new Set([...reports, ...lost.map(c => f.id + " · " + c + " " + hex(c))])] });
-												notify("已加入本機缺字需求");
-											}}
-										>
-											回報缺字
+										<button className="pill" onClick={reportMissing} disabled={reporting}>
+											{reporting ? "送出中…" : "回報缺字"}
 										</button>
 									</>
 								) : (
@@ -228,7 +257,7 @@ function Book({ f, project }: { f?: Font; project?: Project }) {
 					<section id="license">
 						<div className="spread mb-6">
 							<h2>授權</h2>
-							<a href={license}>SIL Open Font License 1.1　查看原文 ↗</a>
+							<a href={fontLicense(f)}>SIL Open Font License 1.1　查看原文 ↗</a>
 						</div>
 						<div className="rights">
 							{["商用", "印刷", "標誌", "教學", "嵌入", "修改", "散布", "單售", "改授權"].map((t, i) => (
@@ -247,12 +276,20 @@ function Book({ f, project }: { f?: Font; project?: Project }) {
 					</section>
 					<section id="coverage" className="surface">
 						<h2>語言涵蓋率</h2>
-						<Coverage f={f} />
+						<Coverage f={f} w={w} />
 					</section>
-					<section id="family">
-						<h2>字型關係樹</h2>
-						<Tree f={f} />
-					</section>
+					{showFamily && (
+						<section id="family">
+							<h2>字型關係</h2>
+							{productionSite ? (
+								<p>
+									源樣黑體衍生自 <a href="https://github.com/adobe-fonts/source-han-sans">Adobe 思源黑體</a>。
+								</p>
+							) : (
+								<Tree f={f} />
+							)}
+						</section>
+					)}
 				</>
 			)}
 			<section id="versions">
@@ -265,7 +302,7 @@ function Book({ f, project }: { f?: Font; project?: Project }) {
 					{f && (
 						<>
 							<li>
-								<span>字檔最後更新</span>
+								<span>{productionSite ? "來源發布日" : "字檔最後更新"}</span>
 								<time>{info?.updated}</time>
 							</li>
 							<li>
@@ -277,12 +314,19 @@ function Book({ f, project }: { f?: Font; project?: Project }) {
 								{f.count.toLocaleString("en-US")}
 							</li>
 							<li>
-								<span>檔案</span>WOFF2　{(f.size / 1e6).toFixed(2)} MB
+								<span>{pilot ? "原始字檔" : "檔案"}</span>
+								{pilot?.format ?? "WOFF2"}　{(f.size / 1e6).toFixed(2)} MB
 							</li>
 							<li>
 								<span>專案來源</span>
 								<GithubLink href={info?.repo ?? f.repo} />
 							</li>
+							{pilot && (
+								<li>
+									<span>原始版本</span>
+									<a href={pilot.release}>上游發布頁 ↗</a>
+								</li>
+							)}
 						</>
 					)}
 					{project?.file && (
@@ -308,10 +352,11 @@ function Book({ f, project }: { f?: Font; project?: Project }) {
 			{f && (
 				<section id="designer" className="surface">
 					<h2>字型作者</h2>
-					<Author f={f} />
+					{productionSite ? <Go to={"/designer/" + f.slug}>{f.author} ↗</Go> : <Author f={f} />}
 				</section>
 			)}
-			{f && (
+			{f && productionSite && <ProductionWorks f={f} />}
+			{f && !productionSite && (
 				<section id="examples">
 					<div className="spread mb-8">
 						<h2>設計作品</h2>
@@ -328,8 +373,26 @@ function Book({ f, project }: { f?: Font; project?: Project }) {
 					{!examples.length && <p className="muted">還沒有使用這套字型的作品。</p>}
 				</section>
 			)}
-			<SectionNav items={f ? sections : localSections} />
+			<SectionNav items={f ? bookSections : localSections} />
 		</div>
+	);
+}
+
+function ProductionWorks({ f }: { f: Font }) {
+	const { works, loading, error } = useWorks(f.id);
+	return (
+		<>
+			<section id="examples">
+				<div className="spread mb-8">
+					<h2>設計作品</h2>
+					<Go className="pill ink" to={"/explore/submit?font=" + f.id}>
+						投稿作品 ↗
+					</Go>
+				</div>
+				{loading ? <p>正在載入作品…</p> : error ? <p>目前無法載入作品。</p> : works.length ? <Gallery items={works} /> : <p className="muted">尚無使用這套字型的作品。</p>}
+			</section>
+			<CommentThread kind="font" id={f.id} />
+		</>
 	);
 }
 

@@ -1,14 +1,17 @@
-import { filters, fontInfo, fonts, useDemo } from "@emfont/catalog";
+import { filters, fontInfo, fonts, productionSite, useDemo } from "@emfont/catalog";
 import { Dialog, Dropdown, Go } from "@emfont/ui";
 import { MagnifyingGlass, Rows, SlidersHorizontal, SquaresFour } from "@phosphor-icons/react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { useFontMetadata } from "../metadata";
 import { trial } from "../state";
 import { useViewParams } from "../useViewParams";
 import { Actions, Sample, Share, TrialBar } from "./common";
 
 import "./type.css";
 export default function Explore() {
-	const metadata = useDemo(s => s.metadata);
+	const demoMetadata = useDemo(s => s.metadata),
+		publicMetadata = useFontMetadata(),
+		metadata = productionSite ? publicMetadata : demoMetadata;
 	const [params, update] = useViewParams(),
 		q = new URLSearchParams(params),
 		{ text, size } = trial(),
@@ -58,7 +61,7 @@ export default function Explore() {
 	if (sort === "count") selection.sort((a, b) => b.count - a.count);
 	const features = q.getAll("feature");
 	const noColorFonts = features.length === 1 && features[0] === "彩色字體" && !fonts.some(f => fontInfo(f, metadata[f.id]).feature.includes("彩色字體"));
-	const rows = Array.from({ length: 10 }, () => selection).flat();
+	const rows = productionSite ? selection : Array.from({ length: 10 }, () => selection).flat();
 	const sidebar = (
 		<div className="sideControl">
 			<div className="spread">

@@ -1,6 +1,7 @@
 import dates from "./dates.json";
 import type { Font } from "./index";
 import languages from "./languages.json";
+import { pilotInfo } from "./site";
 export type Facet = "category" | "kind" | "feature" | "lang";
 export const filters: [string, Facet, ...string[]][] = [
 	["分類", "category", "sans-serif", "serif", "cursive", "fantasy", "monospace"],
@@ -10,6 +11,7 @@ export const filters: [string, Facet, ...string[]][] = [
 ];
 export type FontInfo = Record<Facet, string[]> & { note: string; version: string; updated: string; repo: string };
 export function fontInfo(f: Font, override?: FontInfo, legacyNote?: string): FontInfo {
+	const pilot = pilotInfo(f.id);
 	if (override) return override;
 	const mono = f.id.includes("Mono"),
 		k = f.kind,
@@ -20,8 +22,8 @@ export function fontInfo(f: Font, override?: FontInfo, legacyNote?: string): Fon
 		kind: [k, mono && "等寬", serif && "印刷", (k === "像素" || k === "明體") && "復古", f.id === "ChironGoRoundTC" && "調和字"].filter((x): x is string => !!x),
 		feature: [f.variable ? "可變字型" : "", f.color ? "彩色字體" : ""].filter(Boolean),
 		lang: languages[f.id],
-		note: legacyNote || f.note,
-		updated: dates[f.id],
+		note: (!pilot && legacyNote) || f.note,
+		updated: pilot?.releaseDate ?? dates[f.id],
 		version: f.version,
 		repo: f.repo
 	};

@@ -1,0 +1,24 @@
+[
+	{
+		"id": "GenYoGothicTW",
+		"slug": "but-ko",
+		"author": "But Ko",
+		"weight": 400,
+		"cssFamily": "GenYoGothicTW",
+		"format": "OTF",
+		"sourceBytes": 10753852,
+		"releaseDate": "2024-08-22",
+		"release": "https://github.com/ButTaiwan/genyog-font/releases/tag/v2.100"
+	},
+	{
+		"id": "ChenYuLuoYan",
+		"slug": "chenyu",
+		"author": "劉韋辰、王立宇",
+		"weight": 100,
+		"cssFamily": "EmfontInkThin",
+		"format": "TTF",
+		"sourceBytes": 9522140,
+		"releaseDate": "2025-02-28",
+		"release": "https://github.com/Chenyu-otf/chenyuluoyan_thin/releases/tag/v2.0"
+	}
+]

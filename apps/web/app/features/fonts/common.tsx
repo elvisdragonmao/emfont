@@ -1,4 +1,4 @@
-import { family, useDemo, type Font } from "@emfont/catalog";
+import { family, productionSite, regularWeight, useDemo, type Font } from "@emfont/catalog";
 import { CopyButton, Dropdown, Go } from "@emfont/ui";
 import { ArrowsLeftRight, Check, Heart, Plus, X } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
@@ -8,11 +8,33 @@ import { compare, saveFont, trial } from "../state";
 import { InstallDrawer } from "./install";
 export const codes = (s: string) => [...new Set(Array.from(s).filter(c => !/[\r\n\t]/.test(c)))];
 export const hex = (s: string) => "U+" + s.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0");
-export function useMap(f?: Font) {
+async function publishedCodepoints(id: string, weight: number) {
+	const published = await fetch(`/api/fonts/${id}?weight=${weight}`);
+	if (!published.ok) throw Error("字型未發佈");
+	const { manifest }: { manifest: string } = await published.json();
+	const version = await fetch(manifest);
+	if (!version.ok) throw Error("無法載入字表");
+	const { packs }: { packs: { range: string }[] } = await version.json();
+	const characters = new Set<string>();
+	for (const pack of packs) {
+		for (const range of pack.range.split(",")) {
+			const match = /^U\+([0-9a-f]{1,6})(?:-([0-9a-f]{1,6}))?$/i.exec(range.trim());
+			if (!match) throw Error("字表格式錯誤");
+			const start = Number.parseInt(match[1], 16),
+				end = Number.parseInt(match[2] ?? match[1], 16);
+			if (end < start || end > 0x10ffff) throw Error("字表超出 Unicode 範圍");
+			for (let cp = start; cp <= end; cp++) characters.add(String.fromCodePoint(cp));
+		}
+	}
+	return characters;
+}
+export function useMap(f?: Font, w = f ? regularWeight(f) : 400) {
 	return useQuery({
-		queryKey: ["coverage", f?.id],
+		queryKey: ["coverage", f?.id, productionSite ? w : null],
 		enabled: !!f,
+		staleTime: productionSite ? 60_000 : Infinity,
 		queryFn: async () => {
+			if (productionSite) return publishedCodepoints(f!.id, w);
 			const res = await fetch("/type/" + f!.id + ".txt");
 			if (!res.ok) throw Error();
 			return new Set(await res.text());
@@ -20,8 +42,8 @@ export function useMap(f?: Font) {
 	});
 }
 export const missing = (set: Set<string> | undefined, text: string) => (set ? codes(text).filter(c => !set.has(c)) : undefined);
-export function Sample({ f, text, w = f.available.includes(400) ? 400 : f.min, size, substitute = false }: { f: Font; text: string; w?: number; size?: number; substitute?: boolean }) {
-	const { data, isError, refetch } = useMap(f);
+export function Sample({ f, text, w = regularWeight(f), size, substitute = false }: { f: Font; text: string; w?: number; size?: number; substitute?: boolean }) {
+	const { data, isError, refetch } = useMap(f, w);
 	return (
 		<div className="specimen" style={{ fontFamily: family(f), "--type-size": size + "px", fontWeight: w } as React.CSSProperties}>
 			{Array.from(text).map((c, i) =>
@@ -33,7 +55,7 @@ export function Sample({ f, text, w = f.available.includes(400) ? 400 : f.min, s
 					</span>
 				)
 			)}
-			{isError && <small onClick={() => refetch()}>字表載入失敗，重試</small>}
+			{isError && !productionSite && <small onClick={() => refetch()}>字表載入失敗，重試</small>}
 		</div>
 	);
 }

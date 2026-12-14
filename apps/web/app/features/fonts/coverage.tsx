@@ -1,4 +1,4 @@
-import type { Font } from "@emfont/catalog";
+import { productionSite, type Font } from "@emfont/catalog";
 import { Go } from "@emfont/ui";
 import { useMemo } from "react";
 import { useMap } from "./common";
@@ -16,8 +16,9 @@ const groups = {
 	"擴充 A 區": points(0x3400, 0x4dbf),
 	"擴充 B 區": points(0x20000, 0x2a6df)
 };
-export function Coverage({ f }: { f: Font }) {
-	const { data, refetch, isError } = useMap(f);
+export function Coverage({ f, w }: { f: Font; w?: number }) {
+	const { data, refetch, isError } = useMap(f, w);
+	const count = productionSite ? data?.size : f.count;
 	const rows = useMemo(
 		() =>
 			Object.entries(groups).map(([label, set]) => {
@@ -40,7 +41,7 @@ export function Coverage({ f }: { f: Font }) {
 	return (
 		<div className="stack">
 			<div className="spread">
-				<b>收錄 {f.count.toLocaleString("en-US")} 個碼位</b>
+				{count !== undefined && <b>收錄 {count.toLocaleString("en-US")} 個碼位</b>}
 				<Go className="pill" to={"/fonts/" + f.id + "/glyphs"}>
 					查看字符表 ↗
 				</Go>
@@ -58,7 +59,7 @@ export function Coverage({ f }: { f: Font }) {
 					</details>
 				</>
 			)}
-			<small>以本站展示字檔的 Unicode 對照表計算，各組可能重疊。字元收錄率不代表符合當地的慣用字形。</small>
+			<small>依本站字檔的 Unicode 對照表計算，各組可能重疊。字元收錄率不代表符合當地的慣用字形。</small>
 		</div>
 	);
 }
