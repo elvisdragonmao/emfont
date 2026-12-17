@@ -1,0 +1,71 @@
+.codeBlock {
+	--syntax-name: #285b6b;
+	--syntax-value: #775123;
+	--syntax-keyword: #85463e;
+	--syntax-attribute: #545284;
+	position: relative;
+	min-width: 0;
+}
+[data-theme="dark"] .codeBlock {
+	--syntax-name: #9acdd2;
+	--syntax-value: #e0c895;
+	--syntax-keyword: #edae9b;
+	--syntax-attribute: #c4bde6;
+}
+div.codeBlock > pre {
+	margin: 0;
+	padding: 16px 50px 16px 18px;
+	font:
+		13px/1.65 ui-monospace,
+		"SFMono-Regular",
+		Consolas,
+		monospace;
+	font-variant-ligatures: none;
+	background: var(--wash);
+	color: var(--ink);
+	border-radius: 13px;
+	max-height: 50svh;
+	overflow: auto;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	tab-size: 2;
+}
+.codeBlock pre:focus-visible {
+	outline: 2px solid var(--sub);
+	outline-offset: 2px;
+}
+button.codeCopy {
+	display: inline-grid;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	border-radius: 9px;
+	color: var(--sub);
+}
+button.codeCopy:hover,
+button.codeCopy:focus-visible {
+	color: var(--ink);
+	background: var(--surface);
+}
+.codeBlock > .codeCopy {
+	position: absolute;
+	top: 8px;
+	right: 10px;
+}
+.codeBlock :is(.hljs-name, .hljs-selector-tag, .hljs-selector-class, .hljs-title, .hljs-section, .hljs-built_in) {
+	color: var(--syntax-name);
+	font-weight: 600;
+}
+.codeBlock :is(.hljs-string, .hljs-link, .hljs-code, .hljs-number, .hljs-literal) {
+	color: var(--syntax-value);
+}
+.codeBlock :is(.hljs-meta, .hljs-keyword, .hljs-type, .hljs-variable) {
+	color: var(--syntax-keyword);
+}
+.codeBlock :is(.hljs-attribute, .hljs-attr, .hljs-selector-id) {
+	color: var(--syntax-attribute);
+}
+.codeBlock .hljs-comment {
+	color: var(--sub);
+	font-style: italic;
+}

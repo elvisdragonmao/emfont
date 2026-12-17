@@ -1,6 +1,7 @@
 import { CopyButton, Dialog } from "@emfont/ui";
 import { CaretDown, MarkdownLogo } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
+import { CodeBlock } from "../code-block";
 const targets = [
 	["v0", "v0.svg", "https://v0.dev/?q="],
 	["ChatGPT", "openai.svg", "https://chatgpt.com/?q="],
@@ -59,8 +60,7 @@ export function PageCopy({ markdown }: { markdown: string }) {
 			)}
 			{view && (
 				<Dialog label="Markdown" close={() => read(false)}>
-					<pre className="rawMarkdown">{markdown}</pre>
-					<CopyButton label="複製 Markdown" value={markdown} />
+					<CodeBlock language="markdown" code={markdown} />
 				</Dialog>
 			)}
 		</div>

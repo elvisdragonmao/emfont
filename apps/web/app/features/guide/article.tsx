@@ -1,5 +1,7 @@
 import { Go } from "@emfont/ui";
+import { CodeBlock } from "../code-block";
 import { stories, type Story } from "./content";
+import type { StoryBlock } from "./posts.server";
 import "./reading.css";
 
 export function StoryIndex({ category }: { category: Story["category"] | null }) {
@@ -35,7 +37,7 @@ export function StoryIndex({ category }: { category: Story["category"] | null })
 		</div>
 	);
 }
-export function Article({ story, html }: { story: Story; html: string }) {
+export function Article({ story, blocks }: { story: Story; blocks: StoryBlock[] }) {
 	const updates = story.category === "更新公告";
 	const related = stories.filter(s => s.slug !== story.slug).slice(0, 2);
 	return (
@@ -48,7 +50,9 @@ export function Article({ story, html }: { story: Story; html: string }) {
 			</div>
 			<h1>{story.title}</h1>
 			<p className="lede">{story.lead}</p>
-			<div className="reading" dangerouslySetInnerHTML={{ __html: html }} />
+			{blocks.map((block, i) =>
+				"html" in block ? <div key={i} className="reading" dangerouslySetInnerHTML={{ __html: block.html }} /> : <CodeBlock key={i} code={block.code} language={block.language} />
+			)}
 			<div className="nextReads">
 				<h2>延伸閱讀</h2>
 				{related.map(s => (

@@ -68,10 +68,6 @@
 [data-theme="dark"] .copyOptions img[src$=".png"] {
 	mix-blend-mode: screen;
 }
-.rawMarkdown {
-	white-space: pre-wrap;
-	overflow-wrap: anywhere;
-}
 .stories .storyCard {
 	overflow: hidden;
 	border-radius: 20px;

@@ -1,6 +1,7 @@
 import { css, font, fonts, regularWeight } from "@emfont/catalog";
-import { CopyButton, Go, Head, Row } from "@emfont/ui";
+import { Go, Head, Row } from "@emfont/ui";
 import { useLoaderData, useLocation, useParams } from "react-router";
+import { CodeBlock } from "../code-block";
 import Missing from "../not-found";
 import { useViewParams } from "../useViewParams";
 import { Article, StoryIndex } from "./article";
@@ -16,7 +17,7 @@ export async function loader({ params, request }: { params: { slug?: string }; r
 	}
 	const story = stories.find(s => s.slug === params.slug);
 	if (!story) throw new Response(null, { status: 404 });
-	return { story, html: await renderStory(story.slug) };
+	return { story, blocks: await renderStory(story.slug) };
 }
 export function ErrorBoundary() {
 	return <Missing />;
@@ -177,24 +178,16 @@ curl --fail --location --remote-name --remote-header-name https://emfont.com/dow
 						<p>{p1}</p>
 						{code && (
 							<>
-								<div className="spread">
-									<Go to={"/fonts/" + f.id + "#use"}>
-										{f.name} · {w} ↗
-									</Go>
-									<CopyButton label="複製 CSS" value={code} />
-								</div>
-								<pre>{code}</pre>
+								<Go className="self-start" to={"/fonts/" + f.id + "#use"}>
+									{f.name} · {w} ↗
+								</Go>
+								<CodeBlock code={code} language="css" />
 							</>
 						)}
 						<h2 id="next">{b}</h2>
-						{slug === "react" && <pre>{reactExample}</pre>}
+						{slug === "react" && <CodeBlock code={reactExample} language="tsx" />}
 						<p>{p2}</p>
-						{slug === "api" && (
-							<>
-								<CopyButton label="複製指令" value={apiExample} />
-								<pre>{apiExample}</pre>
-							</>
-						)}
+						{slug === "api" && <CodeBlock code={apiExample} language="sh" />}
 						{extra.map(([id, title, body]) => (
 							<section key={id} className="stack">
 								<h2 id={id}>{title}</h2>

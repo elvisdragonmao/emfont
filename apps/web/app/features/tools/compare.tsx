@@ -1,7 +1,8 @@
 import { css, family, font, regularWeight, type Font } from "@emfont/catalog";
-import { CopyButton, Go } from "@emfont/ui";
+import { Go } from "@emfont/ui";
 import { X } from "@phosphor-icons/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { CodeCopy } from "../code-block";
 import { Sample, Share, Weight } from "../fonts/common";
 import { SelectFont } from "../fonts/select";
 import { compare, defaultComparison, trial } from "../state";
@@ -90,7 +91,7 @@ export function Compare() {
 						<Go to={"/fonts/" + f.id}>
 							{f.name}　{weight} ↗
 						</Go>
-						<CopyButton label="複製 CSS" value={css(f, weight)} />
+						<CodeCopy key={weight} label={"複製 " + f.name + " CSS"} code={css(f, weight)} />
 					</div>
 					<div style={{ color }}>
 						<Sample f={f} text={copy} w={weight} size={Math.max(28, Math.min(72, 720 / Array.from(copy).length))} substitute />
