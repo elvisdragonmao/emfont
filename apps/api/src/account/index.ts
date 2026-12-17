@@ -1,7 +1,7 @@
 import type { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { Bindings } from "../bindings";
-import { sendCode, verifyCode } from "./email";
+import { sendCode, sendEmailChange, verifyCode, verifyEmailChange } from "./email";
 import { exportAccount } from "./export";
 import { beginGithub, finishGithub, finishSetup, repositories } from "./github";
 import { registerPasskeys } from "./passkey";
@@ -21,6 +21,8 @@ export function registerAccount(app: Hono<{ Bindings: Bindings }>) {
 	app.get("/api/account/export", exportAccount);
 	app.post("/api/account/code", sendCode);
 	app.post("/api/account/verify", verifyCode);
+	app.post("/api/account/email/code", sendEmailChange);
+	app.post("/api/account/email/verify", verifyEmailChange);
 	app.post("/api/account/github", beginGithub);
 	app.get("/api/account/github/callback", finishGithub);
 	app.get("/api/account/github/repos", repositories);

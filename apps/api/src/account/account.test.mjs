@@ -19,7 +19,17 @@ test("account creation, profile, sharing, GitHub binding and logout with local p
 	const app = new Hono();
 	registerAccount(app);
 	const sqlite = new DatabaseSync(":memory:");
-	for (const migration of ["0002_accounts", "0003_community", "0004_admin", "0005_submission", "0006_passkeys", "0007_submission_revision", "0008_session_devices", "0010_github_installations"])
+	for (const migration of [
+		"0002_accounts",
+		"0003_community",
+		"0004_admin",
+		"0005_submission",
+		"0006_passkeys",
+		"0007_submission_revision",
+		"0008_session_devices",
+		"0010_github_installations",
+		"0013_account_email_changes"
+	])
 		sqlite.exec(readFileSync(new URL("../../../../packages/db/migrations/" + migration + ".sql", import.meta.url), "utf8"));
 	const DB = {
 		prepare(sql) {
@@ -82,10 +92,13 @@ test("account creation, profile, sharing, GitHub binding and logout with local p
 	});
 	const installation = { id: 70, app_id: 314, suspended_at: null, account: { id: 140, login: "test", type: "User" } };
 	const repo = { id: 1234, name: "font", full_name: "test/font", owner: { id: 140 }, private: false, html_url: "https://github.com/test/font" };
-	let code;
+	let code, mail;
+	let mailFails = false;
 	t.mock.method(globalThis, "fetch", async (url, options) => {
 		if (url.startsWith("https://send.api.mailtrap.io/")) {
-			code = JSON.parse(options.body).text.match(/\d{6}/)[0];
+			mail = JSON.parse(options.body);
+			code = mail.text.match(/\d{6}/)[0];
+			if (mailFails) return Response.json({ success: false }, { status: 503 });
 			return Response.json({ success: true });
 		}
 		if (url === "https://github.com/login/oauth/access_token") return Response.json({ access_token: "local-stub" });
@@ -112,7 +125,12 @@ test("account creation, profile, sharing, GitHub binding and logout with local p
 		}
 		throw Error("unhandled provider");
 	});
+	await request("/email/code", "POST", { email }, 401);
+	await request("/email/verify", "POST", { email, code: "123456" }, 401);
 	await request("/code", "POST", { email });
+	assert.match(mail.subject, /登入驗證碼/);
+	assert.ok(mail.html.includes(code));
+	assert.ok(mail.html.includes('content="light only"'));
 	await request("/code", "POST", { email }, 429);
 	await request("/verify", "POST", { email, code });
 	const { user } = await request();
@@ -195,6 +213,55 @@ test("account creation, profile, sharing, GitHub binding and logout with local p
 	await request("/sessions/" + sessions[1].id, "DELETE");
 	assert.deepEqual((await request("/sessions")).sessions, [sessions[0]]);
 	assert.equal((await request()).user.id, user.id);
+	await t.test("verified email changes preserve the account, revoke other sessions and clear login codes", async () => {
+		const target = "updated@example.test";
+		const send = (status = 200) => request("/email/code", "POST", { email: target }, status);
+		const verify = (value, status = 200) => request("/email/verify", "POST", { email: target, code: value }, status);
+		await request("/email/code", "POST", { email }, 400);
+		await request("/email/code", "POST", { email: "OTHER@example.test" }, 409);
+		await request("/email/code", "POST", { email: "malformed" }, 400);
+		mailFails = true;
+		await send(502);
+		mailFails = false;
+		assert.equal(sqlite.prepare("SELECT count(*) AS n FROM account_email_changes").get().n, 0);
+		await send();
+		await send(429);
+		assert.equal(mail.to[0].email, target);
+		assert.match(mail.subject, /更改登入信箱/);
+		assert.ok(mail.html.includes(code));
+		const wrong = code === "123456" ? "123457" : "123456";
+		for (let i = 0; i < 5; i++) await verify(wrong, 400);
+		await verify(code, 400);
+		sqlite.exec("UPDATE account_email_changes SET issued_at=unixepoch()-61");
+		await send();
+		sqlite.exec("UPDATE account_email_changes SET issued_at=unixepoch()-601");
+		await verify(code, 400);
+		await send();
+		const otp = code;
+		const { digest } = await import("./session.ts");
+		extra.run(await digest("second"), user.id, 120, "second");
+		const first = jar.get("__Host-emfont");
+		jar.set("__Host-emfont", "__Host-emfont=second");
+		await verify(otp, 400);
+		jar.set("__Host-emfont", first);
+		sqlite.prepare("INSERT INTO accounts(id,email,name) VALUES('taken',?,'taken')").run(target);
+		await verify(otp, 409);
+		sqlite.exec("DELETE FROM accounts WHERE id='taken'");
+		await request("/code", "POST", { email: target });
+		const loginCode = code;
+		const updated = await verify(otp);
+		assert.equal(updated.user.email, target);
+		assert.equal(updated.user.id, user.id);
+		assert.equal(updated.user.name, "漢字");
+		assert.deepEqual(updated.favorites, ["font-1"]);
+		assert.notEqual(updated.user.avatar, user.avatar);
+		assert.equal((await request("/sessions")).sessions.length, 1);
+		assert.equal(sqlite.prepare("SELECT count(*) AS n FROM account_sessions WHERE account_id='other'").get().n, 1);
+		assert.equal(sqlite.prepare("SELECT count(*) AS n FROM account_codes").get().n, 0);
+		assert.equal(sqlite.prepare("SELECT count(*) AS n FROM account_email_changes").get().n, 0);
+		await verify(otp, 400);
+		await request("/verify", "POST", { email: target, code: loginCode }, 400);
+	});
 	await request("/logout", "POST");
 	assert.equal((await request()).user, null);
 	assert.equal(sqlite.prepare("SELECT count(*) AS remaining FROM account_sessions WHERE account_id=? AND expires_at>unixepoch()").get(user.id).remaining, 0);

@@ -26,14 +26,19 @@ export const validEmail = (email: string) => email.length <= 254 && /^[^\s@]+@[^
 export const shortCookie = (c: AccountContext, key: string, value: string) => setCookie(c, key, value, { ...cookie, maxAge: 600 });
 export const clearCookie = (c: AccountContext, key: string) => deleteCookie(c, key, cookie);
 
+export async function sessionDigest(c: AccountContext) {
+	const value = getCookie(c, sessionName);
+	return value ? digest(value) : null;
+}
+
 export async function getUser(c: AccountContext): Promise<User | null> {
-	const session = getCookie(c, sessionName);
+	const session = await sessionDigest(c);
 	if (!session) return null;
 	return c.env.DB.prepare(
 		`SELECT a.id, a.name, a.email, a.role, a.avatar, a.github_id AS githubId, a.github_login AS githubLogin
  FROM account_sessions s JOIN accounts a ON s.account_id=a.id WHERE s.digest=? AND s.expires_at>unixepoch() AND a.active=1`
 	)
-		.bind(await digest(session))
+		.bind(session)
 		.first<User>();
 }
 
