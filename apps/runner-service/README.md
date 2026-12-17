@@ -24,6 +24,8 @@ journalctl -u emfont-runner -f
 
 安裝新版 Python 程式後執行 `systemctl restart emfont-runner`。更新容器映像時，下一筆工作會自動採用新映像。主程序透過 systemd 的 `StateDirectory` 建立工作暫存目錄，正常完成或失敗時都會清理。
 
+領件心跳只表示 Python 服務能連線。清理 Docker 後請執行 `docker image inspect emfont-runner:local --format "{{.Id}}"`。若映像遺失，先用上方建置指令恢復，再排入工作。轉檔容器使用 `--pull=never`，不會自動下載映像。
+
 ## 匯入及查驗
 
 在已載入 `EMFONT_URL`、`RUNNER_TOKEN` 的受信任終端機中，使用 Node.js 執行下列指令。`$INPUT` 是已核對授權、版本和 SHA-256 的原始檔目錄。
