@@ -129,7 +129,7 @@ export default function Explore() {
 						</div>
 					</div>
 				</div>
-				<TrialBar first={selection[0] ?? fonts[0]} />
+				<TrialBar showInstall />
 				<div ref={results} key={q.toString()} className={"localChange faces mode-" + view} style={{ "--cell": Math.max(91, size + 32) + "px" } as React.CSSProperties}>
 					{rows.map((f, i) => (
 						<article key={i + "-" + f.id}>

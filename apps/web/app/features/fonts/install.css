@@ -1,63 +1,83 @@
 .install {
 	display: grid;
-	gap: 20px;
+	gap: 14px;
 	min-width: 0;
 	grid-template-columns: minmax(0, 1fr);
 }
-.installFace {
-	padding-block: 16px;
+.installList {
 	border-block: 1px solid var(--line);
 }
+.installFace {
+	padding-block: 12px;
+}
 .installFace + .installFace {
-	border-top: 0;
-	padding-top: 0;
+	border-top: 1px solid var(--line);
 }
-.installFace strong,
-.installFace .dropdownTrigger {
-	font-size: 20px;
+.installFace strong {
+	font-size: 18px;
 }
-.installFace a {
-	font-size: 14px;
+.installFace .spread {
+	gap: 4px 12px;
 }
-.installFace a.line {
-	gap: 6px;
+.installFace .line {
+	gap: 12px;
 }
-.installWeights {
-	margin-top: 14px;
-	display: flex;
-	gap: 8px;
-	flex-wrap: wrap;
-}
-.installWeights legend {
-	font-size: 13px;
-	color: var(--sub);
-	margin-bottom: 7px;
-}
-.installWeights label {
-	cursor: pointer;
+.install a,
+.installFace .line button {
 	display: inline-flex;
 	align-items: center;
-	gap: 7px;
-	padding: 5px 10px;
-	border-radius: 9px;
-	background: var(--wash);
-	font-size: 14px;
+	gap: 5px;
+	min-height: 30px;
+	font-size: 13px;
 }
-.installWeights label:has(:checked) {
+.installFace .line button {
+	justify-content: center;
+	width: 30px;
+	border-radius: 50%;
+}
+.installWeights {
+	margin-top: 6px;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	flex-wrap: wrap;
+	color: var(--sub);
+	font-size: 13px;
+}
+.installWeights button {
+	padding: 4px 9px;
+	border-radius: 999px;
+	background: var(--wash);
+	color: var(--ink);
+	font-variant-numeric: tabular-nums;
+	line-height: 1.5;
+}
+.installFace .line button:hover,
+.installWeights button:hover {
 	background: var(--tint);
 }
-.installWeights input {
-	width: 15px;
-	height: 15px;
-	accent-color: var(--ink);
+.installWeights button[aria-pressed="true"] {
+	background: var(--ink);
+	color: var(--paper);
+	opacity: 1;
 }
-.install pre {
-	margin: 0;
-	max-height: 36svh;
-	overflow: auto;
+.installWeights button:focus-visible {
+	outline-color: var(--ink);
+	outline-offset: 2px;
+}
+.installWeights small {
+	margin-left: auto;
+	font-size: 12px;
+}
+.install .segmented {
+	padding: 3px;
+}
+.install .segmented button {
 	font-size: 13px;
-	white-space: pre-wrap;
-	overflow-wrap: anywhere;
+	padding: 5px 14px;
+}
+.install .codeBlock > pre {
+	max-height: 36svh;
 }
 dialog.installDrawer {
 	white-space: normal;
@@ -65,7 +85,7 @@ dialog.installDrawer {
 	inset: 0 0 0 auto;
 	margin: 0;
 	max-width: 100%;
-	width: min(570px, 100%);
+	width: min(540px, 100%);
 	height: 100dvh;
 	max-height: none;
 	background: var(--surface);
@@ -74,18 +94,23 @@ dialog.installDrawer {
 	overflow-y: auto;
 }
 .drawerBody {
-	padding: clamp(18px, 3vw, 36px);
+	--drawer-pad: clamp(16px, 3vw, 28px);
+	padding: var(--drawer-pad);
 	min-height: 100%;
 	position: relative;
 }
 .closeDrawer {
 	position: absolute;
-	right: 24px;
-	top: clamp(18px, 3vw, 36px);
-	height: 42px;
+	right: var(--drawer-pad);
+	top: var(--drawer-pad);
+	display: grid;
+	place-items: center;
+	width: 38px;
+	height: 38px;
 }
-.installDrawer .install > .spread:first-child {
-	padding-right: 38px;
+.installDrawer .install h2 {
+	padding-right: 40px;
+	font-size: 26px;
 }
 @keyframes enterDrawer {
 	from {
@@ -96,14 +121,13 @@ dialog.installDrawer {
 	dialog.installDrawer {
 		border-radius: 0;
 	}
-	.installDrawer h2 {
-		font-size: 24px;
+	.install .spread {
+		gap: 4px 8px;
 	}
-	.install > .spread {
-		gap: 10px;
+	.installFace .line {
+		gap: 8px;
 	}
-	.installDrawer .closeDrawer {
-		right: 16px;
-		height: 34px;
+	.installFace strong {
+		font-size: 16px;
 	}
 }

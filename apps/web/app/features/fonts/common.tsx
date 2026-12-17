@@ -74,7 +74,7 @@ export function Actions({ f }: { f: Font }) {
 		</div>
 	);
 }
-export function TrialBar({ children, first }: { children?: React.ReactNode; first?: Font }) {
+export function TrialBar({ children, showInstall }: { children?: React.ReactNode; showInstall?: boolean }) {
 	const [drawer, show] = useState(false);
 	const { size, text, compare: ids, set } = trial();
 	return (
@@ -96,13 +96,13 @@ export function TrialBar({ children, first }: { children?: React.ReactNode; firs
 						比較 {ids.length}
 					</Go>
 				)}
-				{first && (
-					<button className="pill ink getType" onClick={() => show(true)}>
+				{showInstall && (
+					<button className="pill ink getType" aria-haspopup="dialog" onClick={() => show(true)}>
 						取得字型
 					</button>
 				)}
-				{drawer && first && <InstallDrawer first={first} close={() => show(false)} />}
 			</div>
+			{drawer && <InstallDrawer close={() => show(false)} />}
 		</div>
 	);
 }
