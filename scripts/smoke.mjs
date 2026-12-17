@@ -54,7 +54,10 @@ for (const [path, title] of Object.entries({
 	if (path === "/docs/privacy") assert.ok(html.includes("保存與清除"));
 	if (path === "/tree") assert.match(html, /class="rootFace"[^>]*href="\/fonts\/NotoSansTC"/);
 	if (path === "/designer/but-ko") assert.ok(html.includes("字型作品") && html.includes("設計作品"));
-	if (path === "/docs/start") assert.ok(html.includes("複製頁面") && html.includes("在 GitHub 編輯"));
+	if (path === "/docs/start") {
+		assert.ok(html.includes("複製頁面") && html.includes("在 GitHub 編輯"));
+		assert.ok(html.includes('class="codeBlock"') && html.includes('aria-label="複製 CSS"') && html.includes('class="hljs-attribute"'));
+	}
 	if (path === "/blog") {
 		assert.match(html, /href="\/blog\/font-subsetting"/);
 		assert.doesNotMatch(html, /href="\/blog\/(first|tags|typesetting)"/);
