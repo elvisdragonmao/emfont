@@ -14,7 +14,7 @@
 	gap: 16px;
 	background: var(--surface);
 	border-radius: 16px;
-	box-shadow: 0 5px 24px #38280409;
+	box-shadow: var(--shadow-panel);
 }
 .trialText {
 	flex: 1;
@@ -327,7 +327,7 @@ main.wrap:has(.catalogue, .gallery-head) {
 	color: var(--paper);
 	border-radius: 40px;
 	padding: 4px;
-	box-shadow: 0 5px 15px #22190114;
+	box-shadow: var(--shadow-panel);
 }
 .bookNav a {
 	padding: 6px 14px;

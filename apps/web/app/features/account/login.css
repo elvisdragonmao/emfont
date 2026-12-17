@@ -83,3 +83,18 @@
 .otpDigits input[aria-invalid="true"] ~ span {
 	border-color: var(--sub);
 }
+@media (max-width: 760px) {
+	dialog:has(.loginForm) {
+		min-width: 0;
+		width: min(496px, calc(100% - 28px));
+		height: fit-content;
+		max-height: 90dvh;
+		border-radius: 20px;
+	}
+	.sheet:has(.loginForm) {
+		min-height: 0;
+	}
+	.sheet .loginForm h2 {
+		font-size: clamp(20px, 5.7vw, 26px);
+	}
+}

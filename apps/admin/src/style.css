@@ -110,7 +110,7 @@
 .switch [aria-pressed="true"] {
 	background: var(--surface);
 	color: var(--ink);
-	box-shadow: 0 1px 5px #23190512;
+	box-shadow: var(--shadow-control);
 }
 .adminDesk .dropdownTrigger,
 .toolbar input {
@@ -181,7 +181,7 @@
 	border: 3px solid white;
 	border-radius: 50%;
 	background: #29281e;
-	box-shadow: 0 0 6px #0006;
+	box-shadow: var(--shadow-control);
 	transform: translate(-50%, -50%);
 }
 .paperType {
@@ -258,7 +258,7 @@
 .families :is(td, th):first-child {
 	position: sticky;
 	left: 0;
-	box-shadow: 1px 0 var(--wash);
+	border-inline-end: 1px solid var(--wash);
 	z-index: 1;
 }
 .families th:first-child {

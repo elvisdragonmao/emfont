@@ -105,7 +105,7 @@ export function AccountLogin({ done }: { done: () => void }) {
 				{providers.email &&
 					(sent ? (
 						<>
-							<p>請輸入寄至 {email} 的六位數驗證碼。</p>
+							<p>驗證碼已寄至 {email}。</p>
 							<OtpInput
 								key={sent}
 								value={code}

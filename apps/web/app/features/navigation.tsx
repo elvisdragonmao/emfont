@@ -477,7 +477,7 @@ export function Overlays() {
 	return (
 		<>
 			{mode && (
-				<Dialog key={mode} label={mode} close={() => openPanel()}>
+				<Dialog key={mode} label={mode} hideLabel={mode === "登入"} close={() => openPanel()}>
 					{mode === "搜尋" ? <Search /> : <Login done={() => {}} />}
 				</Dialog>
 			)}

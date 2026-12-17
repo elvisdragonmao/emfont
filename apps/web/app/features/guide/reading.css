@@ -42,7 +42,7 @@
 	padding: 6px;
 	border: 1px solid var(--line);
 	background: var(--surface);
-	box-shadow: 0 10px 26px #1a150d14;
+	box-shadow: var(--shadow-float);
 	z-index: 4;
 }
 .copyOptions > * {
@@ -242,7 +242,7 @@
 }
 .reading kbd {
 	border: 1px solid var(--line);
-	box-shadow: 0 2px var(--line);
+	border-bottom: 3px solid var(--line);
 }
 .reading pre {
 	font-size: 0.86em;

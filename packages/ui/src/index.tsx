@@ -54,7 +54,7 @@ export function CopyButton({ value, label = "複製" }: { value: string; label?:
 		</button>
 	);
 }
-export function Dialog({ children, close, label }: { children: ReactNode; close: () => void; label: string }) {
+export function Dialog({ children, close, label, hideLabel }: { hideLabel?: boolean; children: ReactNode; close: () => void; label: string }) {
 	const ref = useRef<HTMLDialogElement>(null);
 	useEffect(() => {
 		const el = ref.current!;
@@ -75,8 +75,8 @@ export function Dialog({ children, close, label }: { children: ReactNode; close:
 			}}
 		>
 			<div className="sheet">
-				<div className="spread">
-					<strong>{label}</strong>
+				<div className={hideLabel ? "sheetClose" : "spread"}>
+					{!hideLabel && <strong>{label}</strong>}
 					<button aria-label="關閉" onClick={close}>
 						<X size={24} />
 					</button>

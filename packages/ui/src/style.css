@@ -23,8 +23,9 @@
 	background: #373631;
 }
 a,
-button,
-input[type="range"],
+button:enabled,
+[role="button"]:not([aria-disabled="true"]),
+input:is([type="range"], [type="checkbox"], [type="radio"], [type="color"]):enabled,
 summary {
 	cursor: pointer;
 }
@@ -79,8 +80,7 @@ button:hover svg,
 	outline: none;
 	transition:
 		background-color 0.22s,
-		border-color 0.22s,
-		box-shadow 0.22s;
+		border-color 0.22s;
 }
 :where(input, textarea)::placeholder {
 	color: var(--sub);
@@ -91,7 +91,6 @@ button:hover svg,
 }
 :where(input:not([type="range"], [type="checkbox"], [type="radio"], [type="color"], [type="file"]), textarea, .dropdownTrigger):focus {
 	border-color: var(--ink);
-	box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 12%, transparent);
 }
 .formField {
 	display: grid;
@@ -259,10 +258,7 @@ main.wrap {
 	padding: 8px;
 	min-width: 168px;
 	border-radius: 16px;
-	box-shadow:
-		0 4px 8px #22170505,
-		0 14px 48px #241a0d1c,
-		0 0 0 1px #88765212;
+	box-shadow: var(--shadow-float);
 	transition:
 		opacity 0.19s,
 		transform 0.32s var(--ease),
@@ -485,7 +481,23 @@ dialog::backdrop {
 	backdrop-filter: blur(8px);
 }
 .sheet {
-	padding: clamp(24px, 4vw, 48px);
+	position: relative;
+	--sheet-pad: clamp(24px, 4vw, 48px);
+	padding: var(--sheet-pad);
+}
+.sheetClose {
+	position: absolute;
+	top: var(--sheet-pad);
+	right: calc(var(--sheet-pad) - 8px);
+}
+.sheetClose button {
+	display: grid;
+	place-content: center;
+	width: 40px;
+	height: 40px;
+}
+.sheetClose + form h2 {
+	padding-right: 40px;
 }
 .sheet > .spread {
 	margin-bottom: 30px;
@@ -649,6 +661,9 @@ dialog::backdrop {
 }
 :root {
 	--paper: #f7f5ef;
+	--shadow-control: 0 1px 4px #23190512;
+	--shadow-panel: 0 4px 18px #3828040d;
+	--shadow-float: 0 2px 6px #241a0d08, 0 12px 34px #241a0d14;
 	--surface: #fffefa;
 	--wash: #eeebe3;
 	--tint: #e3ded2;
@@ -660,6 +675,9 @@ dialog::backdrop {
 html[data-theme="dark"],
 html[data-theme="dark"]:has(.walk) {
 	--paper: #201f1c;
+	--shadow-control: 0 1px 4px #0002;
+	--shadow-panel: 0 4px 18px #0002;
+	--shadow-float: 0 2px 6px #0002, 0 12px 34px #0003;
 	--surface: #2b2a26;
 	--wash: #34322d;
 	--tint: #48453d;
@@ -867,9 +885,10 @@ footer.wrap {
 	transform: translateX(2px);
 }
 dialog {
+	box-shadow: var(--shadow-float);
 	border-radius: 22px;
 }
-.sheet button.pill {
+.sheet:has(> .spread) button.pill {
 	margin-top: 16px;
 }
 @media (max-width: 760px) {
@@ -925,12 +944,12 @@ dialog {
 	gap: 3px;
 	border-radius: 100px;
 	background: var(--wash);
-	padding: 4px;
+	padding: 3px;
 }
 .segmented button {
-	padding: 7px 18px;
+	padding: 5px 13px;
 	border-radius: 100px;
-	font-size: 14px;
+	font-size: 13px;
 	line-height: 1.5;
 	transition:
 		color 0.15s,
@@ -943,7 +962,7 @@ dialog {
 .segmented button[aria-pressed="true"] {
 	background: var(--surface);
 	color: var(--ink);
-	box-shadow: 0 1px 5px #19130520;
+	box-shadow: var(--shadow-control);
 }
 .dropdown {
 	display: inline-grid;
@@ -999,7 +1018,7 @@ dialog {
 	text-align: left;
 	border: 1px solid var(--line);
 	border-radius: 16px;
-	box-shadow: 0 12px 36px #1918141a;
+	box-shadow: var(--shadow-float);
 	animation: dropdownIn 0.18s var(--ease);
 }
 @keyframes dropdownIn {
