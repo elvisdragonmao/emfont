@@ -1,6 +1,6 @@
 import { authors, font, useDemo } from "@emfont/catalog";
 import { CopyButton, Field, FileButton, Go, Head } from "@emfont/ui";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { useWorks } from "../community/client";
 import "../community/community.css";
@@ -9,9 +9,11 @@ import { MyWorks, WorkEditor } from "../community/manage";
 import { Actions, Sample, TrialBar } from "../fonts/common";
 import { clearPreviews } from "../fonts/local-face";
 import "../fonts/type.css";
+import { useImageDrop } from "../image-drop";
 import { Login, ProfileImage } from "../navigation";
 import { account, accountRequest, applyAccount, logout, notify, openPanel, production, trial } from "../state";
 import "./account.css";
+import { ChangeEmail } from "./change-email";
 import { AccountExport, Devices } from "./devices";
 import { GithubSettings } from "./github";
 import { Passkeys } from "./passkeys";
@@ -95,23 +97,28 @@ function Settings() {
 	const { member, save, reset, hash, members } = useDemo(),
 		[name, edit] = useState(member);
 	const user = account(a => a.user);
+	const available = account(a => a.providers.email);
+	const [saving, wait] = useState(false);
 	return (
 		<div className="settingsPage">
 			<Head title="帳號設定" />
 			<div className="surface stack">
 				<h2>個人檔案</h2>
 				<Avatar />
-				<small>支援 PNG、JPEG、WebP，最大 5 MB。</small>
+
 				<form
-					className="stack"
+					className="displayForm"
 					onSubmit={async e => {
 						e.preventDefault();
-						if (!name.trim()) return;
+						if (saving || !name.trim() || name.trim() === member) return;
 						if (production) {
 							try {
+								wait(true);
 								applyAccount(await accountRequest("/profile", "PATCH", { name: name.trim() }));
 							} catch {
 								return notify("無法更新個人檔案，請稍後再試。");
+							} finally {
+								wait(false);
 							}
 						} else save({ member: name.trim(), displayName: name.trim(), members: members.map(m => (m.id === (hash || "guest") ? { ...m, name: name.trim() } : m)) });
 						edit(name.trim());
@@ -119,21 +126,18 @@ function Settings() {
 					}}
 				>
 					<Field label="顯示名稱">
-						<input value={name} required maxLength={24} onChange={e => edit(e.target.value)} />
+						<input value={name} readOnly={saving} required maxLength={24} onChange={e => edit(e.target.value)} />
 					</Field>
-					<button className="pill ink self-start" disabled={!name.trim() || name.trim() === member}>
-						儲存變更
+					<button className="pill ink" disabled={saving || !name.trim() || name.trim() === member}>
+						{saving ? "儲存中…" : "儲存變更"}
 					</button>
 				</form>
 			</div>
 			{user && (
 				<>
-					<section className="surface stack">
-						<h2>登入信箱</h2>
-						<p>{user.email}</p>
-					</section>
+					<ChangeEmail key={user.email} current={user.email} available={available} />
 					<Passkeys />
-					<Devices />
+					<Devices key={user.email} />
 				</>
 			)}
 			<GithubSettings />
@@ -343,49 +347,61 @@ function DemoClaim({ slug }: { slug: string }) {
 }
 function Avatar() {
 	const { avatar, save } = useDemo();
+	const zone = useRef<HTMLDivElement>(null);
+	const [busy, wait] = useState(false);
+	const active = useImageDrop(upload, notify, busy, zone);
+	async function upload(file: File) {
+		wait(true);
+		try {
+			if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 5e6) throw Error();
+			const img = await createImageBitmap(file),
+				side = Math.min(img.width, img.height),
+				canvas = document.createElement("canvas");
+			canvas.width = canvas.height = 224;
+			canvas.getContext("2d")!.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 224, 224);
+			img.close();
+			if (production) {
+				const blob = await new Promise<Blob | null>(done => canvas.toBlob(done, "image/webp", 0.8));
+				if (!blob) throw Error();
+				try {
+					applyAccount(await accountRequest("/avatar", "PUT", blob));
+				} catch {
+					notify("無法儲存頭像，請稍後再試。");
+				}
+			} else save({ avatar: canvas.toDataURL("image/webp", 0.8) });
+		} catch {
+			notify("請使用 5 MB 內的 PNG、JPEG 或 WebP 圖片");
+		} finally {
+			wait(false);
+		}
+	}
 	return (
-		<div className="line">
-			<ProfileImage size={96} />
-			<FileButton
-				label="上傳頭像"
-				accept="image/jpeg,image/png,image/webp"
-				onFile={async file => {
-					try {
-						if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 5e6) throw Error();
-						const img = await createImageBitmap(file),
-							side = Math.min(img.width, img.height),
-							canvas = document.createElement("canvas");
-						canvas.width = canvas.height = 224;
-						canvas.getContext("2d")!.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 224, 224);
-						img.close();
-						if (production) {
-							const blob = await new Promise<Blob | null>(done => canvas.toBlob(done, "image/webp", 0.8));
-							if (!blob) throw Error();
-							try {
-								applyAccount(await accountRequest("/avatar", "PUT", blob));
-							} catch {
-								notify("無法儲存頭像，請稍後再試。");
-							}
-						} else save({ avatar: canvas.toDataURL("image/webp", 0.8) });
-					} catch {
-						notify("請使用 5 MB 內的 PNG、JPEG 或 WebP 圖片");
-					}
-				}}
-			/>
-			{avatar && (!production || avatar.startsWith("/api/account/avatar/")) && (
-				<button
-					onClick={async () => {
-						if (!production) return save({ avatar: "" });
-						try {
-							applyAccount(await accountRequest("/avatar", "DELETE"));
-						} catch {
-							notify("無法移除頭像，請稍後再試。");
-						}
-					}}
-				>
-					恢復預設頭像
-				</button>
-			)}
+		<div ref={zone} className="avatarZone" data-active={active}>
+			<ProfileImage size={86} />
+			<div className="avatarControls">
+				<div className="line">
+					<FileButton label={busy ? "儲存中…" : "上傳頭像"} accept="image/jpeg,image/png,image/webp" onFile={upload} disabled={busy} />
+					{avatar && (!production || avatar.startsWith("/api/account/avatar/")) && (
+						<button
+							disabled={busy}
+							onClick={async () => {
+								if (!production) return save({ avatar: "" });
+								wait(true);
+								try {
+									applyAccount(await accountRequest("/avatar", "DELETE"));
+								} catch {
+									notify("無法移除頭像，請稍後再試。");
+								} finally {
+									wait(false);
+								}
+							}}
+						>
+							恢復預設頭像
+						</button>
+					)}
+				</div>
+				<small>{active ? "放開以更換頭像" : "可拖入此框，支援 5 MB 內的 PNG、JPEG 或 WebP。"}</small>
+			</div>
 		</div>
 	);
 }

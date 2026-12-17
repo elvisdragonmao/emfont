@@ -285,3 +285,86 @@
 .syncToggle[aria-checked="true"]::after {
 	transform: translateX(14px);
 }
+.workDrop {
+	position: fixed;
+	inset: 0;
+	z-index: 1000;
+	pointer-events: none;
+	padding: clamp(16px, 3vw, 50px);
+	background: color-mix(in srgb, var(--paper) 86%, transparent);
+	backdrop-filter: blur(6px);
+}
+.workDrop > div {
+	height: 100%;
+	border: 1px dashed var(--sub);
+	border-radius: 20px;
+	display: grid;
+	place-content: center;
+	justify-items: center;
+	gap: 12px;
+	font-size: clamp(18px, 2vw, 26px);
+}
+.avatarZone {
+	display: flex;
+	align-items: center;
+	gap: clamp(14px, 3vw, 24px);
+	padding: 16px;
+	background: var(--wash);
+	border: 1px dashed transparent;
+	border-radius: 16px;
+	transition:
+		background-color 0.18s,
+		border-color 0.18s;
+}
+.avatarZone[data-active="true"] {
+	border-color: var(--ink);
+	background: var(--tint);
+}
+.avatarControls,
+.emailFields {
+	display: grid;
+	gap: 12px;
+	min-width: 0;
+}
+.avatarControls .line,
+.emailFields .line {
+	gap: 8px 16px;
+	font-size: 14px;
+}
+.avatarControls small,
+.emailFields p,
+.emailChange [role="alert"] {
+	font-size: 14px;
+	color: var(--sub);
+}
+.avatarControls .fileButton {
+	background: var(--surface);
+}
+.displayForm {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: end;
+	gap: 12px;
+}
+.displayForm .pill {
+	min-height: 46px;
+}
+.emailChange .spread > div {
+	min-width: 0;
+}
+.emailChange .spread {
+	gap: 12px;
+	flex-wrap: wrap;
+}
+@media (max-width: 480px) {
+	.displayForm {
+		grid-template-columns: 1fr;
+	}
+	.avatarZone {
+		padding: 12px;
+	}
+	.avatarControls .fileButton {
+		padding: 6px 12px;
+		font-size: 14px;
+	}
+}

@@ -3,8 +3,10 @@ import { Dialog, Dropdown, Field, FileButton, Go, Head } from "@emfont/ui";
 import { ImageSquare, Plus } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate, useSearchParams } from "react-router";
 import { SelectFont } from "../fonts/select";
+import { useImageDrop } from "../image-drop";
 import { notify } from "../state";
 import { communityFetch, imageAccept, useMyWorks, workKinds, type Work } from "./client";
 import "./community.css";
@@ -205,6 +207,7 @@ function EditWork({ prior, initialFont = "" }: { prior?: Work; initialFont?: str
 		[objectUrl]
 	);
 
+	const dragging = useImageDrop(upload, setError, saving || uploading);
 	async function upload(file: File) {
 		if (file.size > maxBytes || !imageAccept.split(",").includes(file.type)) {
 			setError("請選擇 " + maxSize + " 以下的 PNG、JPEG 或 WebP。");
@@ -215,6 +218,7 @@ function EditWork({ prior, initialFont = "" }: { prior?: Work; initialFont?: str
 		try {
 			const image = await createImageBitmap(file);
 			image.close();
+			setPreview(false);
 			if (productionSite) {
 				setSelected(file);
 				setPhoto({ src: URL.createObjectURL(file), x: 50, y: 50 });
@@ -273,6 +277,16 @@ function EditWork({ prior, initialFont = "" }: { prior?: Work; initialFont?: str
 
 	return (
 		<div className="workEditor">
+			{dragging &&
+				createPortal(
+					<div className="workDrop" role="status">
+						<div>
+							<ImageSquare size={48} weight="light" />
+							<strong>{photo ? "放開以更換作品圖片" : "放開以上傳作品圖片"}</strong>
+						</div>
+					</div>,
+					document.body
+				)}
 			<Go to="/dashboard/works">← 我的作品</Go>
 			<Head title={prior ? "編輯作品" : "投稿作品"} sub={preview ? "確認內容" : "填寫資料"} />
 			{prior?.reviewNote && <p className="surface whitespace-pre-wrap">審查意見　{prior.reviewNote}</p>}
@@ -300,7 +314,11 @@ function EditWork({ prior, initialFont = "" }: { prior?: Work; initialFont?: str
 							<div className="emptyArt">
 								<ImageSquare size={44} weight="light" aria-hidden />
 								<FileButton label="選擇圖片" accept={imageAccept} onFile={upload} disabled={uploading} />
-								<small>PNG、JPEG 或 WebP，最大 {maxSize}</small>
+								<small>
+									也可以拖到頁面任一處
+									<br />
+									PNG、JPEG 或 WebP，最大 {maxSize}
+								</small>
 							</div>
 						)}
 					</div>
