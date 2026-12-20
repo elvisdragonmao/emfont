@@ -10,8 +10,10 @@ RUN RUNNER_TEST_FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf cargo test 
     && cargo build --release --locked
 
 FROM debian:trixie-slim
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    libharfbuzz-subset0 libwoff1 && rm -rf /var/lib/apt/lists/*
+RUN apt-get -o Acquire::Retries=5 update \
+    && apt-get -o Acquire::Retries=5 install -y --no-install-recommends \
+        libharfbuzz-subset0 libwoff1 \
+    && rm -rf /var/lib/apt/lists/*
 COPY --from=builder /build/target/release/emfont-runner /usr/local/bin/
 USER 65532:65532
 ENTRYPOINT ["emfont-runner"]
