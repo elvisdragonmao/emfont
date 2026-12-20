@@ -22,6 +22,7 @@ const encode = (bytes: Uint8Array) =>
 export const nonce = () => encode(crypto.getRandomValues(new Uint8Array(32)));
 const sha = async (value: string) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
 export const digest = async (value: string) => encode(await sha(value));
+export const clientIp = (c: AccountContext) => digest(c.req.header("cf-connecting-ip") || "local");
 export const validEmail = (email: string) => email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 export const shortCookie = (c: AccountContext, key: string, value: string) => setCookie(c, key, value, { ...cookie, maxAge: 600 });
 export const clearCookie = (c: AccountContext, key: string) => deleteCookie(c, key, cookie);

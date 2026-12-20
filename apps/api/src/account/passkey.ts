@@ -2,7 +2,7 @@ import { generateAuthenticationOptions, generateRegistrationOptions, verifyAuthe
 import type { Hono } from "hono";
 import { getCookie } from "hono/cookie";
 import type { Bindings } from "../bindings";
-import { clearCookie, digest, getUser, nonce, shortCookie, startSession, type AccountContext } from "./session";
+import { clearCookie, clientIp, digest, getUser, nonce, shortCookie, startSession, type AccountContext } from "./session";
 
 const key = "__Host-emfont-passkey";
 const site = (c: AccountContext) => new URL(c.env.SITE_URL);
@@ -31,6 +31,7 @@ function invalid(c: AccountContext) {
 	return c.json({ message: "Passkey 驗證未完成，請重新操作。" }, 400);
 }
 export function registerPasskeys(app: Hono<{ Bindings: Bindings }>) {
+	//負責向 Hono 註冊 API 路由
 	app.get("/api/account/passkeys", async c => {
 		const user = await getUser(c);
 		if (!user) return missing(c);
@@ -68,6 +69,20 @@ export function registerPasskeys(app: Hono<{ Bindings: Bindings }>) {
 		return c.json({ registered: true });
 	});
 	app.post("/api/account/passkeys/login/options", async c => {
+		//與 email.ts 的 ip bucket 同做法：一小時 20 次，超過後 upsert 不改動，靠 meta.changes 判斷
+		const db = c.env.DB,
+			bucket = "passkey-login:" + (await clientIp(c));
+		console.log("bucket", bucket);
+		const [, rate] = await db.batch([
+			db.prepare("DELETE FROM account_rate WHERE expires_at<=unixepoch()"),
+			db
+				.prepare(
+					`INSERT INTO account_rate(bucket,requests,expires_at) VALUES (?,1,unixepoch()+3600)
+ ON CONFLICT(bucket) DO UPDATE SET requests=requests+1 WHERE requests<20`
+				)
+				.bind(bucket)
+		]);
+		if (!rate.meta.changes) return c.json({ message: "要求次數過多，請一小時後再試。" }, 429);
 		const options = await generateAuthenticationOptions({ rpID: site(c).hostname, userVerification: "required" });
 		await issue(c, options.challenge, null);
 		return c.json(options);

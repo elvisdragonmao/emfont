@@ -1,5 +1,5 @@
 import { getCookie } from "hono/cookie";
-import { type AccountContext, clearCookie, digest, getUser, nonce, providers, sessionDigest, shortCookie, snapshot, startSession, validEmail } from "./session";
+import { type AccountContext, clearCookie, clientIp, digest, getUser, nonce, providers, sessionDigest, shortCookie, snapshot, startSession, validEmail } from "./session";
 import { verificationEmail } from "./template";
 
 const changeKey = "__Host-emfont-email-change";
@@ -28,18 +28,21 @@ async function send(c: AccountContext, change: boolean) {
 		if (user.email === email) return c.json({ message: "請輸入不同的信箱。" }, 400);
 		if (await db.prepare("SELECT id FROM accounts WHERE email=?").bind(email).first()) return c.json({ message: "這個信箱已用於其他帳號。" }, 409);
 	}
-	const ip = await digest(c.req.header("cf-connecting-ip") || "local");
+	const ip = await clientIp(c);
 	const code = randomCode(),
 		browser = nonce();
 	const hash = await digest(browser + ":" + email + ":" + code);
 	const limited = () => c.json({ message: "寄送次數過多，請稍後再試。" }, 429);
 	// Bound hourly sends across addresses and independently per address.
+	// 一個二維陣列，限制每個 IP 每小時最多寄送 20 封信，每個 Email 每小時最多寄送 6 封信，若使用者已登入，則限制每個使用者每小時最多寄送 6 封信。
 	const quotas = [["ip:" + ip, 20], ["email:" + (await digest(email)), 6], ...(user ? [["change:" + user.id, 6] as const] : [])] as const;
 	const rates = await db.batch([
 		db.prepare("DELETE FROM account_rate WHERE expires_at<=unixepoch()"),
 		db.prepare("DELETE FROM account_codes WHERE issued_at<=unixepoch()-600"),
 		db.prepare("DELETE FROM account_email_changes WHERE issued_at<=unixepoch()-600"),
+		//上面三行清理三張資料表中的過期紀錄
 		...quotas.map(([bucket, limit]) =>
+			//quotas 這個二維陣列展開進來變成兩條 SQL 語句
 			db
 				.prepare(
 					`INSERT INTO account_rate(bucket,requests,expires_at) VALUES (?,1,unixepoch()+3600)
